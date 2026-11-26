@@ -21,6 +21,9 @@ export interface ProductVariation {
   /** Floor sold by whole packs of this many m²; null = by the piece. */
   packArea?: number | null;
   boardSize?: string | null;
+  /** Cut from a roll (linoleum, carpet): widths in m, "1.5, 2, 3"; the longest cut, m. */
+  rollWidths?: string | null;
+  rollLength?: number | null;
   availability?: "in_stock" | "on_order" | null;
   name: string;
   slug: string;

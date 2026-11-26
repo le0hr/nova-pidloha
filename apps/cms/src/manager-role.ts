@@ -16,7 +16,7 @@
  * Bump ROLE_VERSION after changing the rules below or adding fields to these content types.
  */
 const ROLE_CODE = 'nova-manager';
-const ROLE_VERSION = 13;
+const ROLE_VERSION = 14;
 /** Visible, never editable: importer keys (an edited one makes the next import create a duplicate) and the inherited kind. */
 const READ_ONLY = ['external_id', 'kind', 'isSub'];
 /** Filled by the CMS (price.ts, identity.ts). */

@@ -67,7 +67,7 @@ def classify(variation: Variation) -> tuple[dict[str, Any], list[str]]:
     names = {a.key: a.display_name for a in variation.attribute_definitions}
     fields: dict[str, Any] = {
         "width": None, "height": None, "packArea": None, "boardSize": None, "availability": None, "options": [],
-        "construction": None, "edge": None, "opening_side": None,
+        "construction": None, "edge": None, "opening_side": None, "rollWidths": None, "rollLength": None,
         "characteristics": [],
     }
     unknown: list[str] = []
@@ -88,6 +88,15 @@ def classify(variation: Variation) -> tuple[dict[str, Any], list[str]]:
         elif re.match(r"^(ширина|висота)( мм)?$", name):
             size = number(value)
             fields["width" if name.startswith("ширина") else "height"] = round(size) if size else None
+        elif name.startswith("ширина рулону") or name.startswith("довжина рулону"):
+            # Kept as a characteristic too (shown on the page); the fields price the cut.
+            numbers = [n for n in (number(x) for x in re.findall(r"\d+(?:[.,]\d+)?", value)) if n]
+            if name.startswith("ширина"):
+                fields["rollWidths"] = ", ".join(f"{n:g}" for n in sorted(set(numbers))) or None
+            else:
+                fields["rollLength"] = max(numbers) if numbers else None
+            spec = next(x for x in SPECS if x[0].match(name))
+            fields["characteristics"].append({"name": spec[1], "value": value, "unit": spec[2]})
         elif name in ("підклас", "позначка"):  # product columns (category, flags)
             continue
         elif spec := next((x for x in SPECS if x[0].match(name)), None):

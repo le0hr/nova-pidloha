@@ -8,12 +8,13 @@ import ProductGallery from "@/components/product/ProductGallery";
 import VariationSelector from "@/components/product/DoorVariationSelector";
 import type { VariationState } from "@/types/product";
 import TableVariationSelector from "@/components/product/TableVariationSelector";
-import { extraFields, attributeValue, visibleExtraFields, galleryLooks, lookImage } from "@/lib/catalog/variations";
+import { extraFields, attributeValue, visibleExtraFields, galleryLooks, lookImage, sameDecor } from "@/lib/catalog/variations";
 import FloorConfigurator from "@/components/product/FloorConfigurator";
 import type { ProductVariation } from "@/types/product";
 import { ProductReturnData } from "@/types/product";
 import type { ProductConfig } from "@/lib/catalog/item-link";
 import { boardSize, packArea } from "@/lib/catalog/floor";
+import { maxLength, rollWidths, snapLength } from "@/lib/catalog/roll";
 import { allowedValues, nearestStandard, rulesFor, sizeKeys, sizeOf, sizePercent, sizedPrice, snapSize, standardFromCharacteristics,
   standardSizes, variationForSize, type Size } from "@/lib/catalog/sizing";
 
@@ -100,7 +101,14 @@ export default function DynamicField({ product, config }: { product: ProductRetu
       sizeMode: hasSizes && (width !== initial.width || height !== initial.height) ? "custom" : initial.sizeMode };
   });
   const [selectedSlug, setSelectedSlug] = useState((linked ?? variations[0]).slug);
-  const selectedVariation = variations.find((variation) => variation.slug === selectedSlug) ?? variations[0];
+  const picked = variations.find((variation) => variation.slug === selectedSlug) ?? variations[0];
+  // Linoleum / carpet: a cut from a roll. A colour may have one variation per price of a width (carpet: 3 m costs more
+  // than 2/4/5 m), so the widths of all its variations are offered and the chosen width picks the variation.
+  const [rollCut, setRollCut] = useState(() => ({ width: linked && config?.cut?.width || 0, length: linked && config?.cut?.length || 3 }));
+  const rollRows = variations.filter((row) => sameDecor(row, picked) && rollWidths(row).length);
+  const widths = [...new Set(rollRows.flatMap((row) => rollWidths(row)))].sort((a, b) => a - b);
+  const cutWidth = widths.includes(rollCut.width) ? rollCut.width : widths.find((width) => width >= 3) ?? widths[widths.length - 1] ?? 0;
+  const selectedVariation = rollRows.find((row) => rollWidths(row).includes(cutWidth)) ?? picked;
   // Variation add-ons (doors: per colour; Classen floors: the skirting made for this decor) plus the product's own.
   const addons = useMemo(() => {
     const seen = new Set<string>();
@@ -218,6 +226,9 @@ export default function DynamicField({ product, config }: { product: ProductRetu
   const packsApprox = floorPacks;
   const packPrice = Math.round(PRICE_PER_M2 * PACK_AREA * 100) / 100;
   const totalPrice = Math.round(packsApprox * packPrice);
+  // Another colour keeps the cut when it has that width.
+  const rollMax = maxLength(selectedVariation);
+  const cut = widths.length ? { width: cutWidth, length: snapLength(rollCut.length, rollMax) } : undefined;
 
   return (
     <div className="product-detail-layout grid grid-cols-1 gap-8 lg:grid-cols-2 md:gap-10 lg:gap-12 items-start">
@@ -266,6 +277,7 @@ export default function DynamicField({ product, config }: { product: ProductRetu
             pricePerM2={PRICE_PER_M2}
             byPack={floorPackArea !== null}
             boardSize={boardSize(selectedVariation)}
+            roll={cut ? { widths, ...cut, max: rollMax, onChange: (next) => setRollCut({ width: next.width ?? cut.width, length: next.length !== undefined ? snapLength(next.length, rollMax) : cut.length }) } : undefined}
             totalPrice={totalPrice}
             packsApprox={packsApprox}
           />
@@ -283,7 +295,8 @@ export default function DynamicField({ product, config }: { product: ProductRetu
             editLine={linked ? config?.line : undefined}
             addons={chosenAddons}
             size={cartSize}
-            pack={isFloor ? { area: floorPackArea, qty: packsApprox } : undefined}
+            pack={isFloor ? { area: floorPackArea, qty: cut ? 1 : packsApprox } : undefined}
+            cut={cut}
           />
         </div>
       </div>

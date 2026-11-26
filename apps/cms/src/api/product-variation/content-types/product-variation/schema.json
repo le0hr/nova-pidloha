@@ -251,6 +251,48 @@
         }
       }
     },
+    "rollWidths": {
+      "type": "string",
+      "regex": "^\\s*\\d+(\\.\\d+)?(\\s*,\\s*\\d+(\\.\\d+)?)*\\s*$",
+      "conditions": {
+        "visible": {
+          "!": [
+            {
+              "in": [
+                {
+                  "var": "kind"
+                },
+                [
+                  "door",
+                  "hardware"
+                ]
+              ]
+            }
+          ]
+        }
+      }
+    },
+    "rollLength": {
+      "type": "float",
+      "min": 0,
+      "conditions": {
+        "visible": {
+          "!": [
+            {
+              "in": [
+                {
+                  "var": "kind"
+                },
+                [
+                  "door",
+                  "hardware"
+                ]
+              ]
+            }
+          ]
+        }
+      }
+    },
     "availability": {
       "type": "enumeration",
       "enum": [

@@ -25,6 +25,8 @@ interface AddToCartButtonProps {
   leadDays?: number;
   /** Floor: price per pack of `area` m² (null = per piece), `qty` packs at once. */
   pack?: { area: number | null; qty: number };
+  /** Linoleum / carpet: one cut from a roll, m. */
+  cut?: { width: number; length: number };
 }
 
 export default function AddToCartButton({
@@ -36,6 +38,7 @@ export default function AddToCartButton({
   addons = [],
   size,
   pack,
+  cut,
 }: AddToCartButtonProps) {
   const [added, setAdded] = useState(false);
   // Only what the catalog says; nothing when the supplier gives no data.
@@ -46,7 +49,7 @@ export default function AddToCartButton({
   // Floors are counted in packs: their add-ons (skirting) go on separate lines with their own piece count,
   // otherwise every pack would carry the whole skirting price again.
   const separate = Boolean(pack) && addons.length > 0;
-  const item = configuredItem(variation, productName, separate ? [] : addons, size, pack?.area);
+  const item = configuredItem(variation, productName, separate ? [] : addons, size, cut ? null : pack?.area, cut);
   const qty = pack?.qty ?? 1;
   const extraLines: (Omit<CartItemType, "qty"> & { qty: number })[] = separate ? addons.map((addon) => ({
     id: `${variation.slug}:addon:${addon.id}`,
@@ -64,10 +67,10 @@ export default function AddToCartButton({
 
   // The product itself: the chosen options only, without the add-ons (they are separate receipt lines).
   // A floor's decor is only its covering type ("Ламінат"), never a choice.
-  const main = configuredItem(pack ? { ...variation, decor: null } : variation, productName, [], size);
+  const main = configuredItem(pack ? { ...variation, decor: null } : variation, productName, [], size, null, cut);
   const basePrice = item.basePrice ?? item.price;
   const details = [...main.mods];
-  if (pack) {
+  if (pack && !cut) {
     details.push(pack.area
       ? `${qty} уп. × ${money(basePrice)} · ${(+(qty * pack.area).toFixed(3)).toLocaleString("uk-UA")} м²`
       : `${qty} шт × ${money(basePrice)}`);

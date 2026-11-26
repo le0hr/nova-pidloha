@@ -11,6 +11,8 @@ type CartItemType = {
   addons?: ProductAddon[];
   /** Chosen door size; for a non-standard one the price already includes the surcharge. */
   size?: { width: number; height: number; custom?: boolean; percent?: number };
+  /** Linoleum or carpet cut from a roll, m; the price is for the whole cut. */
+  cut?: { width: number; length: number };
   name: string;
   mods: string[];
   price: number;

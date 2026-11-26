@@ -58,6 +58,8 @@ const PRODUCT_QUERY = `
         height
         packArea
         boardSize
+        rollWidths
+        rollLength
         availability
         construction { name }
         edge { name }

@@ -18,7 +18,7 @@ const LAYOUTS: Record<string, string[]> = {
     'decor/6 decor_color/6', 'decor_glass/6 construction/6', 'edge/6 opening_side/6', 'image/6 note/6',
     'price/4 availability/4 sku/4',
     'width/6 height/6', 'options/12',
-    'packArea/4 boardSize/8', 'characteristics/12',
+    'packArea/4 boardSize/8', 'rollWidths/8 rollLength/4', 'characteristics/12',
     'addons/12', 'filter_values/12',
     'supplier_code/4 slug/4 external_id/4',
   ],

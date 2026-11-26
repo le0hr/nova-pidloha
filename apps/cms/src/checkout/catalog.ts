@@ -1,5 +1,6 @@
 import { ensure, Item, money } from './domain';
 import { packArea, sizePercent } from './sizing';
+import { rollCut, rollWidths } from './roll';
 
 /** Priced units per add-on — same rules as apps/web/src/lib/catalog/addons.ts (casing by door sides, frame and extension board per door, skirting 1–100, the rest 1). */
 const isCasing = (addon: any) => /^\s*лиштв/i.test(addon.group || addon.name || '') && !/плінтус/i.test(`${addon.group ?? ''} ${addon.name ?? ''}`);
@@ -66,11 +67,13 @@ export async function snapshot(strapi: any, input: any): Promise<Item[]> {
       return { id: addon.documentId, name: name + qtyNote(addon, qty),
         price: Math.round(money(addon.additionalCost ?? addon.price ?? 0) * qty), qty };
     });
-    // Same rules as the product page: floor = price per m² × pack area; door = standard price + size surcharge.
-    const area = packArea(variation);
-    const hasSize = !area && line.size && typeof line.size === 'object';
+    // Same rules as the product page: roll = price per m² × cut area; floor = price per m² × pack area; door = standard price + size surcharge.
+    const cut = rollWidths(variation).length ? rollCut(variation, line.cut) : undefined;
+    const area = cut ? null : packArea(variation);
+    const hasSize = !area && !cut && line.size && typeof line.size === 'object';
     const percent = hasSize ? sizePercent(product, variation, line.size) : 0;
-    const base = area ? Math.round(Number(variation.price) * area * 100)
+    const base = cut ? Math.round(Number(variation.price) * cut.area * 100)
+      : area ? Math.round(Number(variation.price) * area * 100)
       : percent ? Math.round(Number(variation.price) * (1 + percent / 100)) * 100
       : money(variation.price);
     ensure(Number.isFinite(base) && base > 0, 'Ціну товару потрібно уточнити');
@@ -83,9 +86,10 @@ export async function snapshot(strapi: any, input: any): Promise<Item[]> {
     if (!hasSize && variation.width && variation.height) mods.push(`Розмір: ${variation.width}×${variation.height} мм`);
     const size = hasSize ? { width: Number(line.size.width), height: Number(line.size.height), percent } : undefined;
     if (size) mods.push(percent ? `Нестандартний розмір: ${size.width}×${size.height} мм (+${percent}%)` : `Розмір: ${size.width}×${size.height} мм`);
+    if (cut) mods.push(`Відріз: ${String(cut.width).replace('.', ',')} × ${String(cut.length).replace('.', ',')} м = ${String(cut.area).replace('.', ',')} м² (${Number(variation.price).toLocaleString('uk-UA')} грн/м²)`);
     if (area) mods.push(`Упаковка: ${area} м² (${Number(variation.price).toLocaleString('uk-UA')} грн/м²)`);
     result.push({ id: line.id, variationSlug: variation.slug, name: product.name, sku: variation.sku || '', productId: product.documentId, variationId: variation.documentId, qty: line.qty, unit, addons, mods,
-      ...(size ? { size } : {}), ...(area ? { packArea: area } : {}) });
+      ...(size ? { size } : {}), ...(area ? { packArea: area } : {}), ...(cut ? { cut } : {}) });
   }
   ensure(result.reduce((s, i) => s + i.unit * i.qty, 0) <= 1000000000, 'Сума замовлення завелика');
   return result;

@@ -1128,6 +1128,14 @@ export interface ApiProductVariationProductVariation
     price: Schema.Attribute.String & Schema.Attribute.Required;
     products: Schema.Attribute.Relation<'manyToMany', 'api::product.product'>;
     publishedAt: Schema.Attribute.DateTime;
+    rollLength: Schema.Attribute.Float &
+      Schema.Attribute.SetMinMax<
+        {
+          min: 0;
+        },
+        number
+      >;
+    rollWidths: Schema.Attribute.String;
     sku: Schema.Attribute.String;
     slug: Schema.Attribute.UID;
     supplier_code: Schema.Attribute.String;

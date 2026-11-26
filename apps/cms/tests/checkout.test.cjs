@@ -187,6 +187,15 @@ async function run() {
     assert.equal(await colorTitles(), 'Білий · PVC,Білий · PVC'); assert.equal((await titles())[0], 'PVC · Білий · Чорна · 800×2000');
     const empty = await D.create({data:{price:'10'}}); await assert.rejects(D.publish({documentId:empty.documentId}), /вкажіть: товар, колір/);
 
+    // --- linoleum: a cut from a roll, price per m² × width × length --------------------------------------------------
+    const lino = await D.create({data:{slug:'test-lino', price:'300', products:[pp.documentId], decor_color:grey, rollWidths:'2, 3, 4', rollLength:25}, status:'published'});
+    const cutToken = randomBytes(32).toString('hex');
+    const cutLine = (cut) => ({step:'cart', items:[{id:'lino', variationSlug:lino.slug, qty:1, cut}]});
+    await orders.save(app, cutToken, cutLine({width:3, length:4.2}));
+    const lc = (await orders.find(app, cutToken)).items[0];
+    assert.equal(lc.unit, 378000, '300 ₴ × 3 × 4,2 m'); assert.deepEqual(lc.cut, {width:3, length:4.2, area:12.6}); assert.ok(lc.mods.some(m => m.startsWith('Відріз: 3 × 4,2 м')));
+    for (const bad of [undefined, {width:5, length:2}, {width:3, length:0.5}, {width:3, length:26}, {width:3, length:2.05}]) await assert.rejects(orders.save(app, cutToken, cutLine(bad)), /відріз|ширини/i, JSON.stringify(bad));
+
     // --- add-on pieces: casing by door sides, everything else 1 ----------------------------------------------------
     const casing = await app.documents('api::architrave-type.architrave-type').create({data:{name:'Лиштва', additionalCost:100, group:'Лиштва'}, status:'published'});
     const casingSet = await app.documents('api::architrave-type.architrave-type').create({data:{name:'Лиштва плоска, 1 комплект (2,5 шт.)', additionalCost:2800, group:'Лиштва'}, status:'published'});
