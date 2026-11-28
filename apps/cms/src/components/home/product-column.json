@@ -1,0 +1,19 @@
+{
+  "collectionName": "components_home_product_columns",
+  "info": {
+    "displayName": "Колонка товарів",
+    "description": "Одна колонка блоку «Популярні товари» на головній: картки гортаються по черзі в порядку списку."
+  },
+  "options": {},
+  "attributes": {
+    "title": {
+      "type": "string",
+      "maxLength": 40
+    },
+    "products": {
+      "type": "relation",
+      "relation": "oneToMany",
+      "target": "api::product.product"
+    }
+  }
+}

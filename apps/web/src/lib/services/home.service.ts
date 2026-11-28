@@ -1,12 +1,12 @@
 import { normalizeHero } from "@/lib/catalog/hero";
-import { categoryHref, categoryImage, categoryRoot, flatSubcategories, type Category } from "@/lib/catalog/categories";
+import { categoryHref, categoryImage, categoryRoot, type Category } from "@/lib/catalog/categories";
 import { getCategories } from "@/lib/services/category.service";
 import { priceUnit } from "@/lib/catalog/floor";
 import { graphqlFetch, mediaUrl } from "@/lib/client";
 import { clip } from "@/lib/seo";
-import type { HomeCategory, HomeProduct } from "@/types/home";
+import type { HomeCategory, HomeCategoryColumn, HomeProduct, HomeProductColumn } from "@/types/home";
 
-type FeaturedProduct = {
+type CmsProduct = {
   name: string;
   slug: string;
   shortDescription: string | null;
@@ -20,63 +20,55 @@ type FeaturedProduct = {
 };
 type Media = { url: string; width: number | null; height: number | null };
 
-/** Grouped by category (doors: their subcategory, e.g. «Каркасно-щитові»). */
-function productGroup(product: FeaturedProduct): string {
-  return product.category?.name?.trim() || "Інше";
-}
-
 function cardCaption(description: string | null | undefined): string {
   const first = plainText(String(description ?? "").split(/\n\s*\n/)[0]) ?? "";
   return clip(first.match(/^.+?[.!?](?=\s|$)/)?.[0] ?? first, 90);
 }
 
-export async function getHomeProducts(): Promise<HomeProduct[]> {
+const PRODUCT_FIELDS = `
+  name slug shortDescription price isNew isPromo isSale image { url width height } category { name slug }
+  # Media fields are not filterable and variation price is a string, so pick price/image in JS.
+  product_variations(filters: {active: {ne: false}}, pagination: {limit: 50}, sort: ["documentId:asc"]) {
+    price image { url width height }
+  }`;
+
+function homeProduct(product: CmsProduct): HomeProduct {
+  const variations = product.product_variations ?? [];
+  const variationPrices = variations
+    .filter(variation => variation.price != null && variation.price !== "")
+    .map(variation => Number(variation.price))
+    .filter(value => Number.isFinite(value) && value >= 0);
+  const price = product.price != null ? Number(product.price) : variationPrices.length ? Math.min(...variationPrices) : null;
+  const image = product.image?.url ? product.image : variations.find(variation => variation.image?.url)?.image;
+  return {
+    name: product.name,
+    href: `/product/${encodeURIComponent(product.slug)}`,
+    image: image ? mediaUrl(image.url) : null,
+    imagePortrait: !!image?.width && !!image.height && image.height / image.width > 1.15,
+    price: price !== null && Number.isFinite(price) && price >= 0 ? price : null,
+    unit: priceUnit(product.category?.slug),
+    description: product.shortDescription?.trim() || undefined,
+    badge: product.isNew ? "Новинка" : product.isPromo ? "Акція" : product.isSale ? "Розпродаж" : "Рекомендуємо",
+  };
+}
+
+/**
+ * Columns of «Популярні товари» from CMS Global, exactly as chosen there (in the CMS order).
+ * Switched-off products are skipped; empty columns are dropped.
+ */
+export async function getHomeProducts(): Promise<HomeProductColumn[]> {
   try {
-    const products: FeaturedProduct[] = [];
-    let page = 1;
-    while (true) {
-      const data = await graphqlFetch<{
-        products: FeaturedProduct[];
-        products_connection: { pageInfo: { pageCount: number } };
-      }>(`
-        query GetHomeProducts($page: Int!) {
-          products(status: PUBLISHED, filters: {isFeatured: {eq: true}, active: {ne: false}},
-            pagination: {page: $page, pageSize: 100}, sort: ["name:asc", "documentId:asc"]) {
-            name slug shortDescription price isNew isPromo isSale image { url width height } category { name slug }
-            # Media fields are not filterable and variation price is a string, so pick price/image in JS.
-            product_variations(filters: {active: {ne: false}}, pagination: {limit: 50}, sort: ["documentId:asc"]) {
-              price image { url width height }
-            }
-          }
-          products_connection(status: PUBLISHED, filters: {isFeatured: {eq: true}, active: {ne: false}}, pagination: {page: $page, pageSize: 100}) {
-            pageInfo { pageCount }
-          }
+    const data = await graphqlFetch<{ global: { homeProducts: { title: string | null; products: CmsProduct[] }[] | null } | null }>(`
+      query GetHomeProducts {
+        global(status: PUBLISHED) {
+          homeProducts { title products(filters: {active: {ne: false}}, pagination: {limit: 100}) { ${PRODUCT_FIELDS} } }
         }
-      `, { page }, { revalidate: 60 });
-      products.push(...data.products);
-      if (page >= data.products_connection.pageInfo.pageCount) break;
-      page += 1;
-    }
-    return products.filter(product => product.slug && product.name).map(product => {
-      const variations = product.product_variations ?? [];
-      const variationPrices = variations
-        .filter(variation => variation.price != null && variation.price !== "")
-        .map(variation => Number(variation.price))
-        .filter(value => Number.isFinite(value) && value >= 0);
-      const price = product.price != null ? Number(product.price) : variationPrices.length ? Math.min(...variationPrices) : null;
-      const image = product.image?.url ? product.image : variations.find(variation => variation.image?.url)?.image;
-      return {
-        name: product.name,
-        href: `/product/${encodeURIComponent(product.slug)}`,
-        image: image ? mediaUrl(image.url) : null,
-        imagePortrait: !!image?.width && !!image.height && image.height / image.width > 1.15,
-        price: price !== null && Number.isFinite(price) && price >= 0 ? price : null,
-        unit: priceUnit(product.category?.slug),
-        group: productGroup(product),
-        description: product.shortDescription?.trim() || undefined,
-        badge: product.isNew ? "Новинка" : product.isPromo ? "Акція" : product.isSale ? "Розпродаж" : "Рекомендуємо",
-      };
-    });
+      }
+    `, undefined, { revalidate: 60 });
+    return (data.global?.homeProducts ?? []).map(column => {
+      const products = column.products.filter(product => product.slug && product.name);
+      return { title: column.title?.trim() || products[0]?.category?.name?.trim() || "", products: products.map(homeProduct) };
+    }).filter(column => column.products.length);
   } catch (error) {
     console.error("Unable to load homepage products:", error instanceof Error ? error.message : error);
     return [];
@@ -97,51 +89,37 @@ function plainText(markdown: string | null): string | undefined {
 }
 
 /**
- * Categories grouped by class: a featured class shows all of its subcategories as one flat list
- * (largest first, no nesting), a featured subcategory is shown inside its class.
+ * Columns of «Наші категорії» from CMS Global, exactly as chosen there (any class or subcategory, in the CMS order).
+ * Categories that are unpublished or in a technical branch are skipped; empty columns are dropped.
  */
-export async function getHomeCategories(): Promise<HomeCategory[]> {
+export async function getHomeCategories(): Promise<HomeCategoryColumn[]> {
   try {
-    type Item = Category & { description: string | null; isFeatured: boolean | null; parent: { documentId: string; name: string } | null };
-    const categories: Item[] = [];
-    let page = 1;
-    while (true) {
-      const data = await graphqlFetch<{ categories: Item[]; categories_connection: { pageInfo: { pageCount: number } } }>(`
-        query GetHomeCategories($page: Int!) {
-          categories(status: PUBLISHED, pagination: {page: $page, pageSize: 100}, sort: ["name:asc", "documentId:asc"]) {
-            documentId name slug description isFeatured image { url } parent { documentId name }
-          }
-          categories_connection(status: PUBLISHED, pagination: {page: $page, pageSize: 100}) { pageInfo { pageCount } }
+    const [data, tree] = await Promise.all([
+      graphqlFetch<{ global: { homeCategories: { title: string | null; categories: { documentId: string }[] }[] | null } | null }>(`
+        query GetHomeCategories {
+          global(status: PUBLISHED) { homeCategories { title categories(pagination: {limit: 100}) { documentId } } }
         }
-      `, { page }, { revalidate: 60 });
-      categories.push(...data.categories);
-      if (page >= data.categories_connection.pageInfo.pageCount) break;
-      page += 1;
-    }
-    const valid = categories.filter(category => category.name && category.slug);
-    const byId = new Map(valid.map(category => [category.documentId, category]));
-    const tree = await getCategories(); // same categories with product counts, for ordering
-    const selected = new Map<string, Item>();
-    for (const category of valid.filter(item => item.isFeatured)) {
-      const node = tree.find(item => item.documentId === category.documentId);
-      if (!node) continue; // technical branch, not shown on the site
-      const subcategories = node ? flatSubcategories(tree, node).map(item => byId.get(item.documentId)).filter((item): item is Item => !!item) : [];
-      for (const item of subcategories.length ? subcategories : [category]) selected.set(item.documentId, item);
-    }
-    return [...selected.values()].map(category => {
-      const node = tree.find(item => item.documentId === category.documentId);
-      const root = node ? categoryRoot(tree, node) : null;
-      const className = root && root.documentId !== category.documentId ? byId.get(root.documentId)?.name ?? root.name : undefined;
-      return {
-        name: category.name,
-        href: categoryHref(category.slug),
-        image: categoryImage(category, valid),
-        parentName: className,
-        // The card shows a caption: the first sentence of the category text (the full text is on the category page).
-        description: cardCaption(category.description),
-        group: className ?? category.name,
-      };
-    });
+      `, undefined, { revalidate: 60 }),
+      getCategories(), // published, visible categories with photo and text
+    ]);
+    const byId = new Map(tree.map(category => [category.documentId, category]));
+    return (data.global?.homeCategories ?? []).map(column => {
+      const categories = column.categories.map(({ documentId }) => byId.get(documentId)).filter((item): item is Category => !!item)
+        .map((category): HomeCategory => {
+          const root = categoryRoot(tree, category);
+          return {
+            name: category.name,
+            href: categoryHref(category.slug),
+            image: categoryImage(category, tree),
+            // Badge: the class of a subcategory.
+            parentName: root.documentId !== category.documentId ? root.name : undefined,
+            // The card shows a caption: the first sentence of the category text (the full text is on the category page).
+            description: cardCaption(category.description),
+          };
+        });
+      const first = categories[0];
+      return { title: column.title?.trim() || first?.parentName || first?.name || "", categories };
+    }).filter(column => column.categories.length);
   } catch (error) {
     console.error("Unable to load homepage categories:", error instanceof Error ? error.message : error);
     return [];

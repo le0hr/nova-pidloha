@@ -35,8 +35,8 @@ export default async function HomePage() {
     <HomeMotion>
       <JsonLd data={[...business, ...cmsStructuredData(seo)]} />
       <Hero slides={slides} shops={shops} />
-      <Categories categories={categories} />
-      <PopularProducts products={products} />
+      <Categories columns={categories} />
+      <PopularProducts columns={products} />
       <Promotion promo={promo} />
       <About />
       <Stores shops={shops} />

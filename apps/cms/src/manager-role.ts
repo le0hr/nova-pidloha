@@ -3,9 +3,9 @@
  *
  * - Товари: products and variations — create, edit, publish, delete. Brands, decors, colours, glass, edges, sides, constructions, add-ons and
  *   filter values — create and edit (a new product often needs a new colour or brand), never delete.
- *   Categories — only texts, photo, SEO and "on the home page" (not slug or parent: that would break site URLs).
+ *   Categories — only texts, photo and SEO (not slug or parent: that would break site URLs).
  *   Filter groups — read only.
- * - Банери й магазини: Global → heroEnabled, heroSlides, the promo ticker and shopLocations (not phone, email or SEO of
+ * - Банери й магазини: Global → heroEnabled, heroSlides, the promo ticker, home categories and products, shopLocations (not phone, email or SEO of
  *   the home page). Сторінка «Про нас»: everything.
  * - Замовлення: orders and payment attempts read only; the manager can edit only "Нотатки менеджера".
  * - Media library: browse, upload, edit, download (not delete). SEO plugin sidebar.
@@ -16,7 +16,7 @@
  * Bump ROLE_VERSION after changing the rules below or adding fields to these content types.
  */
 const ROLE_CODE = 'nova-manager';
-const ROLE_VERSION = 14;
+const ROLE_VERSION = 15;
 /** Visible, never editable: importer keys (an edited one makes the next import create a duplicate) and the inherited kind. */
 const READ_ONLY = ['external_id', 'kind', 'isSub'];
 /** Filled by the CMS (price.ts, identity.ts). */
@@ -33,8 +33,8 @@ const RULES: Rule[] = [
     .map((name) => ({ uid: `api::${name}`, actions: ['create', 'read', 'update', 'publish'] })),
   { uid: 'api::filter-group.filter-group', actions: ['read'] },
   { uid: 'api::category.category', actions: ['read'] },
-  { uid: 'api::category.category', actions: ['update', 'publish'], fields: ['description', 'image', 'isFeatured', 'seo'] },
-  { uid: 'api::global.global', actions: ['read', 'update', 'publish'], fields: ['heroEnabled', 'heroSlides', 'promoTicker', 'shopLocations'] },
+  { uid: 'api::category.category', actions: ['update', 'publish'], fields: ['description', 'image', 'seo'] },
+  { uid: 'api::global.global', actions: ['read', 'update', 'publish'], fields: ['heroEnabled', 'heroSlides', 'promoTicker', 'homeCategories', 'homeProducts', 'shopLocations'] },
   { uid: 'api::about-page.about-page', actions: ['read', 'update', 'publish'] },
   { uid: 'api::order.order', actions: ['read'] },
   { uid: 'api::order.order', actions: ['update'], fields: ['managerNotes'] },

@@ -65,9 +65,6 @@
     "isSub": {
       "type": "boolean"
     },
-    "isFeatured": {
-      "type": "boolean"
-    },
     "products": {
       "type": "relation",
       "relation": "oneToMany",

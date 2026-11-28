@@ -1,0 +1,19 @@
+{
+  "collectionName": "components_home_category_columns",
+  "info": {
+    "displayName": "Колонка категорій",
+    "description": "Одна колонка блоку «Наші категорії» на головній: картки гортаються по черзі в порядку списку."
+  },
+  "options": {},
+  "attributes": {
+    "title": {
+      "type": "string",
+      "maxLength": 40
+    },
+    "categories": {
+      "type": "relation",
+      "relation": "oneToMany",
+      "target": "api::category.category"
+    }
+  }
+}

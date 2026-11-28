@@ -31,6 +31,18 @@
       "repeatable": false,
       "component": "home.promo-ticker"
     },
+    "homeCategories": {
+      "type": "component",
+      "repeatable": true,
+      "component": "home.category-column",
+      "max": 4
+    },
+    "homeProducts": {
+      "type": "component",
+      "repeatable": true,
+      "component": "home.product-column",
+      "max": 4
+    },
     "shopLocations": {
       "type": "component",
       "repeatable": true,

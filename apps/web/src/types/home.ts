@@ -4,8 +4,12 @@ export interface HomeCategory {
   image: string | null;
   parentName?: string;
   description?: string;
-  /** Homepage carousel group: the class (parent category) name. */
-  group: string;
+}
+
+/** One carousel column of «Наші категорії», as set in CMS Global. */
+export interface HomeCategoryColumn {
+  title: string;
+  categories: HomeCategory[];
 }
 
 export interface HomeProduct {
@@ -14,14 +18,18 @@ export interface HomeProduct {
   image: string | null;
   /** Tall photos (doors) are shown whole instead of cropped. */
   imagePortrait?: boolean;
-  /** Homepage carousel group: product subclass ("Каркасно-щитові"), otherwise its category name. */
-  group: string;
   /** Short product description from the CMS, if filled in. */
   description?: string;
   price: number | null;
   /** Price unit, e.g. "м²" for floor coverings. */
   unit?: string;
   badge?: string;
+}
+
+/** One carousel column of «Популярні товари», as set in CMS Global. */
+export interface HomeProductColumn {
+  title: string;
+  products: HomeProduct[];
 }
 
 export interface HeroBlock {

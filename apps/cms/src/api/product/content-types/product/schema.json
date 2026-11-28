@@ -55,9 +55,6 @@
       "target": "api::filter-code.filter-code",
       "inversedBy": "products"
     },
-    "isFeatured": {
-      "type": "boolean"
-    },
     "isNew": {
       "type": "boolean"
     },

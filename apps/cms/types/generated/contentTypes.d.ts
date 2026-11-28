@@ -580,7 +580,6 @@ export interface ApiCategoryCategory extends Struct.CollectionTypeSchema {
       'api::filter-group.filter-group'
     >;
     image: Schema.Attribute.Media<'images' | 'files' | 'videos' | 'audios'>;
-    isFeatured: Schema.Attribute.Boolean;
     isSub: Schema.Attribute.Boolean;
     kind: Schema.Attribute.Enumeration<['door', 'floor', 'hardware']>;
     locale: Schema.Attribute.String & Schema.Attribute.Private;
@@ -859,6 +858,20 @@ export interface ApiGlobalGlobal extends Struct.SingleTypeSchema {
     email: Schema.Attribute.Email;
     heroEnabled: Schema.Attribute.Boolean & Schema.Attribute.DefaultTo<true>;
     heroSlides: Schema.Attribute.Component<'home.hero-slide', true>;
+    homeCategories: Schema.Attribute.Component<'home.category-column', true> &
+      Schema.Attribute.SetMinMax<
+        {
+          max: 4;
+        },
+        number
+      >;
+    homeProducts: Schema.Attribute.Component<'home.product-column', true> &
+      Schema.Attribute.SetMinMax<
+        {
+          max: 4;
+        },
+        number
+      >;
     locale: Schema.Attribute.String & Schema.Attribute.Private;
     localizations: Schema.Attribute.Relation<
       'oneToMany',
@@ -1182,7 +1195,6 @@ export interface ApiProductProduct extends Struct.CollectionTypeSchema {
       'api::filter-code.filter-code'
     >;
     image: Schema.Attribute.Media<'images'>;
-    isFeatured: Schema.Attribute.Boolean;
     isNew: Schema.Attribute.Boolean;
     isPromo: Schema.Attribute.Boolean & Schema.Attribute.DefaultTo<false>;
     isSale: Schema.Attribute.Boolean & Schema.Attribute.DefaultTo<false>;

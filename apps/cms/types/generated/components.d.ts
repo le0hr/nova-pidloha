@@ -120,6 +120,24 @@ export interface CatalogVariationOption extends Struct.ComponentSchema {
   };
 }
 
+export interface HomeCategoryColumn extends Struct.ComponentSchema {
+  collectionName: 'components_home_category_columns';
+  info: {
+    description: '\u041E\u0434\u043D\u0430 \u043A\u043E\u043B\u043E\u043D\u043A\u0430 \u0431\u043B\u043E\u043A\u0443 \u00AB\u041D\u0430\u0448\u0456 \u043A\u0430\u0442\u0435\u0433\u043E\u0440\u0456\u0457\u00BB \u043D\u0430 \u0433\u043E\u043B\u043E\u0432\u043D\u0456\u0439: \u043A\u0430\u0440\u0442\u043A\u0438 \u0433\u043E\u0440\u0442\u0430\u044E\u0442\u044C\u0441\u044F \u043F\u043E \u0447\u0435\u0440\u0437\u0456 \u0432 \u043F\u043E\u0440\u044F\u0434\u043A\u0443 \u0441\u043F\u0438\u0441\u043A\u0443.';
+    displayName: '\u041A\u043E\u043B\u043E\u043D\u043A\u0430 \u043A\u0430\u0442\u0435\u0433\u043E\u0440\u0456\u0439';
+  };
+  attributes: {
+    categories: Schema.Attribute.Relation<
+      'oneToMany',
+      'api::category.category'
+    >;
+    title: Schema.Attribute.String &
+      Schema.Attribute.SetMinMaxLength<{
+        maxLength: 40;
+      }>;
+  };
+}
+
 export interface HomeHeroSlide extends Struct.ComponentSchema {
   collectionName: 'components_home_hero_slides';
   info: {
@@ -148,6 +166,21 @@ export interface HomeHeroSlide extends Struct.ComponentSchema {
     secondaryButtonLabel: Schema.Attribute.String;
     secondaryButtonUrl: Schema.Attribute.String;
     title: Schema.Attribute.String & Schema.Attribute.Required;
+  };
+}
+
+export interface HomeProductColumn extends Struct.ComponentSchema {
+  collectionName: 'components_home_product_columns';
+  info: {
+    description: '\u041E\u0434\u043D\u0430 \u043A\u043E\u043B\u043E\u043D\u043A\u0430 \u0431\u043B\u043E\u043A\u0443 \u00AB\u041F\u043E\u043F\u0443\u043B\u044F\u0440\u043D\u0456 \u0442\u043E\u0432\u0430\u0440\u0438\u00BB \u043D\u0430 \u0433\u043E\u043B\u043E\u0432\u043D\u0456\u0439: \u043A\u0430\u0440\u0442\u043A\u0438 \u0433\u043E\u0440\u0442\u0430\u044E\u0442\u044C\u0441\u044F \u043F\u043E \u0447\u0435\u0440\u0437\u0456 \u0432 \u043F\u043E\u0440\u044F\u0434\u043A\u0443 \u0441\u043F\u0438\u0441\u043A\u0443.';
+    displayName: '\u041A\u043E\u043B\u043E\u043D\u043A\u0430 \u0442\u043E\u0432\u0430\u0440\u0456\u0432';
+  };
+  attributes: {
+    products: Schema.Attribute.Relation<'oneToMany', 'api::product.product'>;
+    title: Schema.Attribute.String &
+      Schema.Attribute.SetMinMaxLength<{
+        maxLength: 40;
+      }>;
   };
 }
 
@@ -272,7 +305,9 @@ declare module '@strapi/strapi' {
       'catalog.size-note': CatalogSizeNote;
       'catalog.size-rule': CatalogSizeRule;
       'catalog.variation-option': CatalogVariationOption;
+      'home.category-column': HomeCategoryColumn;
       'home.hero-slide': HomeHeroSlide;
+      'home.product-column': HomeProductColumn;
       'home.promo-ticker': HomePromoTicker;
       'shared.open-graph': SharedOpenGraph;
       'shared.seo': SharedSeo;
