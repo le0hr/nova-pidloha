@@ -42,6 +42,8 @@ export interface ProductReturnData {
   name: string
   slug: string;
   brand?: string;
+  /** CMS badges (Новинка, Акція…), shown next to the title. */
+  badges?: import("@/lib/catalog/badges").Badge[];
   updatedAt?: string;
   /** Main product photo (variations have their own). */
   image?: string;

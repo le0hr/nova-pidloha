@@ -55,7 +55,9 @@ def test_product_marks_and_subclass() -> None:
     catalog = Catalog(products=[product], variations=[v])
     records = desired_records(catalog, {})
     p = records["products"]["p1"]
-    assert p["isNew"] is True and "isPromo" not in p and "isSale" not in p
+    assert p["badges"] == [{"$entity": "badges", "$id": records["badges"][next(iter(records["badges"]))]["external_id"]}]
+    assert [b["name"] for b in records["badges"].values()] == ["Новинка"]
+    assert not {"isNew", "isPromo", "isSale"} & set(p)
     assert {"name": "Конструкція", "value": "Розсувні, збірні", "unit": None} in p["characteristics"]
     assert "catalog_attributes" not in p and "attribute_definitions" not in p
     row = records["product-variations"]["v1"]

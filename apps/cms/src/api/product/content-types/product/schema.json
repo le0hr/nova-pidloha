@@ -55,16 +55,11 @@
       "target": "api::filter-code.filter-code",
       "inversedBy": "products"
     },
-    "isNew": {
-      "type": "boolean"
-    },
-    "isPromo": {
-      "type": "boolean",
-      "default": false
-    },
-    "isSale": {
-      "type": "boolean",
-      "default": false
+    "badges": {
+      "type": "relation",
+      "relation": "manyToMany",
+      "target": "api::badge.badge",
+      "inversedBy": "products"
     },
     "product_variations": {
       "type": "relation",

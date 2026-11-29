@@ -24,8 +24,6 @@ export interface CatalogProduct {
   square?: boolean;
   /** Short product description from the CMS. */
   description?: string;
-  /** CMS flags: badges on the card. */
-  isNew?: boolean;
-  isPromo?: boolean;
-  isSale?: boolean;
+  /** Badges from the CMS (Новинка, Акція…), in their CMS order. */
+  badges?: import("@/lib/catalog/badges").Badge[];
 }

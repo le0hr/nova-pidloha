@@ -3,6 +3,8 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import HomeIcon from "./HomeIcon";
 import { optimizable } from "@/lib/image";
+import ProductBadges from "@/components/product/ProductBadges";
+import type { Badge } from "@/lib/catalog/badges";
 
 /** Shared carousel size for homepage cards; the "next" button sits 40px above the bottom of the photo. */
 export const homeCardCarousel = {
@@ -11,13 +13,16 @@ export const homeCardCarousel = {
 };
 
 /** Homepage card used by both "Популярні товари" and "Наші категорії". */
-export default function HomeCard({ title, href, image, imagePortrait, badge, description, footer, actionLabel, linkContent = false }: {
+export default function HomeCard({ title, href, image, imagePortrait, badge, badges, description, footer, actionLabel, linkContent = false }: {
   title: string;
   href: string;
   image: string | null;
   /** Tall photos (doors) are shown whole instead of cropped. */
   imagePortrait?: boolean;
+  /** Plain red plate (category cards: the class name). */
   badge?: string;
+  /** CMS badges (product cards); shown instead of `badge` when there are any. */
+  badges?: Badge[];
   description?: string;
   /** Left side of the bottom row, e.g. the price. */
   footer?: ReactNode;
@@ -29,7 +34,9 @@ export default function HomeCard({ title, href, image, imagePortrait, badge, des
     {image
       ? <Image src={image} alt={title} fill sizes="(min-width: 1024px) 24vw, 48vw" unoptimized={!optimizable(image)} className={imagePortrait ? "object-contain py-2" : "object-cover"} />
       : <span className="flex h-full items-center justify-center bg-[#f5f5f5] text-sm text-[#666]">Фото готується</span>}
-    {badge && <span className="absolute top-2 left-2 bg-[#e53935] px-2 py-1 text-fs10 font-bold text-white md:top-3 md:left-3 md:text-xs">{badge}</span>}
+    {badges?.length
+      ? <ProductBadges badges={badges} size="home" className="absolute top-2 left-2 flex-col md:top-3 md:left-3" />
+      : badge && <span className="absolute top-2 left-2 bg-[#e53935] px-2 py-1 text-fs10 font-bold text-white md:top-3 md:left-3 md:text-xs">{badge}</span>}
   </>;
   const mediaClass = `${image ? "img-shell " : ""}relative block h-[200px] shrink-0 overflow-hidden md:h-[250px]`;
 

@@ -8,6 +8,7 @@ import { normalizeAddon, type RawAddon } from '@/lib/catalog/addons';
 import { graphqlFetch, mediaUrl } from '@/lib/client';
 import type { ProductReturnData, ProductVariation } from '@/types/product';
 import type { SizeNote, SizeRule } from '@/lib/catalog/sizing';
+import { BADGE_FIELDS, productBadges, type RawBadge } from "@/lib/catalog/badges";
 
 const PRODUCT_QUERY = `
   query GetProduct($slug: String!, $variationStart: Int!, $addonStart: Int!) {
@@ -28,6 +29,7 @@ const PRODUCT_QUERY = `
       shortDescription
       description
       updatedAt
+      ${BADGE_FIELDS}
       image { url }
       characteristics {
         name
@@ -91,6 +93,7 @@ type ProductGraphQLItem = {
   name: string;
   shortDescription: string | null;
   description?: string | null;
+  badges?: RawBadge[] | null;
   updatedAt?: string | null;
   image?: { url?: string | null } | null;
   characteristics: ProductReturnData["characteristics"] | null;
@@ -185,6 +188,7 @@ export const getProductBySlug = cache(async (slug: string): Promise<ProductRetur
     name: product.name,
     slug,
     brand: product.brand?.name ?? undefined,
+    badges: productBadges(product.badges),
     updatedAt: product.updatedAt ?? undefined,
     image: product.image?.url ? mediaUrl(product.image.url) : undefined,
     category: product.category,

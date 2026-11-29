@@ -56,7 +56,7 @@ export default {
     if (!productRead) return;
 
     for (const action of ['api::edge.edge.find', 'api::opening-side.opening-side.find', 'api::construction.construction.find',
-      'api::architrave-type.architrave-type.find', 'api::global.global.find', 'api::about-page.about-page.find']) {
+      'api::architrave-type.architrave-type.find', 'api::global.global.find', 'api::about-page.about-page.find', 'api::badge.badge.find']) {
       const existing = await permissions.findOne({ where: { role: role.id, action } });
       if (!existing) {
         await permissions.create({ data: { role: role.id, action } });

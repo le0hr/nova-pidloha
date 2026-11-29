@@ -2,6 +2,7 @@ import { normalizeHero } from "@/lib/catalog/hero";
 import { categoryHref, categoryImage, categoryRoot, type Category } from "@/lib/catalog/categories";
 import { getCategories } from "@/lib/services/category.service";
 import { priceUnit } from "@/lib/catalog/floor";
+import { BADGE_FIELDS, productBadges, type RawBadge } from "@/lib/catalog/badges";
 import { graphqlFetch, mediaUrl } from "@/lib/client";
 import { clip } from "@/lib/seo";
 import type { HomeCategory, HomeCategoryColumn, HomeProduct, HomeProductColumn } from "@/types/home";
@@ -13,9 +14,7 @@ type CmsProduct = {
   price: string | number | null;
   image: Media | null;
   category: { name: string | null; slug: string | null } | null;
-  isNew: boolean;
-  isPromo: boolean | null;
-  isSale: boolean | null;
+  badges: RawBadge[] | null;
   product_variations: { price: string | number | null; image: Media | null }[];
 };
 type Media = { url: string; width: number | null; height: number | null };
@@ -26,7 +25,7 @@ function cardCaption(description: string | null | undefined): string {
 }
 
 const PRODUCT_FIELDS = `
-  name slug shortDescription price isNew isPromo isSale image { url width height } category { name slug }
+  name slug shortDescription price ${BADGE_FIELDS} image { url width height } category { name slug }
   # Media fields are not filterable and variation price is a string, so pick price/image in JS.
   product_variations(filters: {active: {ne: false}}, pagination: {limit: 50}, sort: ["documentId:asc"]) {
     price image { url width height }
@@ -48,7 +47,8 @@ function homeProduct(product: CmsProduct): HomeProduct {
     price: price !== null && Number.isFinite(price) && price >= 0 ? price : null,
     unit: priceUnit(product.category?.slug),
     description: product.shortDescription?.trim() || undefined,
-    badge: product.isNew ? "Новинка" : product.isPromo ? "Акція" : product.isSale ? "Розпродаж" : "Рекомендуємо",
+    badges: productBadges(product.badges),
+    badge: "Рекомендуємо",
   };
 }
 

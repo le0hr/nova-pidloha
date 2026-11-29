@@ -1,6 +1,7 @@
 import { CatalogProduct } from "@/types/catalog";
 import Link from "next/link";
 import CardImages from "./CardImages";
+import ProductBadges from "@/components/product/ProductBadges";
 export default function Card({ product, index = 0 }: {product: CatalogProduct, index:number}) {
   const staggerDelay = `${0.06 + index * 0.07}s`;
     return(
@@ -11,13 +12,7 @@ export default function Card({ product, index = 0 }: {product: CatalogProduct, i
       style={{
         animation: `fade-up 0.42s cubic-bezier(0.22,1,0.36,1) ${staggerDelay} both`,
       }}>
-            {(product.isNew || product.isPromo || product.isSale) && (
-              <span className="absolute left-3 top-3 z-10 flex flex-col items-start gap-1.5">
-                {product.isNew && <span className="bg-[#1A1A1A] px-2 py-1 font-outfit text-xs font-bold uppercase tracking-wide text-white">New</span>}
-                {product.isPromo && <span className="bg-[#e53935] px-2 py-1 font-outfit text-xs font-bold uppercase tracking-wide text-white">Акція</span>}
-                {product.isSale && <span className="bg-[#e53935] px-2 py-1 font-outfit text-xs font-bold uppercase tracking-wide text-white">Розпродаж</span>}
-              </span>
-            )}
+            <ProductBadges badges={product.badges ?? []} className="absolute left-3 top-3 z-10 flex-col" />
             <CardImages images={product.images} alt={product.name}
               className={`catalog-card-image ${product.square ? "catalog-card-square " : ""}block w-full min-w-0 h-[420px] self-stretch overflow-hidden`} />
             <div className="catalog-card-details flex min-h-[54px] min-w-0 flex-col items-start gap-1.5 self-stretch p-[14px]">

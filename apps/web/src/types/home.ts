@@ -23,7 +23,9 @@ export interface HomeProduct {
   price: number | null;
   /** Price unit, e.g. "м²" for floor coverings. */
   unit?: string;
+  /** Fallback plate when the product has no CMS badges. */
   badge?: string;
+  badges?: import("@/lib/catalog/badges").Badge[];
 }
 
 /** One carousel column of «Популярні товари», as set in CMS Global. */

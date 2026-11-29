@@ -15,6 +15,7 @@ import {
 import type { ProductReturnData } from "@/types/product";
 import type { Metadata } from "next";
 import { cache } from "react";
+import ProductBadges from "@/components/product/ProductBadges";
 
 type ProductPageProps = {
   params: Promise<{
@@ -136,6 +137,7 @@ export default async function ProductPage({ params, searchParams }: ProductPageP
         <div className="page-gutter content-container">
           {/* One h1 for every screen size (search engines expect a single main heading). */}
           <div className="mb-4 md:mb-[20px] animate-fade-up" style={{ animationDelay: "0.12s" }}>
+            <ProductBadges badges={product.badges ?? []} size="page" className="mb-2 flex-wrap" />
             <h1 className="font-['Outfit',sans-serif] font-bold text-[#1a1a1a] text-[24px] md:text-[32px] product-title">
               {productName}
             </h1>

@@ -3,6 +3,7 @@ import { categoryAncestors, categoryHref, categoryTotal } from "@/lib/catalog/ca
 import { getCategories } from "@/lib/services/category.service";
 import { catalogProduct, CATALOG_PAGE_SIZE } from "@/lib/services/catalog.service";
 import type { CatalogProduct } from "@/types/catalog";
+import { BADGE_FIELDS } from "@/lib/catalog/badges";
 
 type PageInfo = { page: number; pageSize: number; pageCount: number; total: number };
 type Item = Omit<Parameters<typeof catalogProduct>[0], "product_variations"> & {
@@ -48,7 +49,7 @@ async function buildIndex(): Promise<Entry[]> {
       query SearchIndex($page: Int!) {
         products(status: PUBLISHED, pagination: {page: $page, pageSize: 100}, sort: ["name:asc"],
           filters: {or: [{active: {eq: true}}, {active: {null: true}}]}) {
-          name slug price shortDescription isNew isPromo isSale image { url } category { slug name } brand { name }
+          name slug price shortDescription ${BADGE_FIELDS} image { url } category { slug name } brand { name }
           product_variations(filters: {active: {ne: false}}, pagination: {start: 0, limit: 100}) {
             active price image { url } decor { name } decor_color { name }
           }

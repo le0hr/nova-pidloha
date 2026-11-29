@@ -27,6 +27,7 @@ ORDER = (
     "filter-groups",
     "filter-codes",
     "architrave-types",
+    "badges",
     "products",
     "product-variations",
 )
@@ -41,6 +42,7 @@ RELATIONS: dict[str, dict[str, tuple[str, bool]]] = {
         "brand": ("brands", False),
         "filter_values": ("filter-codes", True),
         "addons": ("architrave-types", True),
+        "badges": ("badges", True),
         "image": ("media", False),
     },
     "product-variations": {
@@ -309,10 +311,12 @@ def desired_records(
             "addons": extras[p.external_id],
             "filter_values": product_filters[p.external_id],
         }
-        # Flags are only ever set from the price list; one ticked in the CMS by hand stays.
-        for flag, mark in (("isNew", "новинка"), ("isPromo", "акці"), ("isSale", "розпродаж")):
-            if mark in marks(p.attributes):
-                records["products"][p.external_id][flag] = True
+        # Price-list marks become badges (CMS «Значок», matched by name; colours are set in the CMS).
+        # Only added: the diff keeps every badge the product already has, so hand-added ones stay.
+        marked = [name for name, mark in (("Новинка", "новинка"), ("Акція", "акці"), ("Розпродаж", "розпродаж"))
+                  if mark in marks(p.attributes)]
+        if marked:
+            records["products"][p.external_id]["badges"] = [named("badges", name) for name in marked]
         # Combined tables attach the photo to variations; preserve a hand-managed product image.
         if p.image:
             records["products"][p.external_id]["image"] = image_ref(p.image)

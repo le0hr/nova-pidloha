@@ -1,6 +1,7 @@
 import { graphqlFetch, mediaUrl } from '@/lib/client';
 import type { CatalogProduct } from '@/types/catalog';
 import { isFloorCategory, priceUnit } from '@/lib/catalog/floor';
+import { BADGE_FIELDS, productBadges, type RawBadge } from '@/lib/catalog/badges';
 import { buildProductFilters, pageNumber, type CatalogParams, type FilterGroup } from '@/lib/catalog/state';
 
 type PageInfo = { page: number; pageSize: number; pageCount: number; total: number };
@@ -11,9 +12,7 @@ const VARIATION_PAGE = 100;
 type ProductItem = { name: string; slug: string; price: string | number | null; image: { url: string } | null;
   category?: { slug: string | null } | null;
   shortDescription?: string | null;
-  isNew?: boolean | null;
-  isPromo?: boolean | null;
-  isSale?: boolean | null;
+  badges?: RawBadge[] | null;
   product_variations: { active: boolean | null; price: string | number | null; image: { url: string } | null }[] };
 
 export function catalogProduct(product: ProductItem): CatalogProduct {
@@ -26,7 +25,7 @@ export function catalogProduct(product: ProductItem): CatalogProduct {
     images: [...new Set(images)].map(mediaUrl), unit: priceUnit(product.category?.slug),
     square: isFloorCategory(product.category?.slug),
     description: product.shortDescription?.trim() || undefined,
-    isNew: product.isNew === true, isPromo: product.isPromo === true, isSale: product.isSale === true };
+    badges: productBadges(product.badges) };
 }
 
 /** CMS sort for the catalog URL `sort`; price uses product.price (= minimum active variation price). */
@@ -44,7 +43,7 @@ export async function getProducts(params: CatalogParams, groups: FilterGroup[], 
   const data = await graphqlFetch<{ products: ProductItem[]; products_connection: { pageInfo: PageInfo } }>(`
     query GetProducts($filters: ProductFiltersInput, $pagination: PaginationArg, $sort: [String]) {
       products(status: PUBLISHED, filters: $filters, pagination: $pagination, sort: $sort) {
-        name slug price shortDescription isNew isPromo isSale image { url } category { slug }
+        name slug price shortDescription ${BADGE_FIELDS} image { url } category { slug }
         product_variations(filters: {active: {ne: false}}, pagination: {start: 0, limit: 100}, sort: ["documentId:asc"]) { active price image { url } }
       }
       products_connection(status: PUBLISHED, filters: $filters, pagination: $pagination) {

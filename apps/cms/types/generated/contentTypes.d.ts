@@ -529,6 +529,46 @@ export interface ApiArchitraveTypeArchitraveType
   };
 }
 
+export interface ApiBadgeBadge extends Struct.CollectionTypeSchema {
+  collectionName: 'badges';
+  info: {
+    displayName: '\u0417\u043D\u0430\u0447\u043E\u043A';
+    pluralName: 'badges';
+    singularName: 'badge';
+  };
+  options: {
+    draftAndPublish: false;
+  };
+  attributes: {
+    color: Schema.Attribute.Enumeration<
+      ['red', 'black', 'green', 'orange', 'blue', 'yellow', 'gray']
+    > &
+      Schema.Attribute.Required &
+      Schema.Attribute.DefaultTo<'red'>;
+    createdAt: Schema.Attribute.DateTime;
+    createdBy: Schema.Attribute.Relation<'oneToOne', 'admin::user'> &
+      Schema.Attribute.Private;
+    customColor: Schema.Attribute.String;
+    external_id: Schema.Attribute.String & Schema.Attribute.Unique;
+    locale: Schema.Attribute.String & Schema.Attribute.Private;
+    localizations: Schema.Attribute.Relation<'oneToMany', 'api::badge.badge'> &
+      Schema.Attribute.Private;
+    name: Schema.Attribute.String &
+      Schema.Attribute.Required &
+      Schema.Attribute.SetMinMaxLength<{
+        maxLength: 24;
+      }>;
+    products: Schema.Attribute.Relation<'manyToMany', 'api::product.product'>;
+    publishedAt: Schema.Attribute.DateTime;
+    textColor: Schema.Attribute.Enumeration<['white', 'black']> &
+      Schema.Attribute.Required &
+      Schema.Attribute.DefaultTo<'white'>;
+    updatedAt: Schema.Attribute.DateTime;
+    updatedBy: Schema.Attribute.Relation<'oneToOne', 'admin::user'> &
+      Schema.Attribute.Private;
+  };
+}
+
 export interface ApiBrandBrand extends Struct.CollectionTypeSchema {
   collectionName: 'brands';
   info: {
@@ -1182,6 +1222,7 @@ export interface ApiProductProduct extends Struct.CollectionTypeSchema {
       'manyToMany',
       'api::architrave-type.architrave-type'
     >;
+    badges: Schema.Attribute.Relation<'manyToMany', 'api::badge.badge'>;
     brand: Schema.Attribute.Relation<'manyToOne', 'api::brand.brand'>;
     category: Schema.Attribute.Relation<'manyToOne', 'api::category.category'>;
     characteristics: Schema.Attribute.Component<'catalog.characteristic', true>;
@@ -1195,9 +1236,6 @@ export interface ApiProductProduct extends Struct.CollectionTypeSchema {
       'api::filter-code.filter-code'
     >;
     image: Schema.Attribute.Media<'images'>;
-    isNew: Schema.Attribute.Boolean;
-    isPromo: Schema.Attribute.Boolean & Schema.Attribute.DefaultTo<false>;
-    isSale: Schema.Attribute.Boolean & Schema.Attribute.DefaultTo<false>;
     kind: Schema.Attribute.Enumeration<['door', 'floor', 'hardware']>;
     locale: Schema.Attribute.String & Schema.Attribute.Private;
     localizations: Schema.Attribute.Relation<
@@ -1741,6 +1779,7 @@ declare module '@strapi/strapi' {
       'admin::user': AdminUser;
       'api::about-page.about-page': ApiAboutPageAboutPage;
       'api::architrave-type.architrave-type': ApiArchitraveTypeArchitraveType;
+      'api::badge.badge': ApiBadgeBadge;
       'api::brand.brand': ApiBrandBrand;
       'api::category.category': ApiCategoryCategory;
       'api::construction.construction': ApiConstructionConstruction;

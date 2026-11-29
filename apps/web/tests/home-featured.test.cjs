@@ -67,7 +67,10 @@ const service = loader({ '@/lib/services/category.service': { getCategories: asy
   assert.equal(first.image, 'https://cms.example/real.jpg', 'variation photo when the product has none');
   assert.equal(first.description, 'Каркасно-щитові двері.');
   assert.equal(second.description, undefined);
+  assert.deepEqual(first.badges, [], 'no CMS badges: the card falls back to «Рекомендуємо»');
   assert.equal(first.badge, 'Рекомендуємо');
+  assert.deepEqual(second.badges, [{ name: 'Новинка', background: '#1a1a1a', text: '#ffffff' }, { name: '−20%', background: '#7B1FA2', text: '#1a1a1a' }],
+    'trimmed label, preset colour, custom colour wins, empty label dropped');
   assert.equal(second.unit, 'м²');
   const columns = await service.getHomeCategories();
   assert.deepEqual(columns.map(c => `${c.title}: ${c.categories.map(x => x.name).join(', ')}`), ['Двері: Збірні, Двері, Накладки', 'Покриття: Ламінат']);

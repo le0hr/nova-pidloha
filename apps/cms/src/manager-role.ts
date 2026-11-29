@@ -2,7 +2,7 @@
  * Admin role "Менеджер": products, banners and orders only.
  *
  * - Товари: products and variations — create, edit, publish, delete. Brands, decors, colours, glass, edges, sides, constructions, add-ons and
- *   filter values — create and edit (a new product often needs a new colour or brand), never delete.
+ *   filter values — create and edit (a new product often needs a new colour or brand), never delete. Badges — everything.
  *   Categories — only texts, photo and SEO (not slug or parent: that would break site URLs).
  *   Filter groups — read only.
  * - Банери й магазини: Global → heroEnabled, heroSlides, the promo ticker, home categories and products, shopLocations (not phone, email or SEO of
@@ -16,7 +16,7 @@
  * Bump ROLE_VERSION after changing the rules below or adding fields to these content types.
  */
 const ROLE_CODE = 'nova-manager';
-const ROLE_VERSION = 15;
+const ROLE_VERSION = 16;
 /** Visible, never editable: importer keys (an edited one makes the next import create a duplicate) and the inherited kind. */
 const READ_ONLY = ['external_id', 'kind', 'isSub'];
 /** Filled by the CMS (price.ts, identity.ts). */
@@ -31,6 +31,7 @@ const RULES: Rule[] = [
   { uid: 'api::product-variation.product-variation', actions: ['create', 'read', 'update', 'delete', 'publish'] },
   ...['brand.brand', 'decor.decor', 'decor-color.decor-color', 'decor-glass.decor-glass', 'edge.edge', 'opening-side.opening-side', 'construction.construction', 'architrave-type.architrave-type', 'filter-code.filter-code']
     .map((name) => ({ uid: `api::${name}`, actions: ['create', 'read', 'update', 'publish'] })),
+  { uid: 'api::badge.badge', actions: ['create', 'read', 'update', 'delete'] },
   { uid: 'api::filter-group.filter-group', actions: ['read'] },
   { uid: 'api::category.category', actions: ['read'] },
   { uid: 'api::category.category', actions: ['update', 'publish'], fields: ['description', 'image', 'seo'] },

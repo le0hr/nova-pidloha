@@ -1,0 +1,57 @@
+{
+  "kind": "collectionType",
+  "collectionName": "badges",
+  "info": {
+    "singularName": "badge",
+    "pluralName": "badges",
+    "displayName": "Значок"
+  },
+  "options": {
+    "draftAndPublish": false
+  },
+  "pluginOptions": {},
+  "attributes": {
+    "name": {
+      "type": "string",
+      "required": true,
+      "maxLength": 24
+    },
+    "color": {
+      "type": "enumeration",
+      "enum": [
+        "red",
+        "black",
+        "green",
+        "orange",
+        "blue",
+        "yellow",
+        "gray"
+      ],
+      "default": "red",
+      "required": true
+    },
+    "customColor": {
+      "type": "string",
+      "regex": "^#[0-9A-Fa-f]{6}$"
+    },
+    "textColor": {
+      "type": "enumeration",
+      "enum": [
+        "white",
+        "black"
+      ],
+      "default": "white",
+      "required": true
+    },
+    "products": {
+      "type": "relation",
+      "relation": "manyToMany",
+      "target": "api::product.product",
+      "mappedBy": "badges"
+    },
+    "external_id": {
+      "type": "string",
+      "unique": true
+    }
+  }
+}

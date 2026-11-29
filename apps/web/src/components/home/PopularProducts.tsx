@@ -32,7 +32,7 @@ export default function PopularProducts({ columns: cmsColumns }: { columns: Home
         <RandomCardGroup className="grid grid-cols-2 gap-3 md:gap-6 lg:grid-cols-4">
           {columns.map((column) => (
             <VerticalCardCarousel key={column.products[0].name + column.products[0].href} label={`Товари: ${column.title}`} {...homeCardCarousel} slides={column.products.map((product) => ({ key: product.name + product.href, content: (
-              <HomeCard title={product.name} href={product.href} image={product.image} imagePortrait={product.imagePortrait} badge={product.badge}
+              <HomeCard title={product.name} href={product.href} image={product.image} imagePortrait={product.imagePortrait} badge={product.badge} badges={product.badges}
                 description={product.description} actionLabel="Обрати" linkContent
                 footer={<p className="text-sm font-bold md:text-lg">{product.price !== null ? <><span className="text-fs11 font-normal text-[#666]">від </span>₴ {product.price.toLocaleString("uk-UA")}{product.unit && <span className="text-fs11 font-normal text-[#666]"> /{product.unit}</span>}</> : <span className="text-fs11 font-normal text-[#666] md:text-xs">Ціну уточнюйте в каталозі</span>}</p>} />
             ) }))} />

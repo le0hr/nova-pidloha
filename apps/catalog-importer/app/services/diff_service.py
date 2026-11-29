@@ -178,6 +178,11 @@ def build_plan(
                 if conflicts:
                     label = "Category" if entity == "categories" else "Filter"
                     raise StrapiError(f"{label} URL already in use: {payload['slug']}")
+            if remote is not None and entity == "products" and "badges" in payload:
+                # Price-list badges are added to the ones set in the CMS, never replace them.
+                existing_ids = [relation_id(b) for b in remote.get("badges", [])]
+                resolved_ids = resolve(payload["badges"], identifiers, pending=True)
+                payload["badges"].extend(i for i in existing_ids if i not in resolved_ids)
             if remote is not None and entity == "filter-groups":
                 # A partial workbook must not disconnect another category from a shared filter.
                 existing_ids = [relation_id(c) for c in remote.get("categories", [])]
