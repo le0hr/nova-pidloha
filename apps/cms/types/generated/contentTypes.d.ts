@@ -912,6 +912,7 @@ export interface ApiGlobalGlobal extends Struct.SingleTypeSchema {
         },
         number
       >;
+    leadOffer: Schema.Attribute.Component<'home.lead-offer', false>;
     locale: Schema.Attribute.String & Schema.Attribute.Private;
     localizations: Schema.Attribute.Relation<
       'oneToMany',
@@ -923,6 +924,46 @@ export interface ApiGlobalGlobal extends Struct.SingleTypeSchema {
     publishedAt: Schema.Attribute.DateTime;
     seo: Schema.Attribute.Component<'shared.seo', false>;
     shopLocations: Schema.Attribute.Component<'shops.location', true>;
+    updatedAt: Schema.Attribute.DateTime;
+    updatedBy: Schema.Attribute.Relation<'oneToOne', 'admin::user'> &
+      Schema.Attribute.Private;
+  };
+}
+
+export interface ApiLeadLead extends Struct.CollectionTypeSchema {
+  collectionName: 'leads';
+  info: {
+    displayName: '\u0417\u0430\u044F\u0432\u043A\u0438';
+    pluralName: 'leads';
+    singularName: 'lead';
+  };
+  options: {
+    draftAndPublish: false;
+  };
+  attributes: {
+    comment: Schema.Attribute.Text;
+    createdAt: Schema.Attribute.DateTime;
+    createdBy: Schema.Attribute.Relation<'oneToOne', 'admin::user'> &
+      Schema.Attribute.Private;
+    kind: Schema.Attribute.Enumeration<
+      ['measure', 'callback', 'consultation']
+    > &
+      Schema.Attribute.Required &
+      Schema.Attribute.DefaultTo<'callback'>;
+    leadStatus: Schema.Attribute.Enumeration<
+      ['new', 'in_progress', 'done', 'rejected']
+    > &
+      Schema.Attribute.DefaultTo<'new'>;
+    locale: Schema.Attribute.String & Schema.Attribute.Private;
+    localizations: Schema.Attribute.Relation<'oneToMany', 'api::lead.lead'> &
+      Schema.Attribute.Private;
+    managerNotes: Schema.Attribute.Text;
+    name: Schema.Attribute.String;
+    page: Schema.Attribute.String;
+    phone: Schema.Attribute.String & Schema.Attribute.Required;
+    productName: Schema.Attribute.String;
+    publishedAt: Schema.Attribute.DateTime;
+    source: Schema.Attribute.String;
     updatedAt: Schema.Attribute.DateTime;
     updatedBy: Schema.Attribute.Relation<'oneToOne', 'admin::user'> &
       Schema.Attribute.Private;
@@ -1790,6 +1831,7 @@ declare module '@strapi/strapi' {
       'api::filter-code.filter-code': ApiFilterCodeFilterCode;
       'api::filter-group.filter-group': ApiFilterGroupFilterGroup;
       'api::global.global': ApiGlobalGlobal;
+      'api::lead.lead': ApiLeadLead;
       'api::opening-side.opening-side': ApiOpeningSideOpeningSide;
       'api::order.order': ApiOrderOrder;
       'api::payment-attempt.payment-attempt': ApiPaymentAttemptPaymentAttempt;

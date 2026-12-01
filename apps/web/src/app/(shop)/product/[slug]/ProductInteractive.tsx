@@ -4,6 +4,8 @@ import { useMemo, useState } from "react";
 import { SIDES, addonGroup, addonQuantityKind, selectedAddons, validAddonChoice } from "@/lib/catalog/addons";
 import AccessoriesSection from "@/components/product/AccesoriesSelector";
 import AddToCartButton from "@/components/product/AddToCartButton";
+import LeadButton from "@/components/lead/LeadButton";
+import LineIcon from "@/components/LineIcon";
 import ProductGallery from "@/components/product/ProductGallery";
 import VariationSelector from "@/components/product/DoorVariationSelector";
 import type { VariationState } from "@/types/product";
@@ -298,6 +300,16 @@ export default function DynamicField({ product, config }: { product: ProductRetu
             pack={isFloor ? { area: floorPackArea, qty: cut ? 1 : packsApprox } : undefined}
             cut={cut}
           />
+          <div className="mt-3 grid grid-cols-2 gap-2">
+            <LeadButton request={{ kind: "measure", source: "product", productName }}
+              className="flex min-h-11 items-center justify-center gap-2 border border-[#e0e0e0] bg-white px-2 text-fs13 font-semibold text-[#1a1a1a] transition-colors hover:border-[#e53935] hover:text-[#e53935]">
+              <LineIcon name="ruler" className="w-5 text-[#e53935]" />Безкоштовний замір
+            </LeadButton>
+            <LeadButton request={{ kind: "consultation", source: "product", productName }}
+              className="flex min-h-11 items-center justify-center gap-2 border border-[#e0e0e0] bg-white px-2 text-fs13 font-semibold text-[#1a1a1a] transition-colors hover:border-[#e53935] hover:text-[#e53935]">
+              <LineIcon name="phone" className="w-5 text-[#e53935]" />Консультація
+            </LeadButton>
+          </div>
         </div>
       </div>
     </div>

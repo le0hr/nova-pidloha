@@ -169,6 +169,46 @@ export interface HomeHeroSlide extends Struct.ComponentSchema {
   };
 }
 
+export interface HomeLeadOffer extends Struct.ComponentSchema {
+  collectionName: 'components_home_lead_offers';
+  info: {
+    description: '\u0412\u0456\u043A\u043D\u043E \u0432 \u043A\u0443\u0442\u043A\u0443 \u0441\u0430\u0439\u0442\u0443 \u0447\u0435\u0440\u0435\u0437 \u043A\u0456\u043B\u044C\u043A\u0430 \u0441\u0435\u043A\u0443\u043D\u0434: \u0434\u0432\u0456 \u043A\u043D\u043E\u043F\u043A\u0438 \u2014 \u0431\u0435\u0437\u043A\u043E\u0448\u0442\u043E\u0432\u043D\u0438\u0439 \u0437\u0430\u043C\u0456\u0440 \u0456 \u043A\u043E\u043D\u0441\u0443\u043B\u044C\u0442\u0430\u0446\u0456\u044F. \u041F\u043E\u0440\u043E\u0436\u043D\u0456 \u043F\u043E\u043B\u044F \u2014 \u0441\u0442\u0430\u043D\u0434\u0430\u0440\u0442\u043D\u0438\u0439 \u0442\u0435\u043A\u0441\u0442.';
+    displayName: '\u0421\u043F\u043B\u0438\u0432\u0430\u044E\u0447\u0430 \u043F\u0440\u043E\u043F\u043E\u0437\u0438\u0446\u0456\u044F';
+  };
+  attributes: {
+    buttonLabel: Schema.Attribute.String &
+      Schema.Attribute.SetMinMaxLength<{
+        maxLength: 30;
+      }>;
+    consultationLabel: Schema.Attribute.String &
+      Schema.Attribute.SetMinMaxLength<{
+        maxLength: 30;
+      }>;
+    delaySeconds: Schema.Attribute.Integer &
+      Schema.Attribute.SetMinMax<
+        {
+          max: 600;
+          min: 3;
+        },
+        number
+      > &
+      Schema.Attribute.DefaultTo<30>;
+    enabled: Schema.Attribute.Boolean & Schema.Attribute.DefaultTo<true>;
+    note: Schema.Attribute.String &
+      Schema.Attribute.SetMinMaxLength<{
+        maxLength: 80;
+      }>;
+    text: Schema.Attribute.Text &
+      Schema.Attribute.SetMinMaxLength<{
+        maxLength: 240;
+      }>;
+    title: Schema.Attribute.String &
+      Schema.Attribute.SetMinMaxLength<{
+        maxLength: 60;
+      }>;
+  };
+}
+
 export interface HomeProductColumn extends Struct.ComponentSchema {
   collectionName: 'components_home_product_columns';
   info: {
@@ -307,6 +347,7 @@ declare module '@strapi/strapi' {
       'catalog.variation-option': CatalogVariationOption;
       'home.category-column': HomeCategoryColumn;
       'home.hero-slide': HomeHeroSlide;
+      'home.lead-offer': HomeLeadOffer;
       'home.product-column': HomeProductColumn;
       'home.promo-ticker': HomePromoTicker;
       'shared.open-graph': SharedOpenGraph;

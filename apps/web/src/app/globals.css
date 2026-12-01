@@ -655,3 +655,38 @@ html { scroll-padding-top: 80px; }
 @media (prefers-reduced-motion: reduce) {
   .nav-progress[data-state="running"] { width: 100%; transition: opacity 0.1s; }
 }
+
+/* Request form and pop-up offer (components/lead): slide up, no motion for people who turned it off. */
+.lead-dialog[open] { animation: lead-dialog-in 220ms ease-out both; }
+@keyframes lead-dialog-in { from { opacity: 0; transform: translateY(12px) scale(.98); } }
+@media (prefers-reduced-motion: reduce) { .lead-dialog[open] { animation: none; } }
+
+/* Pop-up offer (LeadOffer): springs up from the bottom, lines come in one by one, then keeps moving while it waits:
+   the red line runs along the top, the measure button pulses and gets a shine, the ruler and the phone wiggle. */
+@media (prefers-reduced-motion: no-preference) {
+  .lead-offer { animation: lead-offer-in 560ms cubic-bezier(.2,1.3,.4,1) both; }
+  .lead-offer[data-leaving] { animation: lead-offer-out 220ms ease-in both; }
+  .lead-offer-item { animation: lead-offer-item 420ms ease-out both; }
+  .lead-offer-item:nth-of-type(2) { animation-delay: 120ms; }
+  .lead-offer > div.lead-offer-item { animation-delay: 320ms; }
+  .lead-offer > p.lead-offer-item:last-child { animation-delay: 420ms; }
+  .lead-offer-line { transform-origin: left; animation: lead-offer-line 3.2s ease-in-out 600ms infinite; }
+  .lead-offer-cta { animation: lead-offer-pulse 2.4s ease-out 1s infinite; }
+  .lead-offer-cta::after {
+    content: ""; position: absolute; inset: 0 auto 0 -60%; width: 45%; pointer-events: none;
+    background: linear-gradient(100deg, transparent, #ffffff73, transparent); transform: skewX(-20deg);
+    animation: lead-offer-shine 3.2s ease-in-out 1.2s infinite;
+  }
+  .lead-offer-ruler { transform-origin: 50% 50%; animation: lead-offer-wiggle 3.2s ease-in-out 1.4s infinite; }
+  .lead-offer-phone { transform-origin: 50% 50%; animation: lead-offer-ring 3.2s ease-in-out 2.4s infinite; }
+  /* Hover: the button stops pulsing so it does not jump under the cursor. */
+  @media (hover: hover) { .lead-offer-cta:hover { animation: none; } }
+}
+@keyframes lead-offer-in { from { opacity: 0; transform: translateY(48px) scale(.96); } }
+@keyframes lead-offer-out { to { opacity: 0; transform: translateY(32px) scale(.97); } }
+@keyframes lead-offer-item { from { opacity: 0; transform: translateY(10px); } }
+@keyframes lead-offer-line { 0% { transform: scaleX(0); opacity: 1; } 45% { transform: scaleX(1); opacity: 1; } 80%, 100% { transform: scaleX(1); opacity: .35; } }
+@keyframes lead-offer-pulse { 0% { box-shadow: 0 0 0 0 #e53935b3; } 70%, 100% { box-shadow: 0 0 0 12px #e5393500; } }
+@keyframes lead-offer-shine { 0% { left: -60%; } 40%, 100% { left: 130%; } }
+@keyframes lead-offer-wiggle { 0%, 60%, 100% { transform: rotate(0); } 68% { transform: rotate(-14deg); } 76% { transform: rotate(12deg); } 84% { transform: rotate(-6deg); } 92% { transform: rotate(0); } }
+@keyframes lead-offer-ring { 0%, 70%, 100% { transform: rotate(0); } 73%, 79%, 85% { transform: rotate(-12deg); } 76%, 82%, 88% { transform: rotate(12deg); } 91% { transform: rotate(0); } }

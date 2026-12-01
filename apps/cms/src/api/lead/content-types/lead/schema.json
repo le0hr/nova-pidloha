@@ -1,0 +1,56 @@
+{
+  "kind": "collectionType",
+  "collectionName": "leads",
+  "info": {
+    "singularName": "lead",
+    "pluralName": "leads",
+    "displayName": "Заявки"
+  },
+  "options": {
+    "draftAndPublish": false
+  },
+  "attributes": {
+    "kind": {
+      "type": "enumeration",
+      "enum": [
+        "measure",
+        "callback",
+        "consultation"
+      ],
+      "default": "callback",
+      "required": true
+    },
+    "leadStatus": {
+      "type": "enumeration",
+      "enum": [
+        "new",
+        "in_progress",
+        "done",
+        "rejected"
+      ],
+      "default": "new"
+    },
+    "name": {
+      "type": "string"
+    },
+    "phone": {
+      "type": "string",
+      "required": true
+    },
+    "comment": {
+      "type": "text"
+    },
+    "productName": {
+      "type": "string"
+    },
+    "page": {
+      "type": "string"
+    },
+    "source": {
+      "type": "string"
+    },
+    "managerNotes": {
+      "type": "text"
+    }
+  }
+}

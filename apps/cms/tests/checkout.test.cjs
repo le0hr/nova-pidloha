@@ -19,6 +19,7 @@ const {createStrapi} = require('@strapi/strapi');
 const orders = require('../dist/src/checkout/orders');
 const liqpay = require('../dist/src/checkout/liqpay');
 const domain = require('../dist/src/checkout/domain');
+const leads = require('../dist/src/leads');
 async function run() {
   const app = await createStrapi({appDir: path.resolve(__dirname, '..'), distDir: path.resolve(__dirname, '../dist')}).load();
   try {
@@ -322,7 +323,26 @@ async function run() {
       assert.equal(messages[0].reply_markup, undefined); assert.match(messages[2].reply_markup.inline_keyboard[0][0].callback_data, /^confirm:NP-/);
       assert.match(messages[2].reply_markup.inline_keyboard[1][0].callback_data, /^cancel:NP-/);
     } finally { global.fetch = realFetch; delete process.env.TELEGRAM_BOT_TOKEN; delete process.env.TELEGRAM_CHAT_ID; }
-    console.log('PASS checkout integration: persisted steps, CMS layout, authoritative totals, private sessions, card hold, duplicate submits/callbacks, invalid signatures/amounts, monotonic states, COD and invoice, floor packs, door size rules, manager confirmation with hold capture, cancel with hold release, Telegram stages.');
+
+    // --- Site requests (free measurement / call back): phone normalised, repeats within 10 min not saved, Telegram text ------
+    assert.equal(leads.normalizePhone('067 123 45 67'), '+380671234567');
+    assert.equal(leads.normalizePhone('+38 (067) 123-45-67'), '+380671234567');
+    assert.equal(leads.normalizePhone('12345'), '');
+    await assert.rejects(() => leads.submitLead(app, {kind:'measure', phone:'123'}), /телефону/);
+    const leadMessages = [];
+    process.env.TELEGRAM_BOT_TOKEN = 'test-token'; process.env.TELEGRAM_CHAT_ID = '42';
+    try {
+      global.fetch = async (url, init) => { if (String(url).includes('api.telegram.org')) leadMessages.push(JSON.parse(init.body)); return {ok:true, json:async()=>({ok:true, result:{}})}; };
+      await leads.submitLead(app, {kind:'measure', phone:'0671112233', name:'<Олег>', productName:'Двері', page:'/product/test-door', source:'product'});
+      await leads.submitLead(app, {kind:'measure', phone:'+380671112233'});
+      await leads.submitLead(app, {kind:'nonsense', phone:'0671112233'});
+      const saved = await app.db.query('api::lead.lead').findMany({where:{phone:'+380671112233'}});
+      assert.deepEqual(saved.map(l => l.kind).sort(), ['callback', 'measure'], 'a repeat is not saved twice; unknown kind = callback');
+      assert.equal(saved.find(l => l.kind === 'measure').leadStatus, 'new');
+      assert.equal(leadMessages.length, 2); assert.match(leadMessages[0].text, /Безкоштовний замір/); assert.match(leadMessages[0].text, /&lt;Олег&gt;/);
+      assert.match(leadMessages[0].text, /http:\/\/localhost:3000\/product\/test-door/);
+    } finally { global.fetch = realFetch; delete process.env.TELEGRAM_BOT_TOKEN; delete process.env.TELEGRAM_CHAT_ID; }
+    console.log('PASS checkout integration: persisted steps, CMS layout, authoritative totals, private sessions, card hold, duplicate submits/callbacks, invalid signatures/amounts, monotonic states, COD and invoice, floor packs, door size rules, manager confirmation with hold capture, cancel with hold release, Telegram stages, site requests.');
   } finally { await app.destroy(); }
 }
 run().catch(error=>{console.error(error); process.exitCode=1;});

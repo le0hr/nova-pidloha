@@ -1,0 +1,124 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+import { usePathname } from "next/navigation";
+import { trackEvent } from "@/lib/analytics";
+import { LEAD_KINDS, normalizePhone, type LeadKind } from "@/lib/lead";
+import { markOfferSeen, useLeadStore } from "@/store/lead-store";
+
+const TABS: LeadKind[] = ["measure", "consultation"];
+const input = "h-11 w-full border border-[#e0e0e0] bg-white px-3 text-fs14 outline-none transition-colors focus:border-[#e53935]";
+
+/** The request form (free measurement / call back / consultation), opened by any LeadButton or the pop-up offer. */
+export default function LeadDialog() {
+  const request = useLeadStore((state) => state.request);
+  const closeLead = useLeadStore((state) => state.closeLead);
+  const dialog = useRef<HTMLDialogElement>(null);
+  const pathname = usePathname();
+  const [kind, setKind] = useState<LeadKind>("measure");
+  const [phone, setPhone] = useState("");
+  const [name, setName] = useState("");
+  const [comment, setComment] = useState("");
+  const [phoneError, setPhoneError] = useState("");
+  const [error, setError] = useState("");
+  const [sending, setSending] = useState(false);
+  const [sent, setSent] = useState(false);
+
+  useEffect(() => {
+    const element = dialog.current;
+    if (!request || !element) return;
+    setKind(request.kind); setSent(false); setError(""); setPhoneError("");
+    if (!element.open) element.showModal();
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => { document.body.style.overflow = previousOverflow; if (element.open) element.close(); };
+  }, [request]);
+
+  const close = () => dialog.current?.close();
+  const copy = LEAD_KINDS[kind];
+
+  const submit = async (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (sending || !request) return;
+    if (!normalizePhone(phone)) { setPhoneError("Введіть номер, напр. 067 123 45 67"); return; }
+    setSending(true); setError("");
+    const website = String(new FormData(event.currentTarget).get("website") ?? "");
+    try {
+      const response = await fetch("/api/lead", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ kind, phone, name, comment, productName: request.productName, page: pathname, source: request.source, website }),
+      });
+      const result = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(result.error || "Не вдалося надіслати заявку. Зателефонуйте нам, будь ласка.");
+      trackEvent("generate_lead", { method: "form", lead_kind: kind, source: request.source, page: pathname });
+      markOfferSeen();
+      setSent(true); setComment("");
+    } catch (failure) {
+      setError((failure as Error).message);
+    } finally { setSending(false); }
+  };
+
+  return (
+    <dialog ref={dialog} aria-labelledby="lead-title" onClose={closeLead}
+      onClick={(event) => {
+        if (event.target !== event.currentTarget) return;
+        const box = event.currentTarget.getBoundingClientRect();
+        if (event.clientX < box.left || event.clientX > box.right || event.clientY < box.top || event.clientY > box.bottom) close();
+      }}
+      className="lead-dialog m-auto w-[min(92vw,460px)] max-w-none border-0 bg-white p-0 text-[#1a1a1a] shadow-2xl backdrop:bg-[#1a1a1a]/45 backdrop:backdrop-blur-sm">
+      <div className="relative px-5 pt-5 pb-6 sm:px-7 sm:pt-6 sm:pb-7">
+        <button type="button" onClick={close} aria-label="Закрити" className="absolute top-3 right-3 flex size-10 items-center justify-center text-[#666] transition-colors hover:text-[#e53935] focus-visible:outline-2 focus-visible:outline-[#e53935]">
+          <svg width="20" height="20" viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="m5 5 10 10M15 5 5 15" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" /></svg>
+        </button>
+        {sent ? (
+          <div className="flex flex-col items-start gap-3 py-4 pr-8">
+            <p className="flex items-center gap-2 text-fs10 font-bold uppercase tracking-[0.16em] text-[#e53935]"><span className="h-0.5 w-5 bg-[#e53935]" />Заявку прийнято</p>
+            <h2 id="lead-title" className="font-['Outfit',sans-serif] text-2xl font-bold">Дякуємо!</h2>
+            <p className="text-fs14 leading-relaxed text-[#555]">Менеджер передзвонить на {normalizePhone(phone)} найближчим часом у робочий час.</p>
+            <button type="button" autoFocus onClick={close} className="mt-2 flex min-h-11 items-center justify-center bg-[#e53935] px-6 text-fs15 font-bold text-white transition-colors hover:bg-[#c62828]">Добре</button>
+          </div>
+        ) : (
+          <form onSubmit={submit} noValidate className="flex flex-col gap-4">
+            <div className="pr-8">
+              <p className="mb-2 flex items-center gap-2 text-fs10 font-bold uppercase tracking-[0.16em] text-[#e53935]"><span className="h-0.5 w-5 bg-[#e53935]" />Безкоштовно</p>
+              <h2 id="lead-title" className="font-['Outfit',sans-serif] text-2xl font-bold leading-tight">{copy.title}</h2>
+              <p className="mt-2 text-fs13 leading-relaxed text-[#555]">{copy.text}</p>
+            </div>
+            <div role="radiogroup" aria-label="Що вам потрібно" className="grid grid-cols-2 border border-[#e0e0e0]">
+              {TABS.map((tab) => (
+                <button key={tab} type="button" role="radio" aria-checked={kind === tab} onClick={() => setKind(tab)}
+                  className={`min-h-10 px-1 text-fs12 font-semibold transition-colors ${kind === tab ? "bg-[#1a1a1a] text-white" : "bg-white text-[#1a1a1a] hover:bg-[#f5f5f5]"}`}>
+                  {LEAD_KINDS[tab].tab}
+                </button>
+              ))}
+            </div>
+            {request?.productName && <p className="border-l-2 border-[#e53935] bg-[#fafafa] px-3 py-2 text-fs12 text-[#555]">Товар: <b className="text-[#1a1a1a]">{request.productName}</b></p>}
+            <label className="flex flex-col gap-1.5 text-sm">
+              Телефон <span className="sr-only">(обов&apos;язково)</span>
+              <input autoFocus type="tel" inputMode="tel" autoComplete="tel" name="phone" placeholder="067 123 45 67" value={phone}
+                aria-invalid={Boolean(phoneError)} aria-describedby={phoneError ? "lead-phone-error" : undefined}
+                onChange={(event) => { setPhone(event.target.value); setPhoneError(""); }}
+                className={`${input} ${phoneError ? "!border-[#e53935]" : ""}`} />
+              {phoneError && <span id="lead-phone-error" className="text-xs text-[#e53935]">{phoneError}</span>}
+            </label>
+            <label className="flex flex-col gap-1.5 text-sm">
+              Ім&apos;я
+              <input type="text" autoComplete="given-name" name="name" maxLength={80} value={name} onChange={(event) => setName(event.target.value)} className={input} />
+            </label>
+            <label className="flex flex-col gap-1.5 text-sm">
+              {copy.comment}
+              <textarea name="comment" rows={2} maxLength={1000} value={comment} onChange={(event) => setComment(event.target.value)} className={`${input} h-auto py-2`} />
+            </label>
+            {/* Not for people: bots that fill every field are dropped by /api/lead. */}
+            <input type="text" name="website" tabIndex={-1} autoComplete="off" aria-hidden="true" className="absolute -left-[9999px] size-px opacity-0" />
+            {error && <p role="alert" className="text-fs12 text-[#e53935]">{error}</p>}
+            <button type="submit" disabled={sending} className="flex min-h-12 items-center justify-center bg-[#e53935] px-4 text-fs15 font-bold text-white transition-colors hover:bg-[#c62828] disabled:opacity-60">
+              {sending ? "Надсилаю…" : kind === "measure" ? "Записатися на замір" : "Чекаю на дзвінок"}
+            </button>
+            <p className="text-center text-fs10 text-[#888]">Телефон потрібен лише для зв&apos;язку з вами</p>
+          </form>
+        )}
+      </div>
+    </dialog>
+  );
+}

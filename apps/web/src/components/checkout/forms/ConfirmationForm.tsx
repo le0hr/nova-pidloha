@@ -6,6 +6,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { saveCheckout, submitCheckout, openPayment } from "@/lib/checkout/client";
 import { useCheckoutStore, DELIVERY_LABELS, PAYMENT_LABELS } from "@/store/checkout-store";
 import { useCartStore } from "@/store/cart-store";
+import { markOfferSeen } from "@/store/lead-store";
 
 function DetailSection({ title, step, children }: { title: string; step: string; children: ReactNode }) {
   const setEditing = useCheckoutStore((state) => state.setEditing);
@@ -51,6 +52,7 @@ export default function ConfirmationForm() {
       if (saved.totalMinor !== order.totalMinor) throw new Error('Ціни змінилися. Перевірте оновлену суму та підтвердіть ще раз.');
       const result = await submitCheckout(saved.totalMinor);
       useCheckoutStore.getState().setOrder(result.order);
+      markOfferSeen(); // an order was placed: no pop-up offer for 5 hours
       if (result.checkout) openPayment(result.checkout);
       else router.push('/cart/checkout/success');
     } catch (error) { setSaveError((error as Error).message); setSaving(false); }

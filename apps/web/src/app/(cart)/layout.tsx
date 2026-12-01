@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Header from "@/components/layout/cart/Header";
 import { CheckoutAvailabilityProvider } from "@/components/checkout/CheckoutAvailability";
 import { checkoutEnabled, getSiteContacts } from "@/lib/site-contacts";
+import LeadDialog from "@/components/lead/LeadDialog";
 // Cart and checkout are personal pages: never in search results.
 export const metadata: Metadata = {
   title: "Кошик",
@@ -22,6 +23,7 @@ export default async function ShopLayout({
       <div className="min-h-screen bg-[#fdfdfd]">
         <Header contacts={contacts} />
         <main className="min-h-[70vh]">{children}</main>
+        <LeadDialog />
       </div>
     </CheckoutAvailabilityProvider>
   );

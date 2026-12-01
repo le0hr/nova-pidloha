@@ -37,7 +37,7 @@ const LAYOUTS: Record<string, string[]> = {
   'api::architrave-type.architrave-type': ['group/4 name/8', 'additionalCost/6 price/6', 'external_id/12'],
   'api::filter-group.filter-group': ['name/8 type/4', 'categories/12', 'filter_values/12', 'slug/6 external_id/6'],
   'api::filter-code.filter-code': ['name/6 filter_group/6', 'products/12', 'slug/6 external_id/6'],
-  'api::global.global': ['phone/6 email/6', 'shopLocations/12', 'heroEnabled/12', 'heroSlides/12', 'promoTicker/12', 'homeCategories/12', 'homeProducts/12', 'seo/12'],
+  'api::global.global': ['phone/6 email/6', 'shopLocations/12', 'heroEnabled/12', 'heroSlides/12', 'promoTicker/12', 'leadOffer/12', 'homeCategories/12', 'homeProducts/12', 'seo/12'],
   'api::about-page.about-page': [
     'heroEyebrow/12', 'heroTitle/6 heroText/6', 'heroImage/6 heroImageAlt/6', 'heroNote/12', 'highlights/12',
     'approachEyebrow/6 approachLead/6', 'approachTitle/6 approachText/6', 'approachLink/12',
@@ -53,6 +53,10 @@ const LAYOUTS: Record<string, string[]> = {
     'paymentMethod/4 paymentProvider/4 paymentTestMode/4', 'paymentAttempts/12',
     'checkoutStep/4 submittedAt/4 lastActivityAt/4', 'confirmedAt/6 confirmedBy/6', 'items/12', 'history/12',
   ],
+  'api::lead.lead': [
+    'kind/4 leadStatus/4 phone/4', 'name/6 productName/6', 'comment/12', 'managerNotes/12', 'page/8 source/4',
+  ],
+  'home.lead-offer': ['enabled/6 delaySeconds/6', 'title/12', 'text/12', 'buttonLabel/6 consultationLabel/6', 'note/12'],
   'api::payment-attempt.payment-attempt': [
     'order/6 providerOrderId/6', 'status/6 providerStatus/6', 'amount/4 currency/4 testMode/4', 'provider/6 action/6',
     'heldAt/4 holdReviewAt/4 paidAt/4', 'checkoutExpiresAt/4 lastCheckedAt/4 reminderSentAt/4', 'errorCode/12',
@@ -104,6 +108,7 @@ const LISTS: Record<string, string[]> = {
   'api::architrave-type.architrave-type': ['name', 'group', 'additionalCost'],
   'api::filter-group.filter-group': ['name', 'type', 'categories'],
   'api::filter-code.filter-code': ['name', 'filter_group'],
+  'api::lead.lead': ['kind', 'leadStatus', 'name', 'phone', 'productName', 'createdAt'],
 };
 
 type Row = { name: string; size: number }[];

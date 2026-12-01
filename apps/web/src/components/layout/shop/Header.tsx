@@ -6,6 +6,8 @@ import { useEffect, useRef, useState } from "react";
 import CartButton from "../../cart/CartButton";
 import Navigation from "./Navigation";
 import SearchBox from "./SearchBox";
+import LeadButton from "../../lead/LeadButton";
+import LineIcon from "../../LineIcon";
 import type { Category } from "@/lib/catalog/categories";
 
 function Brand({ onNavigate }: { onNavigate?: () => void }) {
@@ -81,6 +83,11 @@ export default function Header({ categories }: { categories: Category[] }) {
           <Brand />
           <Navigation categories={categories} />
           <div className="flex shrink-0 items-center gap-2">
+            {/* the main action of the site while online checkout is off. */}
+            <LeadButton request={{ kind: "measure", source: "header" }}
+              className="hidden h-11 items-center gap-2 bg-[#e53935] px-4 text-fs13 font-semibold text-white transition-colors hover:bg-[#c62828] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#e53935] xl:flex">
+              <LineIcon name="ruler" className="w-5" />Безкоштовний замір
+            </LeadButton>
             <SearchToggle open={searchOpen} onClick={toggleSearch} />
             <CartButton />
           </div>
@@ -116,9 +123,14 @@ export default function Header({ categories }: { categories: Category[] }) {
             <Navigation categories={categories} mobile onNavigate={closeMenu} />
           </div>
           <div className="border-t border-[#e0e0e0] bg-[#f5f5f5] px-5 pt-5 pb-[max(20px,env(safe-area-inset-bottom))]">
-            <p className="text-sm font-semibold">Обирайте наживо у Черкасах</p>
-            <p className="mt-1 text-xs leading-relaxed text-[#666]">Підлога та двері у наших магазинах</p>
-            <Link href="/#contacts" onClick={closeMenu} className="mt-4 flex min-h-11 items-center justify-center border border-[#e53935]/50 bg-white px-4 text-sm font-semibold text-[#e53935] transition-colors hover:border-[#e53935] hover:bg-[#fff5f5]">Наші магазини</Link>
+            <LeadButton request={{ kind: "measure", source: "menu" }} onClick={closeMenu}
+              className="flex min-h-11 w-full items-center justify-center gap-2 bg-[#e53935] px-4 text-sm font-bold text-white transition-colors hover:bg-[#c62828]">
+              <LineIcon name="ruler" className="w-5" />Безкоштовний замір
+            </LeadButton>
+            <LeadButton request={{ kind: "consultation", source: "menu" }} onClick={closeMenu}
+              className="mt-2 flex min-h-11 w-full items-center justify-center gap-2 border border-[#e53935]/50 bg-white px-4 text-sm font-semibold text-[#e53935] transition-colors hover:border-[#e53935] hover:bg-[#fff5f5]">
+              <LineIcon name="phone" className="w-5" />Консультація
+            </LeadButton>
           </div>
         </div>
       </dialog>

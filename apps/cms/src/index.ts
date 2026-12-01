@@ -17,9 +17,9 @@ export default {
     registerKind(strapi);
     registerPrice(strapi);
     registerIdentity(strapi);
-    // Checkout data is never exposed through the catalog GraphQL API.
+    // Checkout data and site requests are never exposed through the catalog GraphQL API.
     const extension = strapi.plugin('graphql')?.service('extension');
-    for (const uid of ['api::order.order', 'api::payment-attempt.payment-attempt']) extension?.shadowCRUD(uid).disable();
+    for (const uid of ['api::order.order', 'api::payment-attempt.payment-attempt', 'api::lead.lead']) extension?.shadowCRUD(uid).disable();
   },
 
   destroy() {
