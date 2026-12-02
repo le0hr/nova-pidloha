@@ -11,11 +11,11 @@ import LineIcon from "../../LineIcon";
 import type { Category } from "@/lib/catalog/categories";
 
 function Brand({ onNavigate }: { onNavigate?: () => void }) {
-  return <Link href="/" onClick={onNavigate} aria-label="Нова Підлога та Двері — головна" className="flex shrink-0 items-center gap-2 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#e53935]">
+  return <Link href="/" onClick={onNavigate} aria-label="Нова Підлога та Двері — головна" className="flex px-4 py-2 shrink-0 items-center gap-2 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#e53935] bg-[#e11e28]">
     <Image src="/nova-pidloha.png" alt="" width={42} height={42} className="logo-img size-8 -scale-y-100 rotate-180 object-cover sm:size-10" />
     <span>
-      <span className="logo-title block text-sm font-bold leading-tight text-[#1a1a1a] sm:text-base lg:text-lg">НОВА ПІДЛОГА</span>
-      <span className="logo-subtitle block text-fs10 font-semibold uppercase leading-tight tracking-[0.14em] text-[#e53935] lg:text-fs11">ТА ДВЕРІ</span>
+      <span className="logo-title block text-sm font-bold leading-tight text-white sm:text-base lg:text-lg">НОВА ПІДЛОГА</span>
+      <span className="logo-subtitle block text-fs10 font-semibold uppercase leading-tight tracking-[0.14em] text-white lg:text-fs11">ТА ДВЕРІ</span>
     </span>
   </Link>;
 }
