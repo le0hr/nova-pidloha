@@ -31,29 +31,36 @@ const nodes = node => !node || typeof node !== 'object' ? [] : [node, ...React.C
 let tree = render();
 const scrolls = [];
 state[0].current = { clientHeight: 375, scrollTo: options => scrolls.push(options) };
-const next = () => nodes(tree).find(n => n.type === 'button' && n.props['aria-label'].startsWith('Наступна'));
-next().props.onClick();
+// No buttons: the column changes by itself (the shared timer picks it) and by keyboard.
+assert.equal(nodes(tree).filter(n => n.type === 'button').length, 0);
+tree = render(); // visible after the first effects
+assert.equal(timers.size, 1);
+[...timers.values()][0]();
 assert.deepEqual(scrolls.pop(), { top: 375, behavior: 'smooth' });
 let viewport = nodes(tree).find(n => n.props.onScroll);
 viewport.props.onScroll({ currentTarget: { clientHeight: 375, scrollTop: 750 } });
 tree = render();
-assert.deepEqual(nodes(tree).filter(n => n.props['aria-roledescription'] === 'слайд').map(n => n.props.inert), [true, true, false]);
-next().props.onClick();
-assert.equal(scrolls.pop().top, 0);
-reduced = true;
+// Every card stays reachable by Tab (the browser scrolls the focused one into view).
+assert.deepEqual(nodes(tree).filter(n => n.props['aria-roledescription'] === 'слайд').map(n => n.props.inert), [undefined, undefined, undefined]);
+[...timers.values()][0]();
+assert.equal(scrolls.pop().top, 0, 'wraps around after the last card');
 viewport = nodes(tree).find(n => n.props.onScroll);
-viewport.props.onKeyDown({ key: 'Home', preventDefault() {} });
-assert.deepEqual(scrolls.pop(), { top: 0, behavior: 'instant' });
-assert.equal(nodes(render(slides.slice(0, 1))).filter(n => n.type === 'button').length, 0);
-reduced = false;
+viewport.props.onKeyDown({ key: 'ArrowUp', preventDefault() {} });
+assert.equal(scrolls.pop().top, 375);
+// Reduced motion: still changes (there is no other way to see the cards), without the glide.
+reduced = true;
 tree = render();
 assert.equal(timers.size, 1);
-[...timers.values()][0]();
-assert.equal(scrolls.pop().top, 0);
+viewport.props.onKeyDown({ key: 'Home', preventDefault() {} });
+assert.deepEqual(scrolls.pop(), { top: 0, behavior: 'instant' });
+reduced = false;
+const single = render(slides.slice(0, 1));
+assert.equal(nodes(single).filter(n => n.props['aria-hidden'] === 'true').length, 0, 'one card: no progress bar');
+tree = render();
+assert.equal(timers.size, 1);
 tree.props.onMouseEnter(); tree = render(); assert.equal(timers.size, 0);
 tree.props.onMouseLeave(); tree = render(); assert.equal(timers.size, 1);
 tree.props.onFocusCapture(); tree = render(); assert.equal(timers.size, 0);
 tree.props.onBlurCapture({ currentTarget: { contains: () => false }, relatedTarget: null }); tree = render(); assert.equal(timers.size, 1);
-nodes(tree).find(n => n.props.onTouchStart).props.onTouchStart(); tree = render(); assert.equal(timers.size, 0);
-nodes(tree).find(n => n.props.onTouchEnd).props.onTouchEnd(); tree = render(); assert.equal(timers.size, 1);
-console.log('PASS: shared autoplay registration, hover/focus/touch pause, resume, card navigation, wraparound, inactive content, keyboard, reduced motion, single-card controls');
+assert.match(nodes(tree).find(n => n.props.onScroll).props.className, /overflow-hidden/, 'a swipe must scroll the page, not the cards');
+console.log('PASS: shared autoplay, no buttons, hover/focus pause, resume, wraparound, every card reachable by Tab, keyboard, reduced motion, single card');

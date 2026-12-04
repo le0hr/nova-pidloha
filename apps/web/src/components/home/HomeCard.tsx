@@ -6,11 +6,8 @@ import { optimizable } from "@/lib/image";
 import ProductBadges from "@/components/product/ProductBadges";
 import type { Badge } from "@/lib/catalog/badges";
 
-/** Shared carousel size for homepage cards; the "next" button sits 40px above the bottom of the photo. */
-export const homeCardCarousel = {
-  className: "h-[380px] bg-white md:h-[430px]",
-  controlClassName: "top-[160px] md:top-[210px]",
-};
+/** Shared carousel size for homepage cards. */
+export const homeCardCarousel = { className: "h-[380px] bg-white md:h-[430px]" };
 
 /** Homepage card used by both "Популярні товари" and "Наші категорії". */
 export default function HomeCard({ title, href, image, imagePortrait, badge, badges, description, footer, actionLabel, linkContent = false }: {
