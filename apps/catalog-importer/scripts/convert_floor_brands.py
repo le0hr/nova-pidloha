@@ -6,6 +6,7 @@ virtuo.xls (Arbiton, Falquon, Gerflor, Unilin vinyl; decor photos as hyperlinks)
 
 Product = brand + collection, variation = decor. Price = recommended retail per m² (РРЦ / «роздріб»);
 when a promotion is running the promo retail price is used and the product is marked «Акція».
+Linoleum (Vitolux sheet in UAH, dealer price per m²): dealer × 1.35 + 50, rounded (the shop's cut-goods formula).
 Categories: Ламінат, Вінілова підлога/Замкова SPC, Вінілова підлога/Клейова LVT, Лінолеум.
 Skipped on request: Kronospan (already imported from the Morozov list), skirting, profiles, underlay, glue, panels.
 A product is active only when one of its variations has a photo (PHOTOS=matches.json, keyed by product + decor).
@@ -27,6 +28,7 @@ import openpyxl
 import xlrd
 
 LAMINATE, CLICK, GLUE, LINO = "Ламінат", "Вінілова підлога/Замкова SPC", "Вінілова підлога/Клейова LVT", "Лінолеум"
+LINO_MARKUP, LINO_ADD = 1.35, 50
 
 
 def stable(*parts: object) -> str:
@@ -208,7 +210,7 @@ def parse_linoleum(ws) -> list[dict]:
         brand = title(cells[header["Бренд"]])
         out.append(item(
             source="vitolux.xlsx:Лінолеум", brand=brand, product=f"Лінолеум {brand} {title(cells[header['Колекція']])}",
-            category=LINO, decor=title(cells[header["Декор"]]), price=min(p for _, p in offered),
+            category=LINO, decor=title(cells[header["Декор"]]), price=round(min(p for _, p in offered) * LINO_MARKUP + LINO_ADD),
             mark="Під замовлення" if "ЗАМОВЛЕННЯ" in cells[0].upper() else "",
             thickness=num(cells[header.get("Товщина мм", 6)]), base=cells[header["Основа"]],
             wear_layer=cells[header["Захисний шар"]], roll_widths=", ".join(w.replace(" m", " м") for w, _ in offered),
