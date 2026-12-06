@@ -141,8 +141,8 @@ export const LABELS: Labels = {
   'home.hero-slide': {
     enabled: 'Показувати', kind: ['Вид слайда', 'promotion — фото з текстом і кнопками; image — лише картинка (уся клікабельна); map — карта'],
     title: 'Заголовок', eyebrow: 'Надзаголовок', description: 'Опис', mobileDescription: ['Опис на телефоні', 'Коротший текст для телефона'],
-    image: 'Фото', imageAlt: ['Опис фото', 'Для Google і незрячих'], buttonLabel: 'Кнопка: текст', buttonUrl: ['Кнопка: посилання', 'Напр. /catalog/pidloha-laminat'],
-    secondaryButtonLabel: 'Друга кнопка: текст', secondaryButtonUrl: 'Друга кнопка: посилання', mapEmbedUrl: 'Карта: посилання для вбудовування',
+    image: 'Фото', imageAlt: ['Опис фото', 'Для Google і незрячих'], buttonLabel: 'Кнопка: текст', buttonUrl: ['Кнопка: посилання', 'Напр. /catalog/pidloha-laminat; #zamir — форма заміру, #konsultatsiya — консультація'],
+    secondaryButtonLabel: 'Друга кнопка: текст', secondaryButtonUrl: ['Друга кнопка: посилання', '#zamir — форма заміру, #konsultatsiya — консультація'], mapEmbedUrl: 'Карта: посилання для вбудовування',
     mapTitle: 'Карта: заголовок', body: 'Додатковий текст', badge: 'Значок (напр. «-20%»)', mobileImage: ['Фото для телефона', 'Вертикальне; порожнє — головне фото'],
     alignment: ['Вирівнювання тексту', 'left — ліворуч, center — по центру, right — праворуч'],
   },
@@ -158,7 +158,7 @@ export const LABELS: Labels = {
     kind: ['Що просить', 'measure — безкоштовний замір, callback — передзвонити, consultation — консультація'],
     leadStatus: ['Статус', 'new — нова, in_progress — в роботі, done — опрацьована, rejected — відхилена / спам'],
     name: 'Ім\'я', phone: 'Телефон', comment: 'Коментар клієнта', productName: ['Товар', 'Якщо заявка зі сторінки товару'],
-    page: ['Сторінка', 'Звідки надіслано'], source: ['Кнопка', 'popup — спливаюча пропозиція, header — шапка, menu — мобільне меню, product — товар, cart — кошик'],
+    page: ['Сторінка', 'Звідки надіслано'], source: ['Кнопка', 'popup — спливаюча пропозиція, header — шапка, menu — мобільне меню, product — товар, cart — кошик, hero — слайд головної'],
     managerNotes: 'Нотатки менеджера',
   },
   'home.lead-offer': {

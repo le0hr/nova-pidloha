@@ -1,6 +1,6 @@
 /** Requests from the site: free measurement or consultation (the CMS still knows the old "callback"). Saved in CMS → "Заявки", sent to the manager Telegram. */
 export type LeadKind = "measure" | "consultation";
-export type LeadSource = "popup" | "header" | "menu" | "product" | "cart";
+export type LeadSource = "popup" | "header" | "menu" | "product" | "cart" | "hero";
 
 export const LEAD_KINDS: Record<LeadKind, { tab: string; title: string; text: string; comment: string }> = {
   measure: {

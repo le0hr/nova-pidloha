@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
@@ -11,6 +11,17 @@ import ShopMap from "./ShopMap";
 import type { ShopLocation } from "@/lib/catalog/shop-locations";
 import HeroBody from "./HeroBody";
 import { optimizable } from "@/lib/image";
+import LeadButton from "@/components/lead/LeadButton";
+import type { LeadKind } from "@/lib/lead";
+
+// A slide button with one of these links opens the request form instead of a page.
+const LEAD_LINKS: Record<string, LeadKind> = { "#zamir": "measure", "#konsultatsiya": "consultation" };
+
+function SlideLink({ href, className, label, children }: { href: string; className: string; label?: string; children?: ReactNode }) {
+  const kind = LEAD_LINKS[href.toLowerCase()];
+  if (kind) return <LeadButton request={{ kind, source: "hero" }} className={className}>{children}{label && <span className="sr-only">{label}</span>}</LeadButton>;
+  return <Link href={href} aria-label={label} className={className}>{children}</Link>;
+}
 
 export default function Hero({ slides, shops }: { slides: HeroSlide[]; shops?: ShopLocation[] }) {
   // "/?map=1" ("Адреси магазинів" in the cart) opens the shop map right away.
@@ -134,12 +145,12 @@ export default function Hero({ slides, shops }: { slides: HeroSlide[]; shops?: S
           {!!slide.body?.length && <HeroBody blocks={slide.body} />}
           <div className="flex w-full flex-wrap gap-3 pt-1 md:w-auto md:pt-3">
             {isMap && <button type="button" onClick={() => setMapInteractive(true)} className="flex min-h-12 items-center justify-center gap-3 bg-[#e53935] px-6 py-3 text-sm font-bold hover:bg-[#c62828] md:px-8 md:py-4 md:text-base">Знайти магазини<LineIcon name="pin" /></button>}
-            {slide.href && slide.label && <Link href={slide.href} className="flex min-h-12 items-center justify-center gap-3 bg-[#e53935] px-6 py-3 text-sm font-bold hover:bg-[#c62828] md:px-8 md:py-4 md:text-base">{slide.label}<HomeIcon name="arrow-white" /></Link>}
-            {slide.secondaryHref && slide.secondaryLabel && <Link href={slide.secondaryHref} className="flex min-h-12 items-center gap-3 border-2 border-white px-6 py-3 font-bold hover:bg-white/15">{slide.secondaryLabel}<HomeIcon name="arrow-white" /></Link>}
+            {slide.href && slide.label && <SlideLink href={slide.href} className="flex min-h-12 items-center justify-center gap-3 bg-[#e53935] px-6 py-3 text-sm font-bold hover:bg-[#c62828] md:px-8 md:py-4 md:text-base">{slide.label}<HomeIcon name="arrow-white" /></SlideLink>}
+            {slide.secondaryHref && slide.secondaryLabel && <SlideLink href={slide.secondaryHref} className="flex min-h-12 items-center justify-center gap-3 border-2 border-white px-6 py-3 text-sm font-bold hover:bg-white/15 md:px-8 md:py-4 md:text-base">{slide.secondaryLabel}<HomeIcon name="arrow-white" /></SlideLink>}
           </div>
         </div>}
       </div>
-      {isImage && slide.href && <Link href={slide.href} aria-label={slide.title} className="absolute inset-0 z-[2]" />}
+      {isImage && slide.href && <SlideLink href={slide.href} label={slide.title} className="absolute inset-0 z-[2] cursor-pointer" />}
       {slides.length > 1 && !mapInteractive && <div className="absolute bottom-7 left-0 right-0 z-[3] flex items-center justify-center gap-2 px-3">
         <button type="button" aria-label="Попередній слайд" onClick={() => selectSlide(currentIndex - 1)} className="flex size-10 items-center justify-center border border-white/40 bg-black/40 hover:bg-black/60"><HomeIcon name="chevron-left" /></button>
         <div className="flex flex-wrap justify-center px-2">

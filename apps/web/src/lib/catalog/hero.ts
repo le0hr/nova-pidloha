@@ -89,7 +89,10 @@ export function normalizeHero(settings: HeroSettings | null): HeroSlide[] {
     kind: "map",
     title: "Наші магазини",
     eyebrow: "Нова Підлога та Двері",
-    description: "Підлога та двері у Черкасах. Обирайте наживо у наших виставкових залах.",
+    description: "Обирайте наживо у виставкових залах у Черкасах. Безкоштовно заміряємо дверні прорізи, а для підлоги — заміряємо кімнату й перевіримо основу, щоб точно все прорахувати.",
+    mobileDescription: "Виставкові зали у Черкасах. Безкоштовний замір дверей і підлоги.",
+    secondaryLabel: "Безкоштовний замір",
+    secondaryHref: "#zamir",
     mapTitle: "Мапа магазинів Нова Підлога та Двері",
   };
   const banners = settings?.heroSlides?.filter((slide) => slide.kind !== "map");

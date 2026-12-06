@@ -20,10 +20,12 @@ const componentMocks={
  './HeroBody':{__esModule:true,default:()=>null},
  'next/image':{__esModule:true,default:()=>null},
  'next/link':{__esModule:true,default:({href,children})=>React.createElement('a',{href},children)},
+ 'next/navigation':{useSearchParams:()=>new URLSearchParams()},
+ '@/components/lead/LeadButton':{__esModule:true,default:({children})=>React.createElement('button',{'data-lead':true},children)},
 };
 const ServerHero=loader(componentMocks)(root+'components/home/Hero.tsx').default;
 const html=renderToStaticMarkup(React.createElement(ServerHero,{slides}));
-assert.match(html,/data-map/);assert.match(html,/Наступний слайд/);assert.match(html,/OpenStreetMap/);
+assert.match(html,/data-map/);assert.match(html,/Наступний слайд/);assert.match(html,/<button data-lead="true">Безкоштовний замір<\/button>/);
 
 // Exercise the actual component's effects and event handlers with deterministic hooks/timers.
 let cursor=0, state=[],effects=[],pending=[];
