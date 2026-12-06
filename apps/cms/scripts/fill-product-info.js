@@ -69,7 +69,7 @@ const values = (variations, field) => uniq(variations.flatMap((v) => field(v) ??
 /** A variation characteristic (specs from the price list: «Клас зносостійкості», «Товщина»…). */
 const spec = (name) => (v) => (v.characteristics ?? []).filter((c) => c.name === name).map((c) => c.value);
 /** Interior door subcategory (Каркасно-щитові, Збірні…) stands for the construction. */
-const construction = (product) => (product.category?.parent?.slug === 'mizhkimnatni' ? product.category.name : null);
+const construction = (product) => (['mizhkimnatni', 'dveri-mizhkimnatni'].includes(product.category?.parent?.slug) ? product.category.name : null);
 
 function plan(product) {
   const kind = kindOf(product.category?.slug ?? '');

@@ -4,7 +4,7 @@ import { categoryHref } from "@/lib/catalog/categories";
 import { telHref, type SiteContacts } from "@/lib/site-contacts";
 
 const PRODUCTS = [
-  { label: "Міжкімнатні двері", slug: "mizhkimnatni" },
+  { label: "Міжкімнатні двері", slug: "dveri-mizhkimnatni" },
   { label: "Вхідні двері", slug: "dveri-vhidni" },
   { label: "Фурнітура", slug: "furnitura" },
   { label: "Ламінат", slug: "pidloha-laminat" },

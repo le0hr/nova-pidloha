@@ -13,7 +13,7 @@ const previews: HomeProduct[] = [
   { name: "Ламінат Kronospan Castello Classic Oak", href: "/catalog/pidloha", image: "/images/home/product-laminate.webp", price: null },
   { name: "SPC підлога Rocko Vinyl Toffee Oak", href: "/catalog/pidloha", image: "/images/home/product-spc.webp", price: null },
   { name: "Вінілова плитка IVC Camino Wood", href: "/catalog/pidloha", image: "/images/home/product-vinyl.webp", price: null },
-  { name: "Двері міжкімнатні Porta Loft Grau", href: "/catalog/mizhkimnatni", image: "/images/home/product-door.webp", price: null },
+  { name: "Двері міжкімнатні Porta Loft Grau", href: "/catalog/dveri-mizhkimnatni", image: "/images/home/product-door.webp", price: null },
 ];
 
 export default function PopularProducts({ columns: cmsColumns }: { columns: HomeProductColumn[] }) {

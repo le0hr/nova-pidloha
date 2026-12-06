@@ -19,13 +19,12 @@ const nextConfig: NextConfig = {
     dangerouslyAllowLocalIP: process.env.NODE_ENV !== "production",
   },
   async redirects() {
-    return [
-      {
-        source: "/catalog/mizhkimnatni-dveri",
-        destination: "/catalog/mizhkimnatni",
-        permanent: true,
-      },
-    ];
+    // Interior doors used to live at /catalog/mizhkimnatni; old links and CMS texts may still point there.
+    return ["/catalog/mizhkimnatni-dveri", "/catalog/mizhkimnatni"].map((source) => ({
+      source,
+      destination: "/catalog/dveri-mizhkimnatni",
+      permanent: true,
+    }));
   },
 };
 

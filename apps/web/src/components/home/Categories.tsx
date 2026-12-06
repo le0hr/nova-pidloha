@@ -11,7 +11,7 @@ const previews: HomeCategory[] = [
   { parentName: "Підлога", name: "Ламінат", description: "Зносостійкі покриття відомих європейських брендів", image: "/images/home/laminate.webp", href: "/catalog/pidloha" },
   { parentName: "Підлога", name: "SPC підлога", description: "100% водостійка мінерально-композитна основа", image: "/images/home/spc.webp", href: "/catalog/pidloha" },
   { parentName: "Підлога", name: "Вінілова підлога", description: "Тихе, тепле та стійке покриття для будь-якої кімнати", image: "/images/home/vinyl.webp", href: "/catalog/pidloha" },
-  { parentName: "Міжкімнатні двері", name: "Класичні", description: "Сучасні та класичні моделі з надійною фурнітурою", image: "/images/home/doors.webp", href: "/catalog/mizhkimnatni" },
+  { parentName: "Міжкімнатні двері", name: "Класичні", description: "Сучасні та класичні моделі з надійною фурнітурою", image: "/images/home/doors.webp", href: "/catalog/dveri-mizhkimnatni" },
 ];
 
 export default function Categories({ columns: cmsColumns }: { columns: HomeCategoryColumn[] }) {
