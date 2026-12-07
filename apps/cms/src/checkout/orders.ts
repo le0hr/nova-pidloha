@@ -117,8 +117,13 @@ export async function retryPayment(strapi: any, token: string) {
   const previous = await strapi.db.query(PAYMENT).findOne({where: {providerOrderId: order.activeAttemptId}});
   // Never create a second authorization while the outcome of the first is unknown.
   const confirmed: any = await liqpay.status(previous);
-  ensure(confirmed.order_id === previous.providerOrderId && ['failure','error'].includes(confirmed.status) && confirmed.amount !== undefined, 'Не вдалося підтвердити відмову попереднього платежу. Спробуйте пізніше.', 409);
-  await applyPayment(strapi, confirmed);
+  // The link has expired and LiqPay has no such payment: nothing was authorized.
+  const neverPaid = notFound(confirmed) && expiredFor(previous) > EXPIRY_MARGIN;
+  if (neverPaid) await expireAttempt(strapi, previous);
+  else {
+    ensure(confirmed.order_id === previous.providerOrderId && ['failure','error'].includes(confirmed.status) && confirmed.amount !== undefined, 'Не вдалося підтвердити відмову попереднього платежу. Спробуйте пізніше.', 409);
+    await applyPayment(strapi, confirmed);
+  }
   return locked(strapi, order.id, async current => {
     const fresh = await strapi.db.query(PAYMENT).findOne({where: {providerOrderId: current.activeAttemptId}});
     if (fresh.providerOrderId !== previous.providerOrderId) {
@@ -178,11 +183,35 @@ export async function applyPayment(strapi: any, payload: any) {
       ? '⚠️ Замовлення вже скасоване, а оплата пройшла. Зніміть резерв / поверніть кошти в кабінеті LiqPay.'
       : changed.next === 'held' ? 'Зателефонуйте клієнту, підтвердіть наявність і натисніть «Підтвердити» — кошти буде списано. Якщо товару немає — «Скасувати», резерв знімемо.' : '');
 }
+const EXPIRY_MARGIN = 10 * 60000, STALE_MARGIN = 24 * 3600000;
+const expiredFor = (attempt: any) => Date.now() - Date.parse(attempt.checkoutExpiresAt);
+const notFound = (result: any) => [result?.err_code, result?.code].includes('payment_not_found');
+/**
+ * The customer left the payment page and the link has expired: mark the attempt failed, so the customer can pay again
+ * and the manager can cancel. A late authorization is still accepted (failed → held in canTransition).
+ */
+async function expireAttempt(strapi: any, attempt: any) {
+  let changed: any = null;
+  await locked(strapi, (await strapi.db.query(PAYMENT).findOne({where: {id: attempt.id}, populate: ['order']})).order.id, async order => {
+    const fresh = await strapi.db.query(PAYMENT).findOne({where: {id: attempt.id}});
+    if (fresh.status !== 'pending') return;
+    await strapi.db.query(PAYMENT).update({where: {id: fresh.id}, data: {status: 'failed', providerStatus: 'expired',
+      events: [...(fresh.events || []), {at: now(), status: 'expired', source: 'cms'}].slice(-200)}});
+    if (order.activeAttemptId === fresh.providerOrderId && order.orderStatus === 'awaiting_payment') {
+      changed = await strapi.db.query(ORDER).update({where: {id: order.id}, data: {paymentStatus: 'failed', history: history(order, 'payment:expired')}});
+    }
+  });
+  if (changed) void telegram.notify(strapi, changed, 'payment:expired', 'Клієнт не завершив оплату. Він може оплатити ще раз на сторінці замовлення, або скасуйте замовлення.');
+}
 export async function reconcile(strapi: any, attempt: any) {
   await strapi.db.query(PAYMENT).update({where: {id: attempt.id}, data: {lastCheckedAt: now()}});
   const result: any = await liqpay.status(attempt);
   // A missing/unfinished checkout does not prove that a previous authorization was released.
   if (result.order_id && result.amount !== undefined && result.currency) await applyPayment(strapi, result);
+  // Never started: expired shortly after the link. Abandoned halfway (e.g. at 3-D Secure): after a day.
+  const current = await strapi.db.query(PAYMENT).findOne({where: {id: attempt.id}});
+  if (current.status === 'pending' && ((notFound(result) && expiredFor(current) > EXPIRY_MARGIN) ||
+      (result.order_id === current.providerOrderId && expiredFor(current) > STALE_MARGIN))) await expireAttempt(strapi, current);
   await strapi.db.query(PAYMENT).update({where: {id: attempt.id}, data: {lastCheckedAt: now()}});
 }
 export async function getStatus(strapi: any, token: string) {
@@ -210,6 +239,22 @@ export async function reconcilePending(strapi: any) {
 }
 
 /**
+ * Runs a capture / refund and returns an error text, or '' when the money has really moved. The answer may be lost
+ * after LiqPay did the job, so on any failure the actual payment status is asked before giving up.
+ */
+async function moveMoney(strapi: any, attempt: any, run: (attempt: any) => Promise<any>, accepted: string[], settled: string[]) {
+  let problem: string;
+  try {
+    const result: any = await run(attempt);
+    if (accepted.includes(result?.status) || (attempt.testMode && result?.status === 'sandbox')) return '';
+    problem = result?.err_description || result?.status || 'невідома відповідь';
+  } catch (error) { problem = (error as Error).message; }
+  try { await reconcile(strapi, attempt); } catch { strapi.log.warn(`Payment reconciliation pending: ${attempt.providerOrderId}`); }
+  const fresh = await strapi.db.query(PAYMENT).findOne({where: {id: attempt.id}});
+  return settled.includes(fresh.status) ? '' : problem;
+}
+
+/**
  * Manager confirmation (Telegram button). A card hold is captured at LiqPay first (hold_completion); only a confirmed
  * capture marks the payment paid. COD / invoice orders are just marked confirmed. Returns nothing: the result is sent
  * as a stage message.
@@ -222,14 +267,16 @@ export async function confirmOrder(strapi: any, number: string, who: string) {
   let attempt: any = null, note = '';
   if (order.paymentMethod === 'card') {
     attempt = await strapi.db.query(PAYMENT).findOne({where: {providerOrderId: order.activeAttemptId}});
-    ensure(attempt && ['held', 'test'].includes(attempt.status), 'Активного резерву немає (скасований або не пройшов)', 409);
+    ensure(attempt && ['held', 'paid', 'test'].includes(attempt.status), 'Активного резерву немає (скасований або не пройшов)', 409);
     if (attempt.status === 'held') {
-      const result: any = await liqpay.complete(attempt);
-      ensure(result?.status === 'success', `LiqPay не списав кошти: ${result?.err_description || result?.status || 'невідома відповідь'}`, 502);
+      const problem = await moveMoney(strapi, attempt, liqpay.complete, ['success'], ['paid']);
+      ensure(!problem, `LiqPay не списав кошти: ${problem}`, 502);
       note = `Кошти списано: ${(attempt.amountMinor / 100).toFixed(2)} ₴.`;
-    } else note = 'Тестовий платіж — реальне списання не виконувалось.';
+    } else if (attempt.status === 'paid') note = `Кошти вже було списано: ${(attempt.amountMinor / 100).toFixed(2)} ₴.`;
+    else note = 'Тестовий платіж — реальне списання не виконувалось.';
   }
   const updated = await locked(strapi, order.id, async current => {
+    ensure(current.orderStatus === 'awaiting_confirmation', 'Замовлення вже змінено', 409);
     if (attempt?.status === 'held') {
       const fresh = await strapi.db.query(PAYMENT).findOne({where: {id: attempt.id}});
       await strapi.db.query(PAYMENT).update({where: {id: fresh.id}, data: {status: 'paid', providerStatus: 'success', paidAt: fresh.paidAt || now(),
@@ -246,8 +293,8 @@ export async function confirmOrder(strapi: any, number: string, who: string) {
 }
 
 /**
- * Manager cancellation (Telegram button, asked twice). A card hold is released at LiqPay first (refund on the hold);
- * only a confirmed release marks the payment reversed. Allowed while the order waits for the manager, or when its
+ * Manager cancellation (Telegram button, asked twice). A card hold is released, and an already captured payment is
+ * refunded, at LiqPay first (both are action refund); only a confirmed release marks the payment reversed. Allowed while the order waits for the manager, or when its
  * card payment has failed. Not while a card payment is still pending: the customer may still be paying.
  */
 export async function cancelOrder(strapi: any, number: string, who: string) {
@@ -256,25 +303,33 @@ export async function cancelOrder(strapi: any, number: string, who: string) {
   ensure(order.orderStatus !== 'cancelled', 'Замовлення вже скасовано', 409);
   ensure(order.orderStatus === 'awaiting_confirmation' || (order.orderStatus === 'awaiting_payment' && ['failed', 'reversed'].includes(order.paymentStatus)),
     order.orderStatus === 'confirmed' ? 'Замовлення вже підтверджено й оплачено — повернення робиться в кабінеті LiqPay' : 'Зараз скасувати не можна: оплата ще в процесі', 409);
-  let attempt: any = null, note = '';
+  let attempt: any = null, note = '', returned = false;
   if (order.paymentMethod === 'card' && order.activeAttemptId) {
     attempt = await strapi.db.query(PAYMENT).findOne({where: {providerOrderId: order.activeAttemptId}});
-    if (attempt?.status === 'held') {
-      const result: any = await liqpay.release(attempt);
-      ensure(['reversed', 'success'].includes(result?.status), `LiqPay не зняв резерв: ${result?.err_description || result?.status || 'невідома відповідь'}`, 502);
-      note = `Резерв ${(attempt.amountMinor / 100).toFixed(2)} ₴ знято, кошти повертаються клієнту.`;
+    if (attempt?.status === 'failed') {
+      // The customer may have paid after all; failed attempts are not polled, so ask LiqPay now.
+      try { await reconcile(strapi, attempt); }
+      catch { ensure(false, 'Не вдалося перевірити оплату в LiqPay. Спробуйте ще раз за хвилину.', 502); }
+      attempt = await strapi.db.query(PAYMENT).findOne({where: {id: attempt.id}});
+    }
+    if (['held', 'paid'].includes(attempt?.status)) {
+      const captured = attempt.status === 'paid', sum = `${(attempt.amountMinor / 100).toFixed(2)} ₴`;
+      const problem = await moveMoney(strapi, attempt, liqpay.release, ['reversed', 'success'], ['reversed', 'refunded']);
+      ensure(!problem, `LiqPay не ${captured ? 'повернув кошти' : 'зняв резерв'}: ${problem}`, 502);
+      returned = true;
+      note = captured ? `Списані кошти ${sum} повертаються клієнту.` : `Резерв ${sum} знято, кошти повертаються клієнту.`;
     } else if (attempt?.status === 'test') note = 'Тестовий платіж — реальних коштів не було.';
   }
   const updated = await locked(strapi, order.id, async current => {
     ensure(current.orderStatus !== 'cancelled' && current.orderStatus !== 'confirmed', 'Замовлення вже змінено', 409);
-    if (attempt?.status === 'held') {
+    if (returned) {
       const fresh = await strapi.db.query(PAYMENT).findOne({where: {id: attempt.id}});
       await strapi.db.query(PAYMENT).update({where: {id: fresh.id}, data: {status: 'reversed', providerStatus: 'reversed',
         events: [...(fresh.events || []), {at: now(), status: 'hold_release', source: 'manager'}].slice(-200)}});
     }
     return strapi.db.query(ORDER).update({where: {id: current.id}, data: {
       orderStatus: 'cancelled', confirmedAt: now(), confirmedBy: String(who).slice(0, 200),
-      ...(attempt?.status === 'held' ? {paymentStatus: 'reversed'} : {}),
+      ...(returned ? {paymentStatus: 'reversed'} : {}),
       history: history(current, `cancelled:${String(who).slice(0, 60)}`), lastActivityAt: now(),
     }});
   });

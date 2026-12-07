@@ -41,7 +41,7 @@ export default function SuccessPage() {
         ? await checkoutRequest<{order: OrderView; checkout?: PaymentCheckout}>('retry')
         : await submitCheckout(order.totalMinor);
       if (result.checkout) openPayment(result.checkout);
-      else { setOrder(result.order); setError('Платіжну сторінку вже закрито або строк оплати завершився. Зверніться до магазину.'); }
+      else { setOrder(result.order); setError(result.order.paymentStatus === 'pending' ? 'Строк оплати завершився. Зачекайте до 10 хвилин: після перевірки тут з’явиться кнопка повторної оплати.' : ''); }
     } catch (error) { setError((error as Error).message); }
     finally { setBusy(false); }
   };

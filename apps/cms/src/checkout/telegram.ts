@@ -34,6 +34,7 @@ export const STAGES: Record<string, string> = {
   'payment:test': '🧪 Тестова оплата пройшла (sandbox)',
   'payment:paid': '💵 Оплату списано',
   'payment:failed': '❌ Оплата не вдалася',
+  'payment:expired': '⌛ Оплату не завершено',
   'payment:reversed': '↩️ Резерв скасовано / кошти розблоковано',
   'payment:refunded': '↩️ Кошти повернуто',
   confirmed: '✔️ Замовлення підтверджено',
@@ -81,8 +82,9 @@ export function orderText(order: any, stage: string, extra = '') {
 /** Buttons under a message: confirm (for a card hold: capture) and cancel (for a card hold: release the money). */
 export function confirmButton(order: any) {
   const card = order.paymentMethod === 'card';
+  if (!canConfirm(order)) return {inline_keyboard: canCancel(order) ? [[{text: '✖️ Скасувати замовлення', callback_data: `cancel:${order.number}`}]] : []};
   return {inline_keyboard: [
-    [{text: card ? `✔️ Підтвердити і списати ${uah(order.totalMinor)}` : '✔️ Підтвердити замовлення', callback_data: `confirm:${order.number}`}],
+    [{text: card && order.paymentStatus === 'paid' ? '✔️ Підтвердити (кошти вже списано)' : card ? `✔️ Підтвердити і списати ${uah(order.totalMinor)}` : '✔️ Підтвердити замовлення', callback_data: `confirm:${order.number}`}],
     [{text: card ? '✖️ Скасувати і повернути кошти' : '✖️ Скасувати замовлення', callback_data: `cancel:${order.number}`}],
   ]};
 }
@@ -92,7 +94,12 @@ const askCancel = (number: string) => ({inline_keyboard: [[
 ]]});
 export function canConfirm(order: any) {
   return order.orderStatus === 'awaiting_confirmation' &&
-    (order.paymentMethod !== 'card' || ['held', 'test'].includes(order.paymentStatus));
+    (order.paymentMethod !== 'card' || ['held', 'paid', 'test'].includes(order.paymentStatus));
+}
+/** Same rule as cancelOrder: waiting for the manager, or the card payment did not go through. */
+export function canCancel(order: any) {
+  return order.orderStatus === 'awaiting_confirmation' ||
+    (order.orderStatus === 'awaiting_payment' && ['failed', 'reversed'].includes(order.paymentStatus));
 }
 
 /** Sends the stage message; never throws (a Telegram outage must not break checkout). */
@@ -100,7 +107,7 @@ export async function notify(strapi: any, order: any, stage: string, extra = '')
   if (!enabled() || !order) return;
   try {
     await api('sendMessage', {chat_id: process.env.TELEGRAM_CHAT_ID, text: orderText(order, stage, extra), parse_mode: 'HTML',
-      disable_web_page_preview: true, ...(canConfirm(order) ? {reply_markup: confirmButton(order)} : {})});
+      disable_web_page_preview: true, ...(canCancel(order) ? {reply_markup: confirmButton(order)} : {})});
   } catch (error) {
     strapi.log.warn(`Telegram notification failed (${stage} ${order.number}): ${(error as Error).message}`);
   }
@@ -131,7 +138,7 @@ export function startPolling(strapi: any, handlers: Handlers) {
     if (action === 'cancelno') {
       await answer(query, 'Скасування відмінено');
       const order = await strapi.db.query('api::order.order').findOne({where: {number}});
-      return setButtons(query, order && canConfirm(order) ? confirmButton(order) : {inline_keyboard: []});
+      return setButtons(query, order ? confirmButton(order) : {inline_keyboard: []});
     }
     if (busy.has(number)) return answer(query, 'Вже обробляється…');
     busy.add(number);

@@ -2,6 +2,7 @@ const assert = require('node:assert/strict');
 const {loader} = require('./load-ts.cjs');
 const {NextRequest} = require('next/server');
 process.env.CHECKOUT_API_SECRET='server-only-test-secret'.repeat(3);
+process.env.CHECKOUT_ENABLED='true';
 process.env.WEB_PUBLIC_URL='https://shop.example';
 process.env.STRAPI_URL='http://cms.internal:1337';
 const {POST,GET}=loader()(require('node:path').join(__dirname,'../src/app/api/checkout/[action]/route.ts'));

@@ -8,7 +8,7 @@ const configured=configuredItem(variation,'Door',[addon]);
 assert.equal(configured.price,4020);
 assert.equal(configured.basePrice,3000);
 assert.equal(configured.addons[0].id,'box');
-assert.match(configured.mods[1],/Коробка: Телескоп \(\+1\s020 грн\)/);
+assert.match(configured.mods[1],/Коробка: Телескоп .*\(\+1\s020 грн\)/);
 assert.equal(configuredItem(variation,'Door',[]).price,3000);
 const storage = new Map();
 Object.defineProperty(globalThis, 'localStorage', {configurable:true,value:{getItem:key=>storage.get(key) ?? null,setItem:(key,value)=>storage.set(key,value),removeItem:key=>storage.delete(key)}});

@@ -304,6 +304,83 @@ async function run() {
     await orders.confirmOrder(app, (await orders.find(app, codToken)).number, 'Менеджер');
     assert.equal((await orders.find(app, codToken)).orderStatus, 'confirmed');
 
+    // --- lost LiqPay answers and abandoned payments ------------------------------------------------------------------
+    const telegram = require('../dist/src/checkout/telegram');
+    const cardOrder = async (status) => {
+      const token = randomBytes(32).toString('hex');
+      const draft = await orders.save(app, token, body);
+      const submitted = await orders.submit(app, token, draft.totalMinor);
+      const id = JSON.parse(Buffer.from(submitted.checkout.data,'base64').toString()).order_id;
+      const paid = {...payload, order_id:id, amount:draft.totalMinor / 100};
+      if (status) await orders.applyPayment(app, {...paid, status});
+      return {token, id, paid, order: () => orders.find(app, token), attempt: () => app.db.query(orders.PAYMENT).findOne({where:{providerOrderId:id}}),
+        expire: (ms) => app.db.query(orders.PAYMENT).updateMany({where:{providerOrderId:id}, data:{checkoutExpiresAt:new Date(Date.now() - ms).toISOString()}})};
+    };
+    let actions = [];
+    // answers: action → reply object, or 'lost' (the request times out)
+    const bank = (answers) => { actions = []; global.fetch = async (url, init) => {
+      const {action} = JSON.parse(Buffer.from(Object.fromEntries(new URLSearchParams(init.body)).data,'base64').toString());
+      actions.push(action);
+      if (!answers[action] || answers[action] === 'lost') throw new Error('timeout');
+      return {ok:true, json:async()=>answers[action]};
+    }; };
+    const missing = {result:'error', status:'error', err_code:'payment_not_found'};
+    try {
+      const lost = await cardOrder('hold_wait');
+      bank({hold_completion:'lost', status:{...lost.paid, status:'success'}});
+      await orders.confirmOrder(app, (await lost.order()).number, 'Менеджер');
+      assert.deepEqual(actions, ['hold_completion','status']);
+      assert.equal((await lost.order()).orderStatus, 'confirmed', 'captured although the answer was lost'); assert.equal((await lost.order()).paymentStatus, 'paid');
+
+      const charged = await cardOrder('success');
+      assert.ok(telegram.canConfirm(await charged.order()), 'a captured payment can still be confirmed');
+      bank({refund:{status:'error', err_description:'немає коштів'}, status:{...charged.paid, status:'success'}});
+      await assert.rejects(orders.cancelOrder(app, (await charged.order()).number, 'Менеджер'), /не повернув кошти/);
+      assert.equal((await charged.order()).orderStatus, 'awaiting_confirmation', 'not cancelled while the money is kept');
+      bank({refund:{status:'reversed'}});
+      await orders.cancelOrder(app, (await charged.order()).number, 'Менеджер');
+      assert.deepEqual(actions, ['refund']);
+      assert.equal((await charged.order()).orderStatus, 'cancelled'); assert.equal((await charged.attempt()).status, 'reversed');
+
+      const captured = await cardOrder('success');
+      bank({});
+      await orders.confirmOrder(app, (await captured.order()).number, 'Менеджер');
+      assert.deepEqual(actions, [], 'no second capture'); assert.equal((await captured.order()).orderStatus, 'confirmed');
+
+      const left = await cardOrder();
+      bank({status:missing});
+      await orders.reconcile(app, await left.attempt());
+      assert.equal((await left.order()).paymentStatus, 'pending', 'the link is still valid');
+      await assert.rejects(orders.retryPayment(app, left.token), /підтвердити відмову/);
+      await left.expire(11 * 60000);
+      await orders.reconcile(app, await left.attempt());
+      assert.equal((await left.order()).paymentStatus, 'failed');
+      assert.deepEqual(telegram.confirmButton(await left.order()).inline_keyboard.map(r => r[0].callback_data.split(':')[0]), ['cancel']);
+      const again = await orders.retryPayment(app, left.token);
+      assert.notEqual(JSON.parse(Buffer.from(again.checkout.data,'base64').toString()).order_id, left.id);
+      assert.equal((await left.order()).paymentStatus, 'pending');
+
+      const gone = await cardOrder(); await gone.expire(11 * 60000);
+      bank({status:missing}); await orders.reconcile(app, await gone.attempt());
+      bank({});
+      await assert.rejects(orders.cancelOrder(app, (await gone.order()).number, 'Менеджер'), /Не вдалося перевірити/);
+      bank({status:missing});
+      await orders.cancelOrder(app, (await gone.order()).number, 'Менеджер');
+      assert.equal((await gone.order()).orderStatus, 'cancelled'); assert.deepEqual(actions, ['status'], 'nothing to refund');
+
+      const late = await cardOrder(); await late.expire(11 * 60000);
+      bank({status:missing}); await orders.reconcile(app, await late.attempt());
+      bank({status:{...late.paid, status:'hold_wait'}, refund:{status:'reversed'}});
+      await orders.cancelOrder(app, (await late.order()).number, 'Менеджер');
+      assert.deepEqual(actions, ['status','refund'], 'a late hold is released on cancel');
+
+      const stuck = await cardOrder(); await stuck.expire(3600000);
+      bank({status:{...stuck.paid, status:'3ds_verify'}}); await orders.reconcile(app, await stuck.attempt());
+      assert.equal((await stuck.order()).paymentStatus, 'pending');
+      await stuck.expire(25 * 3600000); await orders.reconcile(app, await stuck.attempt());
+      assert.equal((await stuck.order()).paymentStatus, 'failed', 'abandoned at 3-D Secure');
+    } finally { global.fetch = realFetch; }
+
     // --- Telegram: a message per reached stage with what is known, HTML escaped, button only when confirmable --------
     const messages = [];
     process.env.TELEGRAM_BOT_TOKEN = 'test-token'; process.env.TELEGRAM_CHAT_ID = '42';
