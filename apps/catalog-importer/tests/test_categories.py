@@ -1,7 +1,7 @@
 """Storefront category structure built on top of workbook classes."""
 
 from app.models.catalog import Catalog, Product, Source
-from app.strapi.mapping import category_path, category_slug, desired_records, stable_id
+from app.strapi.mapping import category_path, category_slug, desired_records, import_filters, stable_id
 
 
 def product(external_id: str, category: str, sheet: str = "Двері", **fields) -> Product:
@@ -14,34 +14,45 @@ def product(external_id: str, category: str, sheet: str = "Двері", **fields
     )
 
 
-def test_door_subclass_becomes_subcategory() -> None:
-    assert category_path(product("1", "Міжкімнатні", attributes={"підклас": "Каркасно-щитові"})) == [
-        "Двері",
-        "Міжкімнатні",
-        "Каркасно-щитові",
-    ]
-    # Synonyms from different suppliers land in one subcategory.
-    for subclass in ("Збірні", "Збірної конструкції", "Розсувні, збірні", "Двостороннє полотно"):
-        path = category_path(product("1", "Міжкімнатні", attributes={"підклас": subclass}))
-        assert path == ["Двері", "Міжкімнатні", "Збірні"], subclass
-    for subclass in (
-        "Прихований монтаж, внутрішнє відкривання",
-        "Дверний блок прихованого монтажу, зовнішнє відкривання",
-    ):
-        path = category_path(product("1", "Міжкімнатні", attributes={"підклас": subclass}))
-        assert path == ["Двері", "Міжкімнатні", "Приховані"], subclass
-
-
-def test_door_without_known_subclass() -> None:
+def test_door_subclass_becomes_filter() -> None:
+    cases = {
+        "Каркасно-щитові": "Каркасно-щитові",
+        # Synonyms from different suppliers give one filter value.
+        "Збірні": "Збірні",
+        "Збірної конструкції": "Збірні",
+        "Розсувні, збірні": "Збірні",
+        "Двостороннє полотно": "Збірні",
+        "Прихований монтаж, внутрішнє відкривання": "Приховані",
+        "Дверний блок прихованого монтажу, зовнішнє відкривання": "Приховані",
+    }
+    for subclass, value in cases.items():
+        door = product("1", "Міжкімнатні", attributes={"підклас": subclass})
+        assert category_path(door) == ["Двері", "Міжкімнатні"], subclass
+        assert import_filters(door) == {"Конструкція": value}, subclass
     # City Line rows have no subclass; their doors are frame-and-panel.
-    assert category_path(product("1", "Міжкімнатні", brand="City Line"))[-1] == "Збірні"
-    # Unknown subclass or brand: stays in the class itself.
-    assert category_path(product("1", "Міжкімнатні", attributes={"підклас": "Нове"})) == ["Двері", "Міжкімнатні"]
-    assert category_path(product("1", "Міжкімнатні", brand="Korfad")) == ["Двері", "Міжкімнатні"]
-    # Subclasses only split interior doors.
-    assert category_path(
-        product("1", "Накладки на вхідні двері", attributes={"підклас": "Збірні"})
-    ) == ["Двері", "Накладки на вхідні двері"]
+    assert import_filters(product("1", "Міжкімнатні", brand="City Line")) == {"Конструкція": "Збірні"}
+    # Unknown subclass or brand: no value.
+    assert import_filters(product("1", "Міжкімнатні", attributes={"підклас": "Нове"})) == {}
+    assert import_filters(product("1", "Накладки на вхідні двері", attributes={"підклас": "Збірні"})) == {}
+
+
+def test_entrance_doors_and_vinyl_go_to_short_categories() -> None:
+    flat = product("1", "Вхідні/Квартирні")
+    assert category_path(flat) == ["Двері", "Квартирні"]
+    vinyl = product("2", "Вінілова підлога/Замкова SPC", sheet="Підлога")
+    assert category_path(vinyl) == ["Підлога", "Вінілова підлога"]
+    assert import_filters(vinyl) == {"Тип вінілу": "Замкова SPC"}
+
+    records = desired_records(Catalog(products=[flat, vinyl]), {})
+    # The entrance category is the same CMS record as before, only moved up to the root.
+    key = stable_id("categories", "Двері", "Вхідні", "Квартирні")
+    assert records["categories"][key]["slug"] == "dveri-vhidni-kvartyrni"
+    assert records["categories"][key]["parent"] == {"$entity": "categories", "$id": stable_id("categories", "Двері")}
+    assert {c["name"] for c in records["categories"].values()} == {"Двері", "Квартирні", "Підлога", "Вінілова підлога"}
+    group, = records["filter-groups"].values()
+    value, = records["filter-codes"].values()
+    assert (group["slug"], value["slug"]) == ("typ-vinilu", "typ-vinilu-zamkova-spc")
+    assert records["products"]["2"]["filter_values"] == [{"$entity": "filter-codes", "$id": value["external_id"]}]
 
 
 def test_class_alias_and_hidden_services() -> None:
@@ -61,10 +72,9 @@ def test_records_reuse_existing_category_ids_and_hide_services() -> None:
         ]
     )
     records = desired_records(catalog, {})
-    leaf = stable_id("categories", "Двері", "Міжкімнатні", "Каркасно-щитові")
-    # Same external_id/slug the storefront migration created, so imports reuse it.
-    assert records["categories"][leaf]["slug"] == category_slug("Каркасно-щитові", "Двері", "Міжкімнатні")
-    assert records["categories"][leaf]["slug"] == "dveri-mizhkimnatni-karkasno-shchytovi"
+    leaf = stable_id("categories", "Двері", "Міжкімнатні")
+    # Same external_id/slug as the category in the CMS, so imports reuse it.
+    assert records["categories"][leaf]["slug"] == category_slug("Міжкімнатні", "Двері") == "dveri-mizhkimnatni"
     assert records["products"]["door"]["category"] == {"$entity": "categories", "$id": leaf}
     assert records["products"]["door"]["active"] is True
     assert records["products"]["service"]["category"] is None

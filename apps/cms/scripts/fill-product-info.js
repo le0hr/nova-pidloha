@@ -54,10 +54,10 @@ const CLASS_TEXT = {
   42: 'Комерційний клас 42 витримує інтенсивне навантаження: удома служить із запасом, підходить і для офісу.',
 };
 
-function kindOf(slug) {
+function kindOf(slug, vinyl) {
   if (slug.startsWith('pidloha-laminat')) return 'laminate';
-  if (slug.includes('spc')) return 'spc';
-  if (slug.includes('lvt')) return 'lvt';
+  if (slug.includes('spc') || /SPC/i.test(vinyl ?? '')) return 'spc';
+  if (slug.includes('lvt') || /LVT/i.test(vinyl ?? '')) return 'lvt';
   if (slug.startsWith('dveri-vhidni-vulychni')) return 'street';
   if (slug.startsWith('dveri-vhidni')) return 'flat';
   if (slug === 'mizhkimnatni' || slug.startsWith('dveri-mizhkimnatni')) return 'interior';
@@ -68,11 +68,12 @@ function kindOf(slug) {
 const values = (variations, field) => uniq(variations.flatMap((v) => field(v) ?? []));
 /** A variation characteristic (specs from the price list: «Клас зносостійкості», «Товщина»…). */
 const spec = (name) => (v) => (v.characteristics ?? []).filter((c) => c.name === name).map((c) => c.value);
-/** Interior door subcategory (Каркасно-щитові, Збірні…) stands for the construction. */
-const construction = (product) => (['mizhkimnatni', 'dveri-mizhkimnatni'].includes(product.category?.parent?.slug) ? product.category.name : null);
+/** Filter value the importer sets: «Конструкція» of interior doors, «Тип вінілу» of vinyl floors. */
+const filterValue = (product, group) => product.filter_values?.find((value) => value.slug?.startsWith(`${group}-`))?.name ?? null;
+const construction = (product) => filterValue(product, 'konstruktsiia');
 
 function plan(product) {
-  const kind = kindOf(product.category?.slug ?? '');
+  const kind = kindOf(product.category?.slug ?? '', filterValue(product, 'typ-vinilu'));
   if (!kind) return null;
   const vars = (product.product_variations ?? []).filter((v) => v.active !== false);
   if (!vars.length) return null;
@@ -209,7 +210,7 @@ function localStore(strapi) {
       for (let start = 0; ; start += 100) {
         const page = await strapi.documents(PRODUCT).findMany({
           status: 'published', start, limit: 100,
-          populate: { category: { fields: ['slug', 'name'], populate: { parent: { fields: ['slug'] } } }, brand: { fields: ['name'] },
+          populate: { category: { fields: ['slug', 'name'], populate: { parent: { fields: ['slug'] } } }, brand: { fields: ['name'] }, filter_values: { fields: ['slug', 'name'] },
             characteristics: true, product_variations: { fields: ['active', 'width', 'height', 'packArea', 'boardSize'],
               populate: { decor: { fields: ['name'] }, decor_color: { fields: ['name'] }, decor_glass: { fields: ['name'] },
                 edge: { fields: ['name'] }, opening_side: { fields: ['name'] }, characteristics: true } } },
@@ -243,7 +244,7 @@ function remoteStore(url, token) {
       const products = [];
       const v = 'populate[product_variations]';
       const query = 'status=published&pagination[pageSize]=100&populate[category][fields][0]=slug&populate[category][fields][1]=name'
-        + '&populate[category][populate][parent][fields][0]=slug&populate[brand][fields][0]=name&populate[characteristics]=true'
+        + '&populate[category][populate][parent][fields][0]=slug&populate[brand][fields][0]=name&populate[characteristics]=true&populate[filter_values][fields][0]=slug&populate[filter_values][fields][1]=name'
         + ['active', 'width', 'height', 'packArea', 'boardSize'].map((f, i) => `&${v}[fields][${i}]=${f}`).join('')
         + ['decor', 'decor_color', 'decor_glass', 'edge', 'opening_side'].map((r) => `&${v}[populate][${r}][fields][0]=name`).join('')
         + `&${v}[populate][characteristics]=true`;

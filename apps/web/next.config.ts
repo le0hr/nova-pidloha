@@ -19,12 +19,19 @@ const nextConfig: NextConfig = {
     dangerouslyAllowLocalIP: process.env.NODE_ENV !== "production",
   },
   async redirects() {
+    // Subcategories that became filters (CMS filter groups «Конструкція», «Тип вінілу») and the ones taken off the site.
+    const merged = [
+      ...["zbirni", "karkasno-shchytovi", "prykhovani", "sosnovi"].map(value => ["dveri-mizhkimnatni", "konstruktsiia", value]),
+      ...["zamkova-spc", "kleyova-lvt"].map(value => ["pidloha-vinilova-pidloha", "typ-vinilu", value]),
+    ].map(([parent, filter, value]) => ({ source: `/catalog/${parent}-${value}`, destination: `/catalog/${parent}?${filter}=${filter}-${value}`, permanent: true }));
+    const removed = [["pidloha-pidlozhka", "pidloha"], ["dveri-vhidni", "dveri"], ["dveri-nakladky-na-vkhidni-dveri", "dveri"]]
+      .map(([from, to]) => ({ source: `/catalog/${from}`, destination: `/catalog/${to}`, permanent: true }));
     // Interior doors used to live at /catalog/mizhkimnatni; old links and CMS texts may still point there.
-    return ["/catalog/mizhkimnatni-dveri", "/catalog/mizhkimnatni"].map((source) => ({
+    return [...merged, ...removed, ...["/catalog/mizhkimnatni-dveri", "/catalog/mizhkimnatni"].map((source) => ({
       source,
       destination: "/catalog/dveri-mizhkimnatni",
       permanent: true,
-    }));
+    }))];
   },
 };
 

@@ -5,7 +5,8 @@ import { telHref, type SiteContacts } from "@/lib/site-contacts";
 
 const PRODUCTS = [
   { label: "Міжкімнатні двері", slug: "dveri-mizhkimnatni" },
-  { label: "Вхідні двері", slug: "dveri-vhidni" },
+  { label: "Двері в квартиру", slug: "dveri-vhidni-kvartyrni" },
+  { label: "Вуличні двері", slug: "dveri-vhidni-vulychni" },
   { label: "Фурнітура", slug: "furnitura" },
   { label: "Ламінат", slug: "pidloha-laminat" },
   { label: "Вінілова підлога", slug: "pidloha-vinilova-pidloha" },

@@ -9,6 +9,7 @@ type PageInfo = { page: number; pageSize: number; pageCount: number; total: numb
 type Item = Omit<Parameters<typeof catalogProduct>[0], "product_variations"> & {
   category?: { slug: string | null; name?: string | null } | null;
   brand?: { name: string | null } | null;
+  filter_values?: { name: string | null }[] | null;
   product_variations: (Parameters<typeof catalogProduct>[0]["product_variations"][number] & {
     decor?: { name: string | null } | null;
     decor_color?: { name: string | null } | null;
@@ -50,6 +51,7 @@ async function buildIndex(): Promise<Entry[]> {
         products(status: PUBLISHED, pagination: {page: $page, pageSize: 100}, sort: ["name:asc"],
           filters: {or: [{active: {eq: true}}, {active: {null: true}}]}) {
           name slug price shortDescription ${BADGE_FIELDS} image { url } category { slug name } brand { name }
+          filter_values(filters: {filter_group: {slug: {in: ["konstruktsiia", "typ-vinilu"]}}}) { name }
           product_variations(filters: {active: {ne: false}}, pagination: {start: 0, limit: 100}) {
             active price image { url } decor { name } decor_color { name }
           }
@@ -68,6 +70,7 @@ async function buildIndex(): Promise<Entry[]> {
       category: item.category?.name ?? undefined,
       name: normalize(item.name),
       text: normalize([item.name, item.brand?.name, path(item.category?.slug), item.shortDescription,
+        ...(item.filter_values ?? []).map(value => value.name), // «збірні», «замкова SPC»
         ...new Set(item.product_variations.flatMap(variation => [variation.decor?.name, variation.decor_color?.name]))]
         .filter(Boolean).join(" ")),
     }));

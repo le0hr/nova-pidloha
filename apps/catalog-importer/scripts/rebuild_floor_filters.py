@@ -85,6 +85,7 @@ def main():
 
     FLOOR = [slug for slug in parent if root(slug) == "pidloha"]  # every floor category, incl. new subcategories
     params = {"status": "published", "fields[0]": "name", "populate[brand][fields][0]": "name", "populate[category][fields][0]": "slug",
+              "populate[filter_values][fields][0]": "slug",
               "populate[product_variations][fields][0]": "active", "populate[product_variations][populate][characteristics]": "true"}
     for i, s in enumerate(FLOOR):
         params[f"filters[category][slug][$in][{i}]"] = s
@@ -112,8 +113,10 @@ def main():
             s = slug(g, value)
             value_ids[(g, value)] = have.get(s) or call("POST", "filter-codes", {"status": "published"},
                                                         {"data": {"name": value, "slug": s, "filter_group": gid}})["data"]["documentId"]
+    # «Тип вінілу» is set by the importer (app/strapi/mapping.py): kept as it is.
+    kept = {p["documentId"]: [v["documentId"] for v in p.get("filter_values") or [] if (v.get("slug") or "").startswith("typ-vinilu-")] for p in products}
     for doc, d in plan.items():
-        call("PUT", f"products/{doc}", {"status": "published"}, {"data": {"filter_values": [value_ids[(g, x)] for g in GROUPS for x in d[g]]}})
+        call("PUT", f"products/{doc}", {"status": "published"}, {"data": {"filter_values": [value_ids[(g, x)] for g in GROUPS for x in d[g]] + kept[doc]}})
     old = groups.get("колір")
     if old and any(c["slug"] in FLOOR for c in old["categories"]):
         call("PUT", f"filter-groups/{old['documentId']}", {"status": "published"},

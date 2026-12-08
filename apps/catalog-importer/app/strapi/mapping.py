@@ -128,8 +128,10 @@ TRANSLITERATION = dict(
 
 
 # Storefront structure on top of the supplier workbook classes.
-# Door subclass ("підклас") -> subcategory of the class, e.g. Двері/Міжкімнатні/Каркасно-щитові.
-DOOR_SUBCATEGORIES = {
+# Few categories, the details are filters: every interior door is in Двері/Міжкімнатні, every vinyl floor in
+# Підлога/Вінілова підлога, entrance doors are in Двері/Квартирні and Двері/Вуличні.
+# Door subclass ("підклас") -> value of the filter «Конструкція».
+DOOR_CONSTRUCTIONS = {
     "збірні": "Збірні",
     "збірної конструкції": "Збірні",
     "розсувні, збірні": "Збірні",
@@ -139,24 +141,36 @@ DOOR_SUBCATEGORIES = {
 }
 DOOR_CLASSES = {"міжкімнатні", "міжкімнатні двері", "двері міжкімнатні"}
 # Brands whose workbook rows have no subclass; City Line doors are all frame-and-panel (збірні).
-DOOR_BRAND_SUBCATEGORIES = {"city line": "Збірні"}
+DOOR_BRAND_CONSTRUCTIONS = {"city line": "Збірні"}
+VINYL_CLASS = "вінілова підлога"
+ENTRANCE_CLASSES = {"вхідні", "вхідні двері", "двері вхідні"}
+# Entrance categories used to be under Двері/Вхідні: their IDs and URLs keep that scope, so they stay the same records.
+CATEGORY_SCOPES = {
+    ("двері", "квартирні"): ("Двері", "Вхідні"),
+    ("двері", "вуличні"): ("Двері", "Вхідні"),
+}
+# Filters the importer sets itself: name -> (slug, category the group belongs to).
+IMPORT_FILTERS = {
+    "Конструкція": ("konstruktsiia", ("Двері", "Міжкімнатні")),
+    "Тип вінілу": ("typ-vinilu", ("Підлога", "Вінілова підлога")),
+}
 # Workbook classes merged into an existing class.
 CLASS_ALIASES = {"профіль": "З’єднувальний профіль"}
 # Services and door options are not storefront goods: imported inactive and without a category.
 HIDDEN_CLASSES = {"послуга", "акційний комплект", "наповнення", "випрямляч"}
 
 
-def door_subcategory(product: Product) -> str | None:
+def door_construction(product: Product) -> str | None:
     subclass = normalize(product.attributes.get("підклас"))
     if "прихован" in subclass:
         return "Приховані"
     if subclass:
-        return DOOR_SUBCATEGORIES.get(subclass)
-    return DOOR_BRAND_SUBCATEGORIES.get(normalize(product.brand))
+        return DOOR_CONSTRUCTIONS.get(subclass)
+    return DOOR_BRAND_CONSTRUCTIONS.get(normalize(product.brand))
 
 
-def category_path(product: Product) -> list[str] | None:
-    """Category names from root to leaf, or None for hidden service/option classes."""
+def workbook_path(product: Product) -> list[str] | None:
+    """Class names as the workbook gives them, or None for hidden service/option classes."""
     path = product.category or product.source.sheet
     if normalize(path.split("/")[0]) != normalize(product.source.sheet):
         path = product.source.sheet + "/" + path
@@ -164,9 +178,32 @@ def category_path(product: Product) -> list[str] | None:
     if not parts or normalize(parts[-1]) in HIDDEN_CLASSES:
         return None
     parts[-1] = CLASS_ALIASES.get(normalize(parts[-1]), parts[-1])
-    if normalize(parts[-1]) in DOOR_CLASSES and (subcategory := door_subcategory(product)):
-        parts.append(subcategory)
     return parts
+
+
+def category_path(product: Product) -> list[str] | None:
+    """Storefront category names from root to leaf, or None for hidden service/option classes."""
+    parts = workbook_path(product)
+    if parts is None or len(parts) < 3:
+        return parts
+    middle = normalize(parts[1])
+    if middle in DOOR_CLASSES or middle == VINYL_CLASS:
+        return parts[:2]
+    if middle in ENTRANCE_CLASSES:
+        return [parts[0], *parts[2:]]
+    return parts
+
+
+def import_filters(product: Product) -> dict[str, str]:
+    """Filter values known from the workbook class, e.g. {"Конструкція": "Збірні"}."""
+    parts = workbook_path(product) or []
+    middle = normalize(parts[1]) if len(parts) > 1 else ""
+    if middle in DOOR_CLASSES:
+        value = parts[2] if len(parts) > 2 else door_construction(product)
+        return {"Конструкція": value} if value else {}
+    if middle == VINYL_CLASS and len(parts) > 2:
+        return {"Тип вінілу": parts[2]}
+    return {}
 
 
 def category_slug(name: str, *scope: str) -> str:
@@ -209,7 +246,7 @@ def desired_records(
         key = stable_id(entity, *scope, name)
         data = {"external_id": key, "name": name, **fields}
         if entity in {"categories", "brands", "filter-groups", "filter-codes"}:
-            data["slug"] = (
+            data["slug"] = fields.get("slug") or (
                 category_slug(name, *scope)
                 if entity == "categories"
                 else filter_slug(name, *scope)
@@ -236,7 +273,8 @@ def desired_records(
             continue
         parent = None
         for index, part in enumerate(parts):
-            parent = named("categories", part, *parts[:index], parent=parent)
+            scope = CATEGORY_SCOPES.get(tuple(normalize(p) for p in parts[: index + 1]), parts[:index])
+            parent = named("categories", part, *scope, parent=parent)
         if parent is not None:
             categories[p.external_id] = parent
 
@@ -261,6 +299,16 @@ def desired_records(
             product_filters[pid].append(value)
         if f.target_type == "variation":
             variation_filters[f.target_external_id].append(value)
+
+    for p in catalog.products:
+        for name, text in import_filters(p).items():
+            group_slug, scope = IMPORT_FILTERS[name]
+            owner = reference("categories", stable_id("categories", *scope))
+            group = named("filter-groups", name, slug=group_slug, type="select", categories=[owner])
+            value_slug = group_slug + "-" + category_slug(text)
+            value = named("filter-codes", text, name, slug=value_slug, filter_group=group)
+            if value not in product_filters[p.external_id]:
+                product_filters[p.external_id].append(value)
 
     def addon_ref(brand: str | None, a: Any) -> dict[str, str]:
         """One record per brand + group + name: the name already holds size, finish and colour, and one moulding

@@ -95,6 +95,9 @@ export async function getFilters(categorySlugs: string[], productCategorySlugs: 
     page += 1;
   }
   if (!details) return groups;
+  // The kind of door or vinyl comes first: these groups replaced subcategories.
+  const first = (group: FilterGroup) => Number(["konstruktsiia", "typ-vinilu"].includes(group.slug));
+  groups.sort((a, b) => first(b) - first(a));
 
   // Rank by published, active products in the current category, independently of selected filters.
   const slugs = [...new Set(groups.flatMap(group => group.filter_values.map(value => value.slug)))];

@@ -12,6 +12,17 @@ export type Category = {
 };
 export const categoryHref = (slug: string) => `/catalog/${encodeURIComponent(slug)}`;
 
+/** Never shown: moulding (sold only as door add-ons), underlay, entrance door covers. Their products stay in the CMS for the importer. */
+const HIDDEN = new Set(["komplektuiuchi", "pidloha-pidlozhka", "dveri-nakladky-na-vkhidni-dveri"]);
+/** Always at the end of the lists, whatever the number of products. */
+const LAST = new Set(["pidloha-kovrolin"]);
+
+/** CMS categories without the hidden branches. */
+export function siteCategories(categories: Category[]): Category[] {
+  return categories.filter(category =>
+    !HIDDEN.has(category.slug) && !categoryAncestors(categories, category).some(item => HIDDEN.has(item.slug)));
+}
+
 /** Flat parent links support future subclasses without a fixed GraphQL nesting depth. */
 export function categoryScope(categories: Category[], root: Category): Category[] {
   const ids = new Set([root.documentId]);
@@ -73,6 +84,6 @@ export function flatSubcategories(categories: Category[], root: Category): Categ
   return categoryScope(categories, root)
     .filter(item => item.documentId !== root.documentId)
     .map(item => ({ item, total: categoryTotal(categories, item) }))
-    .sort((a, b) => b.total - a.total || a.item.name.localeCompare(b.item.name, 'uk'))
+    .sort((a, b) => Number(LAST.has(a.item.slug)) - Number(LAST.has(b.item.slug)) || b.total - a.total || a.item.name.localeCompare(b.item.name, 'uk'))
     .map(({ item }) => item);
 }
