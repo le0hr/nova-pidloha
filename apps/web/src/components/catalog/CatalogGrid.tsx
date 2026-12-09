@@ -15,6 +15,9 @@ function products(count: number): string {
   return `${count} товарів`;
 }
 
+/** Floor products appear once per colour. */
+const cardKey = (product: CatalogProduct) => `${product.slug}:${product.variation ?? ""}`;
+
 /** Product grid with "Показати ще": appends the next page and keeps the URL page in sync with pagination. */
 export default function CatalogGrid({ category, products: initial, pagination }: {
   category: string;
@@ -41,8 +44,8 @@ export default function CatalogGrid({ category, products: initial, pagination }:
       const response = await fetch(`/api/catalog/${encodeURIComponent(category)}?${params}`);
       if (!response.ok) throw new Error(`HTTP ${response.status}`);
       const data = await response.json() as { products: CatalogProduct[]; pagination: Page };
-      const known = new Set(items.map(product => product.slug));
-      const fresh = data.products.filter(product => !known.has(product.slug));
+      const known = new Set(items.map(cardKey));
+      const fresh = data.products.filter(product => !known.has(cardKey(product)));
       setBatchStart(items.length);
       setItems(current => [...current, ...fresh]);
       setPage(data.pagination.page);
@@ -60,7 +63,7 @@ export default function CatalogGrid({ category, products: initial, pagination }:
       <div className="catalog-grid grid grid-cols-2 gap-4 w-full">
         {items.map((product, i) => (
           // New cards animate as their own batch instead of waiting for the whole list's stagger.
-          <Card key={product.slug ?? i} product={product} index={i >= batchStart ? i - batchStart : i} />
+          <Card key={cardKey(product)} product={product} index={i >= batchStart ? i - batchStart : i} />
         ))}
       </div>
       {remaining > 0 && (

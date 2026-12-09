@@ -6,7 +6,7 @@
  */
 const LAYOUTS: Record<string, string[]> = {
   'api::product.product': [
-    'name/8 active/4', 'category/8 kind/4', 'brand/12', 'image/12',
+    'name/8 active/4', 'category/8 kind/4', 'brand/8 popularity/4', 'image/12',
     'shortDescription/12', 'description/12',
     'product_variations/12', 'characteristics/12',
     'badges/12', 'filter_values/12',
@@ -14,7 +14,7 @@ const LAYOUTS: Record<string, string[]> = {
     'price/4 slug/4 external_id/4', 'seo/12',
   ],
   'api::product-variation.product-variation': [
-    'products/8 active/4', 'kind/12',
+    'products/8 active/4', 'kind/8 popularity/4',
     'decor/6 decor_color/6', 'decor_glass/6 construction/6', 'edge/6 opening_side/6', 'image/6 note/6',
     'price/4 availability/4 sku/4',
     'width/6 height/6', 'options/12',
@@ -94,7 +94,7 @@ const HIDDEN: Record<string, string[]> = { 'api::category.category': ['isSub'], 
 
 /** Columns of the list views. */
 const LISTS: Record<string, string[]> = {
-  'api::product.product': ['name', 'category', 'brand', 'price', 'active'],
+  'api::product.product': ['name', 'category', 'brand', 'price', 'popularity', 'active'],
   'api::product-variation.product-variation': ['title', 'products', 'price', 'availability', 'active'],
   'api::category.category': ['name', 'parent', 'kind'],
   'api::badge.badge': ['name', 'color', 'customColor', 'textColor'],

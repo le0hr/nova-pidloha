@@ -2,7 +2,8 @@ import { graphqlFetch, mediaUrl } from '@/lib/client';
 import type { CatalogProduct } from '@/types/catalog';
 import { isFloorCategory, priceUnit } from '@/lib/catalog/floor';
 import { BADGE_FIELDS, productBadges, type RawBadge } from '@/lib/catalog/badges';
-import { buildProductFilters, pageNumber, type CatalogParams, type FilterGroup } from '@/lib/catalog/state';
+import { colorCards, isColorCatalog, sortCards, type ColorCard, type ColorRow } from '@/lib/catalog/floor-cards';
+import { buildProductFilters, pageNumber, priceRanges, type CatalogParams, type FilterGroup } from '@/lib/catalog/state';
 
 type PageInfo = { page: number; pageSize: number; pageCount: number; total: number };
 /** Divisible by 2, 3 and 4 so every catalog grid layout ends with a full row. */
@@ -33,12 +34,55 @@ function catalogSort(sort: CatalogParams[string]): string[] {
   if (sort === 'newest') return ['createdAt:desc', 'documentId:asc'];
   if (sort === 'price_asc') return ['price:asc', 'documentId:asc'];
   if (sort === 'price_desc') return ['price:desc', 'documentId:asc'];
-  return ['name:asc', 'documentId:asc'];
+  return ['popularity:desc', 'documentId:asc'];
 }
 
+type FloorItem = Omit<ProductItem, 'product_variations'> & { product_variations: ColorRow[] };
+const COLOR_FIELDS = 'slug active price popularity createdAt image { url } decor { name } decor_color { name }';
+
+/** Colours of the floor products matching the filters. The whole list is read (cached like other CMS requests): a page is a mix of collections. */
+async function floorCards(params: CatalogParams, groups: FilterGroup[], categorySlugs: string[]): Promise<ColorCard<FloorItem>[]> {
+  const filters = buildProductFilters(params, groups, categorySlugs, { price: false });
+  const variations = (start: string) => `product_variations(filters: {active: {ne: false}}, pagination: {start: ${start}, limit: ${VARIATION_PAGE}}, sort: ["documentId:asc"]) { ${COLOR_FIELDS} }`;
+  const products: FloorItem[] = [];
+  for (let start = 0; ; start += VARIATION_PAGE) {
+    const { products: batch } = await graphqlFetch<{ products: FloorItem[] }>(`
+      query FloorColors($filters: ProductFiltersInput, $start: Int!) {
+        products(status: PUBLISHED, filters: $filters, pagination: {start: $start, limit: ${VARIATION_PAGE}}, sort: ["documentId:asc"]) {
+          name slug price ${BADGE_FIELDS} image { url } category { slug } ${variations('0')}
+        }
+      }`, { filters, start });
+    products.push(...batch);
+    if (batch.length < VARIATION_PAGE) break;
+  }
+  await Promise.all(products.map(async (product) => {
+    let batch = product.product_variations;
+    while (batch.length === VARIATION_PAGE) {
+      const next = await graphqlFetch<{ products: Pick<FloorItem, 'product_variations'>[] }>(`
+        query FloorColorsMore($slug: String!, $start: Int!) {
+          products(status: PUBLISHED, filters: {slug: {eq: $slug}}) { ${variations('$start')} }
+        }`, { slug: product.slug, start: product.product_variations.length });
+      batch = next.products[0]?.product_variations ?? [];
+      product.product_variations.push(...batch);
+    }
+  }));
+  const ranges = priceRanges(params, groups);
+  return colorCards(products).filter(card => ranges.every(({ lower = 0, upper = Infinity }) => card.price >= lower && card.price <= upper));
+}
+
+const floorProduct = ({ product, variation, name, price }: ColorCard<FloorItem>): CatalogProduct => ({
+  name, slug: product.slug, variation: variation.slug, price, images: variation.image ? [mediaUrl(variation.image.url)] : [],
+  unit: priceUnit(product.category?.slug), square: true, badges: productBadges(product.badges),
+});
+
 export async function getProducts(params: CatalogParams, groups: FilterGroup[], categorySlugs: string[]): Promise<{ products: CatalogProduct[]; pagination: PageInfo }> {
-  const filters = buildProductFilters(params, groups, categorySlugs);
   const page = pageNumber(params.page);
+  if (isColorCatalog(categorySlugs)) {
+    const cards = sortCards(await floorCards(params, groups, categorySlugs), params.sort);
+    return { products: cards.slice((page - 1) * CATALOG_PAGE_SIZE, page * CATALOG_PAGE_SIZE).map(floorProduct),
+      pagination: { page, pageSize: CATALOG_PAGE_SIZE, pageCount: Math.ceil(cards.length / CATALOG_PAGE_SIZE), total: cards.length } };
+  }
+  const filters = buildProductFilters(params, groups, categorySlugs);
   const sort = catalogSort(params.sort);
   const data = await graphqlFetch<{ products: ProductItem[]; products_connection: { pageInfo: PageInfo } }>(`
     query GetProducts($filters: ProductFiltersInput, $pagination: PaginationArg, $sort: [String]) {
@@ -71,6 +115,7 @@ export async function getProducts(params: CatalogParams, groups: FilterGroup[], 
 
 /** Only the number of products matching the filters (filter preview "Знайдено N"). */
 export async function countProducts(params: CatalogParams, groups: FilterGroup[], categorySlugs: string[]): Promise<number> {
+  if (isColorCatalog(categorySlugs)) return (await floorCards(params, groups, categorySlugs)).length;
   const data = await graphqlFetch<{ products_connection: { pageInfo: { total: number } } }>(`
     query CountProducts($filters: ProductFiltersInput) {
       products_connection(status: PUBLISHED, filters: $filters, pagination: {pageSize: 1}) { pageInfo { total } }
@@ -120,7 +165,11 @@ export async function getFilters(categorySlugs: string[], productCategorySlugs: 
     batch.forEach((slug, index) => counts.set(slug, data[`value${index}`].pageInfo.total));
   }
   const priceGroups = groups.filter(group => group.type === 'price');
-  if (priceGroups.length) {
+  if (priceGroups.length && isColorCatalog(productCategorySlugs)) {
+    const prices = (await floorCards({}, [], productCategorySlugs)).map(card => card.price);
+    const bounds = prices.length ? { min: Math.floor(Math.min(...prices)), max: Math.ceil(Math.max(...prices)) } : { min: 0, max: 0 };
+    for (const group of priceGroups) Object.assign(group, bounds);
+  } else if (priceGroups.length) {
     // Cheapest and most expensive product in the category: two single-row queries instead of the whole catalog.
     const filters = { and: [...buildProductFilters({}, [], productCategorySlugs).and, { price: { notNull: true } }] };
     const bounds = await graphqlFetch<{ cheapest: { price: string | number }[]; priciest: { price: string | number }[] }>(`

@@ -8,12 +8,14 @@ import { applyAdminLabels } from './admin-labels';
 import { registerKind, seedCategoryKinds } from './kind';
 import { registerIdentity, seedTitles } from './identity';
 import { registerPrice } from './price';
+import { registerPopularity, seedPopularity } from './popularity';
 import { applyAdminLayout } from './admin-layout';
 
 let stopTelegram = () => {};
 
 export default {
   register({ strapi }: { strapi: Core.Strapi }) {
+    registerPopularity(strapi); // before registerKind: runs last, when the kind is known
     registerKind(strapi);
     registerPrice(strapi);
     registerIdentity(strapi);
@@ -32,6 +34,7 @@ export default {
     await seedAboutPage(strapi);
     await seedCategoryKinds(strapi);
     await seedTitles(strapi);
+    await seedPopularity(strapi);
     await applyAdminLabels(strapi);
     await applyAdminLayout(strapi);
     // One-off maintenance scripts (STRAPI_SCRIPT=1, scripts/*.js) load Strapi next to the running CMS:

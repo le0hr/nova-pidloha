@@ -33,6 +33,27 @@
       "required": true,
       "regex": "^(?!0+(\\.0+)?$)\\d+(\\.\\d{1,2})?$"
     },
+    "popularity": {
+      "type": "integer",
+      "min": 0,
+      "conditions": {
+        "visible": {
+          "!": [
+            {
+              "in": [
+                {
+                  "var": "kind"
+                },
+                [
+                  "door",
+                  "hardware"
+                ]
+              ]
+            }
+          ]
+        }
+      }
+    },
     "decor": {
       "type": "relation",
       "relation": "manyToOne",

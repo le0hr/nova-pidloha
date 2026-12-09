@@ -29,6 +29,10 @@
     "price": {
       "type": "decimal"
     },
+    "popularity": {
+      "type": "integer",
+      "min": 0
+    },
     "category": {
       "type": "relation",
       "relation": "manyToOne",

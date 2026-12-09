@@ -1,4 +1,5 @@
-import { getProducts } from "@/lib/services/catalog.service";
+import { countProducts, getProducts } from "@/lib/services/catalog.service";
+import { isColorCatalog } from "@/lib/catalog/floor-cards";
 import { getCatalogContext } from "@/lib/services/catalog-page.service";
 import Filters from "@/components/catalog/Filters";
 import SubclassSelector from "@/components/catalog/SubclassSelector";
@@ -37,7 +38,8 @@ export async function generateMetadata({ params, searchParams }: CatalogPageProp
   if (!context) return { title: "Категорію не знайдено", robots: { index: false } };
   const { current, categories, scope } = context;
   const page = pageNumber(query.page);
-  const count = categories.filter(item => scope.includes(item.slug)).reduce((sum, item) => sum + (item.productCount ?? 0), 0);
+  // Floors are listed by colour, so they are counted by colour too.
+  const count = isColorCatalog(scope) ? await countProducts({}, [], scope) : categories.filter(item => scope.includes(item.slug)).reduce((sum, item) => sum + (item.productCount ?? 0), 0);
   const subcategories = categories.filter(item => item.parent?.documentId === current.documentId).map(item => item.name);
   const about = plainText(current.description);
   const metadata = pageMetadata({

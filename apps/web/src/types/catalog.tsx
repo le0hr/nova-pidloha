@@ -18,6 +18,8 @@ export interface CatalogProduct {
   price: number;
   images: string[];
   slug: string;
+  /** Floor colour card: the link opens the product with this variation. */
+  variation?: string;
   /** Price unit, e.g. "м²" for floor coverings. */
   unit?: string;
   /** Square photo (floor) instead of the tall door photo. */
