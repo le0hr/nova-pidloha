@@ -1,0 +1,20 @@
+{
+  "collectionName": "components_home_stats",
+  "info": {
+    "displayName": "Цифра",
+    "description": "Велика червона цифра з підписом, напр. «200 000» — «м² підлоги вкладено»."
+  },
+  "options": {},
+  "attributes": {
+    "value": {
+      "type": "string",
+      "required": true,
+      "maxLength": 12
+    },
+    "label": {
+      "type": "string",
+      "required": true,
+      "maxLength": 60
+    }
+  }
+}

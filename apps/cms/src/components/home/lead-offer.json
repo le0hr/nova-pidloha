@@ -2,7 +2,7 @@
   "collectionName": "components_home_lead_offers",
   "info": {
     "displayName": "Спливаюча пропозиція",
-    "description": "Вікно в кутку сайту через кілька секунд: дві кнопки — безкоштовний замір і консультація. Порожні поля — стандартний текст."
+    "description": "Вікно в кутку сайту з полем телефону: заявка надсилається прямо з нього. Порожні поля — стандартний текст."
   },
   "options": {},
   "attributes": {
@@ -22,19 +22,21 @@
       "type": "string",
       "maxLength": 30
     },
-    "consultationLabel": {
-      "type": "string",
-      "maxLength": 30
-    },
     "note": {
       "type": "string",
       "maxLength": 80
     },
     "delaySeconds": {
       "type": "integer",
-      "default": 30,
+      "default": 20,
       "min": 3,
       "max": 600
+    },
+    "pages": {
+      "type": "component",
+      "repeatable": true,
+      "component": "home.lead-offer-page",
+      "max": 3
     }
   }
 }

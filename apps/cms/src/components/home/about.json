@@ -1,0 +1,41 @@
+{
+  "collectionName": "components_home_abouts",
+  "info": {
+    "displayName": "Про компанію",
+    "description": "Блок «Про компанію» на головній: текст і до 4 цифр. Порожні поля на сайті не показуються."
+  },
+  "options": {},
+  "attributes": {
+    "enabled": {
+      "type": "boolean",
+      "default": true
+    },
+    "eyebrow": {
+      "type": "string",
+      "maxLength": 40
+    },
+    "title": {
+      "type": "string",
+      "required": true,
+      "maxLength": 80
+    },
+    "description": {
+      "type": "text",
+      "maxLength": 300
+    },
+    "text": {
+      "type": "text",
+      "maxLength": 900
+    },
+    "note": {
+      "type": "string",
+      "maxLength": 160
+    },
+    "stats": {
+      "type": "component",
+      "repeatable": true,
+      "component": "home.stat",
+      "max": 4
+    }
+  }
+}

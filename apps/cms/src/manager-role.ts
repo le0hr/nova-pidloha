@@ -5,7 +5,7 @@
  *   filter values — create and edit (a new product often needs a new colour or brand), never delete. Badges — everything.
  *   Categories — only texts, photo and SEO (not slug or parent: that would break site URLs).
  *   Filter groups — read only.
- * - Банери й магазини: Global → heroEnabled, heroSlides, the promo ticker, the pop-up offer, home categories and products, shopLocations (not phone, email or SEO of
+ * - Банери й магазини: Global → heroEnabled, heroSlides, the promo ticker, the header button, the pop-up offer, home categories, products and the about block, shopLocations (not phone, email or SEO of
  *   the home page). Сторінка «Про нас»: everything.
  * - Замовлення: orders and payment attempts read only; the manager can edit only "Нотатки менеджера".
  * - Заявки (measure / call back / consultation from the site): read, delete spam, edit only status and notes.
@@ -17,7 +17,7 @@
  * Bump ROLE_VERSION after changing the rules below or adding fields to these content types.
  */
 const ROLE_CODE = 'nova-manager';
-const ROLE_VERSION = 17;
+const ROLE_VERSION = 22;
 /** Visible, never editable: importer keys (an edited one makes the next import create a duplicate) and the inherited kind. */
 const READ_ONLY = ['external_id', 'kind', 'isSub'];
 /** Filled by the CMS (price.ts, identity.ts). */
@@ -36,7 +36,7 @@ const RULES: Rule[] = [
   { uid: 'api::filter-group.filter-group', actions: ['read'] },
   { uid: 'api::category.category', actions: ['read'] },
   { uid: 'api::category.category', actions: ['update', 'publish'], fields: ['description', 'image', 'seo'] },
-  { uid: 'api::global.global', actions: ['read', 'update', 'publish'], fields: ['heroEnabled', 'heroSlides', 'promoTicker', 'leadOffer', 'homeCategories', 'homeProducts', 'shopLocations'] },
+  { uid: 'api::global.global', actions: ['read', 'update', 'publish'], fields: ['heroEnabled', 'heroSlides', 'promoTicker', 'headerActions', 'leadOffer', 'homeCategories', 'homeProducts', 'homeAbout', 'catalogBanners', 'shopLocations'] },
   { uid: 'api::about-page.about-page', actions: ['read', 'update', 'publish'] },
   { uid: 'api::order.order', actions: ['read'] },
   { uid: 'api::order.order', actions: ['update'], fields: ['managerNotes'] },

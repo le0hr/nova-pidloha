@@ -1,0 +1,31 @@
+{
+  "collectionName": "components_home_lead_offer_pages",
+  "info": {
+    "displayName": "Пропозиція для розділу",
+    "description": "Свій текст вікна на сторінках ламінату, рулонних покриттів або дверей. Порожні поля — стандартний текст розділу."
+  },
+  "options": {},
+  "attributes": {
+    "page": {
+      "type": "enumeration",
+      "enum": [
+        "laminate",
+        "roll",
+        "doors"
+      ],
+      "required": true
+    },
+    "title": {
+      "type": "string",
+      "maxLength": 60
+    },
+    "text": {
+      "type": "text",
+      "maxLength": 240
+    },
+    "buttonLabel": {
+      "type": "string",
+      "maxLength": 30
+    }
+  }
+}

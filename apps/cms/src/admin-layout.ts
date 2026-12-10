@@ -37,7 +37,7 @@ const LAYOUTS: Record<string, string[]> = {
   'api::architrave-type.architrave-type': ['group/4 name/8', 'additionalCost/6 price/6', 'external_id/12'],
   'api::filter-group.filter-group': ['name/8 type/4', 'categories/12', 'filter_values/12', 'slug/6 external_id/6'],
   'api::filter-code.filter-code': ['name/6 filter_group/6', 'products/12', 'slug/6 external_id/6'],
-  'api::global.global': ['phone/6 email/6', 'shopLocations/12', 'heroEnabled/12', 'heroSlides/12', 'promoTicker/12', 'leadOffer/12', 'homeCategories/12', 'homeProducts/12', 'seo/12'],
+  'api::global.global': ['phone/6 email/6', 'shopLocations/12', 'heroEnabled/12', 'heroSlides/12', 'promoTicker/12', 'headerActions/12', 'leadOffer/12', 'homeCategories/12', 'homeProducts/12', 'homeAbout/12', 'catalogBanners/12', 'seo/12'],
   'api::about-page.about-page': [
     'heroEyebrow/12', 'heroTitle/6 heroText/6', 'heroImage/6 heroImageAlt/6', 'heroNote/12', 'highlights/12',
     'approachEyebrow/6 approachLead/6', 'approachTitle/6 approachText/6', 'approachLink/12',
@@ -56,7 +56,12 @@ const LAYOUTS: Record<string, string[]> = {
   'api::lead.lead': [
     'kind/4 leadStatus/4 phone/4', 'name/6 productName/6', 'comment/12', 'managerNotes/12', 'page/8 source/4',
   ],
-  'home.lead-offer': ['enabled/6 delaySeconds/6', 'title/12', 'text/12', 'buttonLabel/6 consultationLabel/6', 'note/12'],
+  'home.about': ['enabled/4 eyebrow/8', 'title/12', 'description/12', 'text/12', 'stats/12', 'note/12'],
+  'home.stat': ['value/4 label/8'],
+  'home.catalog-banner': ['title/8 enabled/4', 'text/12', 'image/12', 'buttonLabel/6 buttonUrl/6', 'comment/12', 'categories/12'],
+  'home.lead-action': ['label/8 preset/4', 'comment/12'],
+  'home.lead-offer': ['enabled/6 delaySeconds/6', 'title/12', 'text/12', 'buttonLabel/6 note/6', 'pages/12'],
+  'home.lead-offer-page': ['page/6 buttonLabel/6', 'title/12', 'text/12'],
   'api::payment-attempt.payment-attempt': [
     'order/6 providerOrderId/6', 'status/6 providerStatus/6', 'amount/4 currency/4 testMode/4', 'provider/6 action/6',
     'heldAt/4 holdReviewAt/4 paidAt/4', 'checkoutExpiresAt/4 lastCheckedAt/4 reminderSentAt/4', 'errorCode/12',
@@ -67,9 +72,10 @@ const LAYOUTS: Record<string, string[]> = {
   'catalog.size-rule': ['dimension/4 min/4 max/4', 'step/4 percent/4', 'decors/12'],
   'catalog.size-note': ['dimension/6 value/6', 'text/12'],
   'home.hero-slide': [
-    'kind/8 enabled/4', 'eyebrow/6 badge/6', 'title/12', 'description/6 mobileDescription/6', 'body/12',
-    'image/6 mobileImage/6', 'imageAlt/6 alignment/6', 'buttonLabel/6 buttonUrl/6',
-    'secondaryButtonLabel/6 secondaryButtonUrl/6', 'mapTitle/6 mapEmbedUrl/6',
+    // Fields shown for the same slide kinds share a row: a hidden one leaves an empty place.
+    'kind/8 enabled/4', 'title/12', 'image/6 mobileImage/6', 'imageAlt/12',
+    'eyebrow/4 badge/4 alignment/4', 'description/6 mobileDescription/6', 'body/12',
+    'buttonUrl/6 buttonLabel/6', 'secondaryButtonUrl/6 secondaryButtonLabel/6',
   ],
   'home.category-column': ['title/12', 'categories/12'],
   'home.product-column': ['title/12', 'products/12'],
@@ -90,6 +96,8 @@ const READ_ONLY: Record<string, string[]> = { 'api::product.product': ['kind', '
 
 /** Service fields that are not shown in the form at all. */
 const HIDDEN: Record<string, string[]> = { 'api::category.category': ['isSub'], 'api::product-variation.product-variation': ['title'],
+  // Left from the old embedded map; the site does not use them.
+  'home.hero-slide': ['mapTitle', 'mapEmbedUrl'],
   'api::decor-color.decor-color': ['title'] };
 
 /** Columns of the list views. */

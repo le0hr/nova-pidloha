@@ -1,0 +1,46 @@
+{
+  "collectionName": "components_home_catalog_banners",
+  "info": {
+    "displayName": "Банер у каталозі",
+    "description": "Банер на телефоні вгорі сторінки категорії. Показується один: той, що обраний для цієї категорії, інакше — банер без категорій."
+  },
+  "options": {},
+  "attributes": {
+    "enabled": {
+      "type": "boolean",
+      "default": true
+    },
+    "title": {
+      "type": "string",
+      "required": true,
+      "maxLength": 60
+    },
+    "text": {
+      "type": "string",
+      "maxLength": 120
+    },
+    "image": {
+      "type": "media",
+      "multiple": false,
+      "allowedTypes": [
+        "images"
+      ]
+    },
+    "buttonLabel": {
+      "type": "string",
+      "maxLength": 28
+    },
+    "buttonUrl": {
+      "type": "string"
+    },
+    "comment": {
+      "type": "string",
+      "maxLength": 200
+    },
+    "categories": {
+      "type": "relation",
+      "relation": "oneToMany",
+      "target": "api::category.category"
+    }
+  }
+}

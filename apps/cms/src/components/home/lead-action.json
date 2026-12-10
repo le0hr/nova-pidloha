@@ -1,0 +1,28 @@
+{
+  "collectionName": "components_home_lead_actions",
+  "info": {
+    "displayName": "Напис на кнопці в шапці",
+    "description": "Червона кнопка в шапці показує написи по черзі, кожні 5 секунд. Кожен напис відкриває форму заявки: замір або консультацію, з уже заповненим коментарем."
+  },
+  "options": {},
+  "attributes": {
+    "label": {
+      "type": "string",
+      "required": true,
+      "maxLength": 32
+    },
+    "preset": {
+      "type": "enumeration",
+      "enum": [
+        "measure",
+        "consultation"
+      ],
+      "default": "consultation",
+      "required": true
+    },
+    "comment": {
+      "type": "string",
+      "maxLength": 200
+    }
+  }
+}

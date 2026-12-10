@@ -31,6 +31,12 @@
       "repeatable": false,
       "component": "home.promo-ticker"
     },
+    "headerActions": {
+      "type": "component",
+      "repeatable": true,
+      "component": "home.lead-action",
+      "max": 8
+    },
     "leadOffer": {
       "type": "component",
       "repeatable": false,
@@ -47,6 +53,16 @@
       "repeatable": true,
       "component": "home.product-column",
       "max": 4
+    },
+    "homeAbout": {
+      "type": "component",
+      "repeatable": false,
+      "component": "home.about"
+    },
+    "catalogBanners": {
+      "type": "component",
+      "repeatable": true,
+      "component": "home.catalog-banner"
     },
     "shopLocations": {
       "type": "component",
