@@ -3,7 +3,7 @@ import Footer from "@/components/layout/shop/Footer";
 import CartDrawerWrapper from "@/components/cart/DrawerWrapper";
 import { getCategories } from "@/lib/services/category.service";
 import { CheckoutAvailabilityProvider } from "@/components/checkout/CheckoutAvailability";
-import { checkoutEnabled, getLeadOffer, getSiteContacts } from "@/lib/site-contacts";
+import { checkoutEnabled, getLeadActions, getLeadOffer, getSiteContacts } from "@/lib/site-contacts";
 import LeadDialog from "@/components/lead/LeadDialog";
 import LeadOffer from "@/components/lead/LeadOffer";
 
@@ -16,17 +16,17 @@ export default async function ShopLayout({
   children: React.ReactNode;
 }) {
   // The menu needs no category texts (they are long SEO copy): keep them out of every page's client payload.
-  const [all, contacts, offer] = await Promise.all([getCategories(), getSiteContacts(), getLeadOffer()]);
+  const [all, contacts, offer, actions] = await Promise.all([getCategories(), getSiteContacts(), getLeadOffer(), getLeadActions()]);
   const categories = all.map(category => ({ ...category, description: undefined }));
   return (
     <CheckoutAvailabilityProvider value={{ enabled: checkoutEnabled(), phone: contacts.phone }}>
       <div className="min-h-screen bg-[#fdfdfd]">
-        <Header categories={categories} />
+        <Header categories={categories} actions={actions} />
         <main className="min-h-[70vh]">{children}</main>
         <Footer contacts={contacts} />
         <CartDrawerWrapper />
         <LeadDialog />
-        <LeadOffer offer={offer} />
+        <LeadOffer offer={offer} phone={contacts.phone} />
       </div>
     </CheckoutAvailabilityProvider>
   );

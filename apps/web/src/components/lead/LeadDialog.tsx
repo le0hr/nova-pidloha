@@ -3,8 +3,8 @@
 import { useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
 import { trackEvent } from "@/lib/analytics";
-import { LEAD_KINDS, normalizePhone, type LeadKind } from "@/lib/lead";
-import { markOfferSeen, useLeadStore } from "@/store/lead-store";
+import { LEAD_KINDS, normalizePhone, sendLead, type LeadKind } from "@/lib/lead";
+import { markOfferDone, useLeadStore } from "@/store/lead-store";
 
 const TABS: LeadKind[] = ["measure", "consultation"];
 const input = "h-11 w-full border border-[#e0e0e0] bg-white px-3 text-fs14 outline-none transition-colors focus:border-[#e53935]";
@@ -19,6 +19,8 @@ export default function LeadDialog() {
   const [phone, setPhone] = useState("");
   const [name, setName] = useState("");
   const [comment, setComment] = useState("");
+  // The comment put there by the button, not by the person.
+  const prefilled = useRef("");
   const [phoneError, setPhoneError] = useState("");
   const [error, setError] = useState("");
   const [sending, setSending] = useState(false);
@@ -28,6 +30,10 @@ export default function LeadDialog() {
     const element = dialog.current;
     if (!request || !element) return;
     setKind(request.kind); setSent(false); setError(""); setPhoneError("");
+    // A button with its own comment fills it in; any other button only clears an untouched one.
+    const previous = prefilled.current;
+    prefilled.current = request.comment ?? "";
+    setComment((current) => request.comment ?? (current === previous ? "" : current));
     if (!element.open) element.showModal();
     const previousOverflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
@@ -44,14 +50,9 @@ export default function LeadDialog() {
     setSending(true); setError("");
     const website = String(new FormData(event.currentTarget).get("website") ?? "");
     try {
-      const response = await fetch("/api/lead", {
-        method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ kind, phone, name, comment, productName: request.productName, page: pathname, source: request.source, website }),
-      });
-      const result = await response.json().catch(() => ({}));
-      if (!response.ok) throw new Error(result.error || "Не вдалося надіслати заявку. Зателефонуйте нам, будь ласка.");
+      await sendLead({ kind, phone, name, comment, productName: request.productName, page: pathname, source: request.source, website });
       trackEvent("generate_lead", { method: "form", lead_kind: kind, source: request.source, page: pathname });
-      markOfferSeen();
+      markOfferDone();
       setSent(true); setComment("");
     } catch (failure) {
       setError((failure as Error).message);

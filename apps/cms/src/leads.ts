@@ -49,11 +49,11 @@ export function leadText(lead: any) {
   return lines.join('\n').slice(0, 4000);
 }
 
-/** Saves the request; the same phone and kind within 10 minutes (a double click, a repeated form) is not saved twice. */
+/** Saves the request; the same phone, kind and comment within 10 minutes (a double click, a repeated form) is not saved twice. */
 export async function submitLead(strapi: any, input: any) {
   const data = parseLead(input);
   const since = new Date(Date.now() - 10 * 60 * 1000).toISOString();
-  const recent = await strapi.db.query('api::lead.lead').findOne({where: {phone: data.phone, kind: data.kind, createdAt: {$gt: since}}});
+  const recent = await strapi.db.query('api::lead.lead').findOne({where: {phone: data.phone, kind: data.kind, comment: data.comment, createdAt: {$gt: since}}});
   if (recent) return {ok: true};
   const lead = await strapi.documents('api::lead.lead').create({data: {...data, leadStatus: 'new'}});
   if (enabled()) {

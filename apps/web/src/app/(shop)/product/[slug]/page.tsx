@@ -6,6 +6,7 @@ import ProductTabsClient from "@/components/product/ProductTabs";
 import CharacteristicsTable from "@/components/product/CharacteristicsTable";
 import JsonLd from "@/components/seo/JsonLd";
 import ViewItem from "@/components/analytics/ViewItem";
+import LeadProductView from "@/components/lead/LeadProductView";
 import { parseProductConfig } from "@/lib/catalog/item-link";
 import { priceUnit } from "@/lib/catalog/floor";
 import { categoryHref } from "@/lib/catalog/categories";
@@ -116,6 +117,7 @@ export default async function ProductPage({ params, searchParams }: ProductPageP
       ]} />
       <ViewItem item={{ item_id: product.slug, item_name: productName, item_brand: product.brand, item_category: product.category?.name,
         price: prices(product).length ? Math.min(...prices(product)) : undefined }} />
+      <LeadProductView slug={product.slug} name={productName} category={product.category?.slug} />
       <main className="flex-1">
         <Breadcrumb
           items={[

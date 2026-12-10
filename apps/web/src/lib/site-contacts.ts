@@ -2,7 +2,7 @@ import { cache } from "react";
 import { graphqlFetch } from "@/lib/client";
 import { getShopLocations } from "@/lib/services/shop.service";
 import type { ShopLocation } from "@/lib/catalog/shop-locations";
-import { DEFAULT_LEAD_OFFER, type LeadOffer } from "@/lib/lead";
+import { DEFAULT_LEAD_ACTIONS, DEFAULT_LEAD_OFFER, type LeadAction, type LeadOffer, type OfferPage, type OfferText } from "@/lib/lead";
 
 export type SiteContacts = {
   /** Main phone: CMS Global → phone, else the first showroom phone. */
@@ -35,22 +35,36 @@ export const telHref = (phone: string) => `tel:${phone.replace(/[^+\d]/g, "")}`;
 export const checkoutEnabled = () => process.env.CHECKOUT_ENABLED === "true";
 
 /**
- * Pop-up offer from CMS Global → "Спливаюча пропозиція"; not filled → the default free-measurement text.
+ * Pop-up offer from CMS Global → "Спливаюча пропозиція"; empty fields → the default texts, the sections have their own.
  * A separate query: a CMS without this field yet must not hide the phone and email above.
  */
 export const getLeadOffer = cache(async (): Promise<LeadOffer> => {
-  type Raw = { enabled?: boolean | null; title?: string | null; text?: string | null; buttonLabel?: string | null;
-    consultationLabel?: string | null; note?: string | null; delaySeconds?: number | null };
+  type RawText = { title?: string | null; text?: string | null; buttonLabel?: string | null };
+  type Raw = RawText & { enabled?: boolean | null; note?: string | null; delaySeconds?: number | null; pages?: (RawText & { page?: string | null })[] | null };
   const raw = await graphqlFetch<{ global: { leadOffer?: Raw | null } | null }>(
-    `query LeadOffer { global(status: PUBLISHED) { leadOffer { enabled title text buttonLabel consultationLabel note delaySeconds } } }`, undefined, { revalidate: 300 },
+    `query LeadOffer { global(status: PUBLISHED) { leadOffer { enabled title text buttonLabel note delaySeconds pages { page title text buttonLabel } } } }`, undefined, { revalidate: 60 },
   ).then(data => data.global?.leadOffer).catch(() => null);
+  const merge = (base: OfferText, own?: RawText | null): OfferText => ({
+    title: own?.title?.trim() || base.title, text: own?.text?.trim() || base.text, buttonLabel: own?.buttonLabel?.trim() || base.buttonLabel, kind: base.kind,
+  });
+  const page = (name: OfferPage) => merge(DEFAULT_LEAD_OFFER.pages[name], raw?.pages?.find(item => item.page === name));
   return {
+    ...merge(DEFAULT_LEAD_OFFER, raw),
     enabled: raw?.enabled ?? DEFAULT_LEAD_OFFER.enabled,
-    title: raw?.title?.trim() || DEFAULT_LEAD_OFFER.title,
-    text: raw?.text?.trim() || DEFAULT_LEAD_OFFER.text,
-    buttonLabel: raw?.buttonLabel?.trim() || DEFAULT_LEAD_OFFER.buttonLabel,
-    consultationLabel: raw?.consultationLabel?.trim() || DEFAULT_LEAD_OFFER.consultationLabel,
-    note: raw?.note?.trim() ?? DEFAULT_LEAD_OFFER.note,
+    note: raw?.note?.trim() || DEFAULT_LEAD_OFFER.note,
     delaySeconds: Math.min(600, Math.max(3, raw?.delaySeconds ?? DEFAULT_LEAD_OFFER.delaySeconds)),
+    pages: { laminate: page("laminate"), roll: page("roll"), doors: page("doors") },
   };
+});
+
+/** Phrases of the header button from CMS Global → "Кнопка в шапці"; none → "Безкоштовний замір". */
+export const getLeadActions = cache(async (): Promise<LeadAction[]> => {
+  type Raw = { label?: string | null; preset?: string | null; comment?: string | null };
+  const raw = await graphqlFetch<{ global: { headerActions?: Raw[] | null } | null }>(
+    `query LeadActions { global(status: PUBLISHED) { headerActions { label preset comment } } }`, undefined, { revalidate: 60 },
+  ).then(data => data.global?.headerActions ?? []).catch(() => []);
+  const actions = raw.filter(item => item.label?.trim()).map((item): LeadAction => ({
+    label: item.label!.trim(), kind: item.preset === "measure" ? "measure" : "consultation", comment: item.comment?.trim() || undefined,
+  }));
+  return actions.length ? actions : DEFAULT_LEAD_ACTIONS;
 });

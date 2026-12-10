@@ -413,10 +413,12 @@ async function run() {
       await leads.submitLead(app, {kind:'measure', phone:'0671112233', name:'<Олег>', productName:'Двері', page:'/product/test-door', source:'product'});
       await leads.submitLead(app, {kind:'measure', phone:'+380671112233'});
       await leads.submitLead(app, {kind:'nonsense', phone:'0671112233'});
+      for (const comment of ['Доставка', 'Доставка', 'Укладка']) await leads.submitLead(app, {kind:'consultation', phone:'0671112244', comment});
+      assert.equal(await app.db.query('api::lead.lead').count({where:{phone:'+380671112244'}}), 2, 'another question from the same person is a new request');
       const saved = await app.db.query('api::lead.lead').findMany({where:{phone:'+380671112233'}});
       assert.deepEqual(saved.map(l => l.kind).sort(), ['callback', 'measure'], 'a repeat is not saved twice; unknown kind = callback');
       assert.equal(saved.find(l => l.kind === 'measure').leadStatus, 'new');
-      assert.equal(leadMessages.length, 2); assert.match(leadMessages[0].text, /Безкоштовний замір/); assert.match(leadMessages[0].text, /&lt;Олег&gt;/);
+      assert.equal(leadMessages.length, 4); assert.match(leadMessages[0].text, /Безкоштовний замір/); assert.match(leadMessages[0].text, /&lt;Олег&gt;/);
       assert.match(leadMessages[0].text, /http:\/\/localhost:3000\/product\/test-door/);
     } finally { global.fetch = realFetch; delete process.env.TELEGRAM_BOT_TOKEN; delete process.env.TELEGRAM_CHAT_ID; }
     console.log('PASS checkout integration: persisted steps, CMS layout, authoritative totals, private sessions, card hold, duplicate submits/callbacks, invalid signatures/amounts, monotonic states, COD and invoice, floor packs, door size rules, manager confirmation with hold capture, cancel with hold release, Telegram stages, site requests.');
