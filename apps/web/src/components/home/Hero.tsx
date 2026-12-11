@@ -12,14 +12,12 @@ import type { ShopLocation } from "@/lib/catalog/shop-locations";
 import HeroBody from "./HeroBody";
 import { optimizable } from "@/lib/image";
 import LeadButton from "@/components/lead/LeadButton";
-import type { LeadKind } from "@/lib/lead";
+import { LEAD_LINKS } from "@/lib/lead";
 
-// A slide button with one of these links opens the request form instead of a page.
-const LEAD_LINKS: Record<string, LeadKind> = { "#zamir": "measure", "#konsultatsiya": "consultation" };
-
-function SlideLink({ href, className, label, children }: { href: string; className: string; label?: string; children?: ReactNode }) {
+function SlideLink({ href, className, label, children, inactive }: { href: string; className: string; label?: string; children?: ReactNode; inactive?: boolean }) {
   const kind = LEAD_LINKS[href.toLowerCase()];
   if (kind) return <LeadButton request={{ kind, source: "hero" }} className={className}>{children}{label && <span className="sr-only">{label}</span>}</LeadButton>;
+  if (inactive) return <span className={className}>{children}</span>;
   return <Link href={href} aria-label={label} className={className}>{children}</Link>;
 }
 
@@ -102,7 +100,29 @@ export default function Hero({ slides, shops }: { slides: HeroSlide[]; shops?: S
     setActive((index + slides.length) % slides.length);
     setMapInteractive(false);
   };
-  const alignment = slide.alignment === "right" ? "md:ml-auto" : slide.alignment === "center" ? "mx-auto items-center text-center" : "items-start";
+
+  /** Text and buttons of a slide; with sizerIndex — its invisible copy that only takes up space. */
+  const slideCopy = (item: HeroSlide, sizerIndex?: number) => {
+    const sizer = sizerIndex !== undefined;
+    const Title = sizer ? "p" : "h1";
+    const alignment = item.alignment === "right" ? "md:ml-auto" : item.alignment === "center" ? "mx-auto items-center text-center" : "items-start";
+    return (
+      <div key={sizer ? `size-${sizerIndex}` : currentIndex} {...(sizer ? { "aria-hidden": true, inert: true } : { "aria-live": rotating ? "off" as const : "polite" as const, "aria-atomic": true })}
+        className={`${sizer ? "invisible" : "hero-copy"} col-start-1 row-start-1 flex w-full max-w-[720px] flex-col gap-3 md:gap-4 ${alignment} ${item.kind === "map" ? "md:!max-w-[48%]" : ""}`}>
+        {/* Long CMS texts end with "…" so the banner keeps its height: title 3 lines on a phone / 2 on desktop, texts 3 lines. */}
+        {item.eyebrow && <p className="flex items-center gap-2 text-xs font-bold uppercase tracking-wide md:text-sm"><span className="h-[3px] w-8 shrink-0 bg-[#e53935]" /><span className="line-clamp-1">{item.eyebrow}</span></p>}
+        {item.badge && <span className="bg-[#e53935] px-3 py-1 text-sm font-bold">{item.badge}</span>}
+        <Title className="line-clamp-3 max-w-[320px] pb-[0.08em] text-[28px] font-medium leading-[1.1] md:line-clamp-2 md:max-w-[680px] md:text-[40px] md:font-extrabold md:leading-[1.15] lg:text-[48px]">{item.title}</Title>
+        {(item.description || item.mobileDescription) && <p className="text-sm leading-relaxed text-white/90 md:text-base"><span className="line-clamp-3 md:hidden">{item.mobileDescription || item.description}</span><span className="hidden md:line-clamp-3">{item.description}</span></p>}
+        {!!item.body?.length && <div className="line-clamp-3"><HeroBody blocks={item.body} /></div>}
+        <div className="flex w-full flex-wrap gap-3 pt-1 md:w-auto md:pt-3">
+          {item.kind === "map" && <button type="button" onClick={() => setMapInteractive(true)} className="flex min-h-12 items-center justify-center gap-3 bg-[#e53935] px-6 py-3 text-sm font-bold hover:bg-[#c62828] md:px-8 md:py-4 md:text-base">Знайти магазини<LineIcon name="pin" /></button>}
+          {item.href && item.label && <SlideLink inactive={sizer} href={item.href} className="flex min-h-12 items-center justify-center gap-3 bg-[#e53935] px-6 py-3 text-sm font-bold hover:bg-[#c62828] md:px-8 md:py-4 md:text-base">{item.label}<HomeIcon name="arrow-white" /></SlideLink>}
+          {item.secondaryHref && item.secondaryLabel && <SlideLink inactive={sizer} href={item.secondaryHref} className="flex min-h-12 items-center justify-center gap-3 border-2 border-white px-6 py-3 text-sm font-bold hover:bg-white/15 md:px-8 md:py-4 md:text-base">{item.secondaryLabel}<HomeIcon name="arrow-white" /></SlideLink>}
+        </div>
+      </div>
+    );
+  };
 
   return (
     <section aria-label="Пропозиції та магазини" aria-roledescription="карусель"
@@ -137,18 +157,11 @@ export default function Hero({ slides, shops }: { slides: HeroSlide[]; shops?: S
       </div>)}
       {!mapInteractive && !isImage && <div className={`pointer-events-none absolute inset-0 z-[1] ${isMap ? "bg-gradient-to-r from-black/85 via-black/55 to-transparent" : "bg-black/45"}`} />}
       <div className={`content-container page-gutter relative z-[2] flex min-h-[340px] items-center !pt-8 !pb-24 md:min-h-[400px] md:!pt-10 lg:min-h-[440px] ${mapInteractive ? "pointer-events-none" : ""}`}>
-        {!mapInteractive && !isImage && <div key={currentIndex} className={`hero-copy flex w-full max-w-[720px] flex-col gap-3 md:gap-4 ${alignment} ${isMap ? "md:!max-w-[48%]" : ""}`} aria-live={rotating ? "off" : "polite"} aria-atomic="true">
-          {slide.eyebrow && <p className="flex items-center gap-2 text-xs font-bold uppercase tracking-wide md:text-sm"><span className="h-[3px] w-8 bg-[#e53935]" />{slide.eyebrow}</p>}
-          {slide.badge && <span className="bg-[#e53935] px-3 py-1 text-sm font-bold">{slide.badge}</span>}
-          <h1 className="max-w-[320px] text-[28px] font-medium leading-[1.1] md:max-w-[680px] md:text-[40px] md:font-extrabold md:leading-[1.15] lg:text-[48px]">{slide.title}</h1>
-          {(slide.description || slide.mobileDescription) && <p className="text-sm leading-relaxed text-white/90 md:text-base"><span className="md:hidden">{slide.mobileDescription || slide.description}</span><span className="hidden md:inline">{slide.description}</span></p>}
-          {!!slide.body?.length && <HeroBody blocks={slide.body} />}
-          <div className="flex w-full flex-wrap gap-3 pt-1 md:w-auto md:pt-3">
-            {isMap && <button type="button" onClick={() => setMapInteractive(true)} className="flex min-h-12 items-center justify-center gap-3 bg-[#e53935] px-6 py-3 text-sm font-bold hover:bg-[#c62828] md:px-8 md:py-4 md:text-base">Знайти магазини<LineIcon name="pin" /></button>}
-            {slide.href && slide.label && <SlideLink href={slide.href} className="flex min-h-12 items-center justify-center gap-3 bg-[#e53935] px-6 py-3 text-sm font-bold hover:bg-[#c62828] md:px-8 md:py-4 md:text-base">{slide.label}<HomeIcon name="arrow-white" /></SlideLink>}
-            {slide.secondaryHref && slide.secondaryLabel && <SlideLink href={slide.secondaryHref} className="flex min-h-12 items-center justify-center gap-3 border-2 border-white px-6 py-3 text-sm font-bold hover:bg-white/15 md:px-8 md:py-4 md:text-base">{slide.secondaryLabel}<HomeIcon name="arrow-white" /></SlideLink>}
-          </div>
-        </div>}
+        <div className="grid w-full grid-cols-1 items-center">
+          {!mapInteractive && !isImage && slideCopy(slide)}
+          {/* Invisible copies of every slide's text: the banner is always as tall as the tallest slide and does not jump on a switch. */}
+          {slides.map((item, index) => item.kind !== "image" && slideCopy(item, index))}
+        </div>
       </div>
       {isImage && slide.href && <SlideLink href={slide.href} label={slide.title} className="absolute inset-0 z-[2] cursor-pointer" />}
       {slides.length > 1 && !mapInteractive && <div className="absolute bottom-7 left-0 right-0 z-[3] flex items-center justify-center gap-2 px-3">

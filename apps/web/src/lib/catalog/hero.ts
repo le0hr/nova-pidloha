@@ -85,17 +85,19 @@ function mediaImage(value?: string): string | undefined {
 }
 
 export function normalizeHero(settings: HeroSettings | null): HeroSlide[] {
-  const permanentMap: HeroSlide = {
-    kind: "map",
-    title: "Наші магазини",
-    eyebrow: "Нова Підлога та Двері",
-    description: "Обирайте наживо у виставкових залах у Черкасах. Безкоштовно заміряємо дверні прорізи, а для підлоги — заміряємо кімнату й перевіримо основу, щоб точно все прорахувати.",
-    mobileDescription: "Виставкові зали у Черкасах. Безкоштовний замір дверей і підлоги.",
-    secondaryLabel: "Безкоштовний замір",
-    secondaryHref: "#zamir",
-    mapTitle: "Мапа магазинів Нова Підлога та Двері",
-  };
-  const banners = settings?.heroSlides?.filter((slide) => slide.kind !== "map");
+  // const permanentMap: HeroSlide = {
+  //   kind: "map",
+  //   title: "Наші магазини",
+  //   eyebrow: "Нова Підлога та Двері",
+  //   description: "Обирайте наживо у виставкових залах у Черкасах. Безкоштовно заміряємо дверні прорізи, а для підлоги — заміряємо кімнату й перевіримо основу, щоб точно все прорахувати.",
+  //   mobileDescription: "Виставкові зали у Черкасах. Безкоштовний замір дверей і підлоги.",
+  //   secondaryLabel: "Безкоштовний замір",
+  //   secondaryHref: "#zamir",
+  //   mapTitle: "Мапа магазинів Нова Підлога та Двері",
+  // };
+  console.log(settings);
+  const banners = settings?.heroSlides
   const promotions = settings?.heroEnabled === false ? [] : normalizeSlides(banners ?? []);
-  return [permanentMap, ...promotions];
+
+  return [/*permanentMap,*/ ...promotions];
 }
