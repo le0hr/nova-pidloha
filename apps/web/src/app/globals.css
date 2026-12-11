@@ -690,3 +690,7 @@ html { scroll-padding-top: 80px; }
 
 
 
+.logo-title {
+  font-family: var(--font-logo), "Arial Black", Arial, sans-serif;
+  letter-spacing: 0.01em;
+}

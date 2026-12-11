@@ -11,13 +11,20 @@ import RotatingLeadButton from "../../lead/RotatingLeadButton";
 import LineIcon from "../../LineIcon";
 import type { Category } from "@/lib/catalog/categories";
 import type { LeadAction } from "@/lib/lead";
+import { Inter } from "next/font/google";
+
+const logoFont = Inter({
+  subsets: ["latin", "cyrillic"],
+  weight: "900",
+  variable: "--font-logo",
+});
 
 function Brand({ onNavigate }: { onNavigate?: () => void }) {
-  return <Link href="/" onClick={onNavigate} aria-label="Нова Підлога та Двері — головна" className="flex px-4 py-2 shrink-0 items-center gap-2 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#e53935] bg-[#e11e28]">
-    <Image src="/nova-pidloha.png" alt="" width={42} height={42} className="logo-img size-8 -scale-y-100 rotate-180 object-cover sm:size-10" />
-    <span>
-      <span className="logo-title block text-sm font-bold leading-tight text-white sm:text-base lg:text-lg">НОВА ПІДЛОГА</span>
-      <span className="logo-subtitle block text-fs10 font-semibold uppercase leading-tight tracking-[0.14em] text-white lg:text-fs11">ТА ДВЕРІ</span>
+  return <Link href="/" onClick={onNavigate} aria-label="Нова Підлога та Двері — головна" className="flex px-4 py-2 shrink-0 items-center gap-3 max-[399px]:gap-2 max-[399px]:px-2.5 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#e53935] bg-[#e11e28]">
+    <Image src="/nova-pidloha.png" alt="" width={42} height={42} className="logo-img size-8 max-[349px]:hidden -scale-y-100 rotate-180 object-cover sm:size-10" />
+    <span className="flex flex-col items-center text-center {logoFont.veriable}">
+      <span className={`logo-title block whitespace-nowrap text-sm font-black leading-[1.05] text-neutral-100 sm:text-base lg:text-lg ${logoFont.className}`}>НОВА ПІДЛОГА</span>
+      <span className={`logo-title block whitespace-nowrap text-sm font-black leading-[1.05] text-neutral-100 sm:text-base lg:text-lg ${logoFont.className}`}>та ДВЕРІ</span>
     </span>
   </Link>;
 }
