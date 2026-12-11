@@ -66,3 +66,14 @@ export interface HeroSlide {
   mapEmbedUrl?: string;
   mapTitle?: string;
 }
+
+/** Block «Про компанію» on the home page (CMS Global → homeAbout). */
+export type HomeAbout = {
+  eyebrow: string;
+  title: string;
+  description?: string;
+  /** Paragraphs. */
+  text: string[];
+  note?: string;
+  stats: { value: string; label: string }[];
+};

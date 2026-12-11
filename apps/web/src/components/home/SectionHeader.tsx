@@ -1,19 +1,23 @@
+import type { ReactNode } from "react";
+
 interface SectionHeaderProps {
   id: string;
   eyebrow: string;
-  title: string;
+  title: ReactNode;
   mobileTitle?: string;
-  description?: string;
+  description?: ReactNode;
+  /** Phones get the desktop look too (red eyebrow, bold title, description) instead of the short title. */
+  full?: boolean;
 }
 
-export default function SectionHeader({ id, eyebrow, title, mobileTitle, description }: SectionHeaderProps) {
+export default function SectionHeader({ id, eyebrow, title, mobileTitle, description, full = false }: SectionHeaderProps) {
   return (
     <div data-home-reveal="" className="flex min-w-0 flex-col gap-2">
-      <p className="hidden text-xs font-bold uppercase tracking-wide text-[#e53935] md:block">{eyebrow}</p>
-      <h2 id={id} className="text-[22px] font-medium leading-tight md:text-[32px] md:font-bold 2xl:text-[36px]">
+      {eyebrow && <p className={`${full ? "" : "hidden md:block"} text-xs font-bold uppercase tracking-wide text-[#e53935]`}>{eyebrow}</p>}
+      <h2 id={id} className={`${full ? "text-[26px] font-bold" : "text-[22px] font-medium md:font-bold"} leading-tight md:text-[32px] 2xl:text-[36px]`}>
         {mobileTitle ? <><span className="md:hidden">{mobileTitle}</span><span className="hidden md:inline">{title}</span></> : title}
       </h2>
-      {description && <p className="hidden text-base leading-relaxed text-[#666] md:block">{description}</p>}
+      {description && <p className={`${full ? "" : "hidden md:block"} text-base leading-relaxed text-[#666]`}>{description}</p>}
     </div>
   );
 }

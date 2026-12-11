@@ -5,7 +5,7 @@ import { priceUnit } from "@/lib/catalog/floor";
 import { BADGE_FIELDS, productBadges, type RawBadge } from "@/lib/catalog/badges";
 import { graphqlFetch, mediaUrl } from "@/lib/client";
 import { clip } from "@/lib/seo";
-import type { HomeCategory, HomeCategoryColumn, HomeProduct, HomeProductColumn } from "@/types/home";
+import type { HomeAbout, HomeCategory, HomeCategoryColumn, HomeProduct, HomeProductColumn } from "@/types/home";
 
 type CmsProduct = {
   name: string;
@@ -125,7 +125,7 @@ export async function getHomeCategories(): Promise<HomeCategoryColumn[]> {
     return [];
   }
 }
-
+ 
 /** Promo ticker from CMS Global; null when switched off or not filled in (or the CMS is older than the field). */
 export async function getPromoTicker(): Promise<import("@/components/home/Promotion").PromoTicker | null> {
   try {
@@ -161,4 +161,36 @@ export async function getHomeHero(): Promise<import("@/types/home").HeroSlide[]>
     console.error("Unable to load homepage hero:", error instanceof Error ? error.message : error);
     return normalizeHero(null);
   }
+}
+
+const DEFAULT_ABOUT: HomeAbout = {
+  eyebrow: "Про компанію",
+  title: "Професіонали своєї справи",
+  description: "Ми створюємо простір, в якому хочеться жити. Кожен рулон вінілу та кожне дверне полотно підібрані з думкою про довговічність.",
+  text: ["За 15 років роботи ми допомогли жителям Черкас та області створити бездоганні підлоги та встановити надійні міжкімнатні двері. Ми не просто продаємо матеріали — ми забезпечуємо комплексний супровід від вибору до монтажу."],
+  note: "Офіційний дилер брендів Kronospan, Classen, Rocko, Porta.",
+  stats: [
+    { value: "15", label: "Років роботи" },
+    { value: "200 000", label: "м² підлогового покриття вкладено" },
+    { value: "37 000", label: "Дверних полотен встановлено" },
+    { value: "2", label: "Великі магазини у Черкасах" },
+  ],
+};
+
+/** Block «Про компанію» from CMS Global; not filled (or the CMS is older than the field) → the default texts, switched off → null. */
+export async function getHomeAbout(): Promise<HomeAbout | null> {
+  type Raw = { [key in "eyebrow" | "title" | "description" | "text" | "note"]?: string | null } & { enabled?: boolean | null; stats?: { value?: string | null; label?: string | null }[] | null };
+  const raw = await graphqlFetch<{ global: { homeAbout?: Raw | null } | null }>(`
+    query HomeAbout { global(status: PUBLISHED) { homeAbout { enabled eyebrow title description text note stats { value label } } } }`, undefined, { revalidate: 60 },
+  ).then(data => data.global?.homeAbout).catch(() => null);
+  if (!raw) return DEFAULT_ABOUT;
+  if (raw.enabled === false) return null;
+  return {
+    eyebrow: raw.eyebrow?.trim() ?? "",
+    title: raw.title?.trim() || DEFAULT_ABOUT.title,
+    description: raw.description?.trim() || undefined,
+    text: (raw.text ?? "").split(/\n\s*\n/).map(part => part.trim()).filter(Boolean),
+    note: raw.note?.trim() || undefined,
+    stats: (raw.stats ?? []).map(stat => ({ value: stat.value?.trim() ?? "", label: stat.label?.trim() ?? "" })).filter(stat => stat.value),
+  };
 }

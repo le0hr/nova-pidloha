@@ -6,7 +6,7 @@ import PopularProducts from "@/components/home/PopularProducts";
 import Promotion from "@/components/home/Promotion";
 import About from "@/components/home/About";
 import Stores from "@/components/home/Stores";
-import { getHomeProducts, getHomeHero, getHomeCategories, getPromoTicker } from "@/lib/services/home.service";
+import { getHomeProducts, getHomeHero, getHomeCategories, getPromoTicker, getHomeAbout } from "@/lib/services/home.service";
 
 import { getShopLocations } from "@/lib/services/shop.service";
 import JsonLd from "@/components/seo/JsonLd";
@@ -27,8 +27,8 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function HomePage() {
-  const [products, slides, shops, categories, seo, business, promo] = await Promise.all([
-    getHomeProducts(), getHomeHero(), getShopLocations(), getHomeCategories(), homeSeo(), organizationLd(), getPromoTicker(),
+  const [products, slides, shops, categories, seo, business, promo, about] = await Promise.all([
+    getHomeProducts(), getHomeHero(), getShopLocations(), getHomeCategories(), homeSeo(), organizationLd(), getPromoTicker(), getHomeAbout(),
   ]);
 
   return (
@@ -38,7 +38,7 @@ export default async function HomePage() {
       <Categories columns={categories} />
       <PopularProducts columns={products} />
       <Promotion promo={promo} />
-      <About />
+      {about && <About about={about} />}
       <Stores shops={shops} />
     </HomeMotion>
   );

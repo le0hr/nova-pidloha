@@ -56,7 +56,7 @@ export default function RollingNumber({ value }: { value: string }) {
               {Array.from({ length: 30 }, (_, digit) => <span key={digit} className="h-[1em] shrink-0 text-center leading-[1]">{digit % 10}</span>)}
             </span>
           </span>
-        : <span key={index}>{character}</span>)}
+        : <span key={index} className="whitespace-pre">{character}</span>)}
     </span>
   </span>;
 }
