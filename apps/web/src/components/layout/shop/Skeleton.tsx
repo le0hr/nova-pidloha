@@ -10,7 +10,8 @@ export function CatalogSkeleton({ cards = 6 }: { cards?: number }) {
       <div className="content-container page-gutter flex flex-col gap-4 !pb-4 md:gap-6">
         <Skeleton className="h-3 w-40" />
         <Skeleton className="h-8 w-64 md:h-10" />
-        <div className="flex gap-3 overflow-hidden">
+        <Skeleton className="h-[148px] w-full md:hidden" />
+        <div className="hidden gap-3 overflow-hidden md:flex">
           {Array.from({ length: 5 }, (_, i) => <Skeleton key={i} className="h-24 w-36 shrink-0 md:h-28 md:w-44" />)}
         </div>
         <div className="catalog-grid grid w-full grid-cols-2 gap-4">

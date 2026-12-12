@@ -3,6 +3,8 @@ import { isColorCatalog } from "@/lib/catalog/floor-cards";
 import { getCatalogContext } from "@/lib/services/catalog-page.service";
 import Filters from "@/components/catalog/Filters";
 import SubclassSelector from "@/components/catalog/SubclassSelector";
+import CatalogBanner from "@/components/catalog/CatalogBanner";
+import { getCatalogBanner } from "@/lib/services/catalog-banner.service";
 import Total from "@/components/catalog/Total";
 import CatalogGrid from "@/components/catalog/CatalogGrid";
 import SortDropdown from "@/components/catalog/SortDropdown";
@@ -77,7 +79,7 @@ export default async function CatalogPage({
   const context = await getCatalogContext(category);
   if (!context) notFound();
   const { categories, current, scope, ancestors, filters } = context;
-  const { products, pagination } = await getProducts(query, filters, scope);
+  const [{ products, pagination }, banner] = await Promise.all([getProducts(query, filters, scope), getCatalogBanner(current, ancestors)]);
   if (pagination.page > Math.max(1, pagination.pageCount)) {
     const params = new URLSearchParams();
     for (const [key, value] of Object.entries(query)) {
@@ -123,6 +125,8 @@ export default async function CatalogPage({
             </div>
           </div>
 
+          {/* Phones have the categories in the side menu: a banner from the CMS stands here instead. */}
+          {banner && <CatalogBanner banner={banner} />}
           <SubclassSelector categories={categories} current={current} />
 
           {/* Mobile filter + sort */}

@@ -11,7 +11,7 @@ export default function SubclassSelector({ categories, current }: { categories: 
   if (!subclasses.length) return null;
 
   return (
-    <nav aria-label={`Підкатегорії: ${root.name}`} className="min-w-0 border-b border-[#e0e0e0] pb-5 md:pb-6">
+    <nav aria-label={`Підкатегорії: ${root.name}`} className="hidden min-w-0 border-b border-[#e0e0e0] pb-6 md:block">
       <div className="mb-3">
         <h2 className="text-sm font-semibold text-[#1a1a1a]">Оберіть категорію</h2>
       </div>
