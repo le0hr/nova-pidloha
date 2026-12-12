@@ -47,7 +47,7 @@ export default function Pagination({
     if (lastPage <= 1) return null;
     return(
 
-        <nav aria-label="Сторінки каталогу" className="flex items-center justify-between self-stretch border-t border-[#E0E0E0] py-4">
+        <nav aria-label="Сторінки каталогу" className="flex flex-wrap items-center justify-between gap-y-3 self-stretch border-t border-[#E0E0E0] py-4">
             {/* Previous */}
             {currentPage === 1 ? (
                 <span aria-disabled="true" className={`${navClass} cursor-not-allowed opacity-40`}>Назад</span>
@@ -55,8 +55,8 @@ export default function Pagination({
                 <Link href={pageHref(currentPage - 1)} rel="prev" className={navClass}>Назад</Link>
             )}
 
-            {/* Pages */}
-            <div className="flex items-center gap-2">
+            {/* Pages: on phones a row of their own above the two buttons */}
+            <div className="flex items-center gap-2 max-sm:order-first max-sm:w-full max-sm:justify-center max-sm:gap-1">
                 {pages.map((page, index) => {
                 if (typeof page === "string") {
                     return (
