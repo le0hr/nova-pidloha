@@ -603,9 +603,21 @@ html { scroll-padding-top: 80px; }
 .catalog-card-image.catalog-card-square { height: auto; aspect-ratio: 1 / 1; }
 
 
+/* Panels that unroll downwards (search, sorting, the order at checkout): the red edge runs ahead, as in the drawers. */
+.unroll { display: grid; grid-template-rows: 0fr; grid-template-columns: minmax(0, 1fr); }
+.unroll[data-state="open"] { grid-template-rows: 1fr; }
+.unroll:not(.unroll-over) { position: relative; }
+.unroll::after { content: ""; position: absolute; inset: auto 0 0; height: 3px; background: #e53935; z-index: 1; opacity: 0; }
+.unroll[data-state="open"]::after { opacity: 1; }
+.unroll-over[data-state="closed"] { visibility: hidden; }
+@media (prefers-reduced-motion: no-preference) {
+  .unroll { transition: grid-template-rows 300ms cubic-bezier(.5, 0, .2, 1), visibility 300ms; }
+  .unroll[data-state="open"] { transition: grid-template-rows 420ms cubic-bezier(.4, .3, .1, 1), visibility 0s; }
+  .unroll::after { transition: opacity 80ms ease 240ms; }
+  .unroll[data-state="open"]::after { transition: none; }
+}
+
 /* Header search: the panel grows (no jump of the page below), the icon cross-fades, suggestions ease in. */
-.search-panel { display: grid; grid-template-rows: 0fr; grid-template-columns: minmax(0, 1fr); }
-.search-panel[data-state="open"] { grid-template-rows: 1fr; }
 .search-panel[data-state="closed"] .search-panel-body { opacity: 0; transform: translateY(-6px); }
 .search-toggle-icon > svg { position: absolute; inset: 0; margin: auto; }
 .search-toggle-icon[data-open="true"] .search-toggle-open,
@@ -618,7 +630,6 @@ html { scroll-padding-top: 80px; }
 .search-thumb { opacity: 0; }
 .search-thumb[data-loaded] { opacity: 1; }
 @media (prefers-reduced-motion: no-preference) {
-  .search-panel { transition: grid-template-rows 0.32s cubic-bezier(0.22, 1, 0.36, 1); }
   .search-panel-body { transition: opacity 0.24s ease, transform 0.32s cubic-bezier(0.22, 1, 0.36, 1); }
   .search-toggle-icon > svg { transition: opacity 0.2s ease, transform 0.28s cubic-bezier(0.22, 1, 0.36, 1); }
   .search-suggestions { animation: search-drop 0.22s cubic-bezier(0.22, 1, 0.36, 1) both; }
@@ -691,9 +702,57 @@ html { scroll-padding-top: 80px; }
 }
 
 /* Request form and pop-up offer (components/lead): slide up, no motion for people who turned it off. */
-.lead-dialog[open] { animation: lead-dialog-in 220ms ease-out both; }
-@keyframes lead-dialog-in { from { opacity: 0; transform: translateY(12px) scale(.98); } }
-@media (prefers-reduced-motion: reduce) { .lead-dialog[open] { animation: none; } }
+/* The request form pours out of the pressed button and back (LeadDialog.tsx sets --lead-button and --lead-box). While the
+   layers move, the form itself has no background; after that they are hidden and the form stands alone. */
+.lead-layer { visibility: hidden; pointer-events: none; }
+@keyframes lead-pour-in { from { visibility: visible; clip-path: var(--lead-button); } to { visibility: visible; clip-path: var(--lead-box); } }
+@keyframes lead-pour-out { from { visibility: visible; clip-path: var(--lead-box); } to { visibility: visible; clip-path: var(--lead-button); } }
+@keyframes lead-box-in { from, to { background-color: transparent; box-shadow: none; } }
+@keyframes lead-box-out { from, to { background-color: transparent; box-shadow: none; } }
+@media (prefers-reduced-motion: no-preference) {
+  .lead-dialog[open] .lead-layer { animation: lead-pour-in 480ms cubic-bezier(.4, .3, .1, 1) backwards; }
+  .lead-dialog[open] .lead-layer-white { animation-delay: 25ms; }
+  .lead-dialog[open] .lead-box { animation: lead-box-in 505ms backwards; }
+  .lead-dialog[open] .lead-flow { animation: pour-flow-in 420ms cubic-bezier(.22, 1, .36, 1) 180ms backwards; }
+  .lead-dialog[open]::backdrop { animation: fade-in 360ms ease backwards; }
+  .lead-dialog[data-leaving] .lead-layer { animation: lead-pour-out 360ms cubic-bezier(.5, 0, .2, 1) 20ms both; }
+  .lead-dialog[data-leaving] .lead-layer-white { animation-delay: 0s; }
+  .lead-dialog[data-leaving] .lead-box { animation: lead-box-out 400ms both; }
+  .lead-dialog[data-leaving] .lead-flow { animation: pour-fade-out 140ms ease both; }
+  .lead-dialog[data-leaving]::backdrop { animation: pour-fade-out 360ms ease both; }
+  /* Its button is gone: the whole form fades in place. */
+  .lead-dialog[data-leaving][data-fade="true"] { animation: pour-fade-out 260ms ease both; }
+  .lead-dialog[data-leaving][data-fade="true"] .lead-layer { animation-name: none; }
+  .lead-dialog[data-leaving][data-fade="true"] .lead-box, .lead-dialog[data-leaving][data-fade="true"] .lead-flow { animation: none; }
+}
+
+/* Header button (RotatingLeadButton): the old phrase leaves to the left, the next one comes from the right. */
+.lead-phrase[data-state="out"], .lead-phrase[data-state="off"] { visibility: hidden; }
+@media (prefers-reduced-motion: no-preference) {
+  .lead-phrase[data-state="in"] { animation: lead-phrase-in 600ms cubic-bezier(.22,1,.36,1) both; }
+  .lead-phrase[data-state="out"] { animation: lead-phrase-out 600ms cubic-bezier(.22,1,.36,1) both; }
+}
+/* The flash of the same button, one run per phrase (5 s): two blinks, a shine and a ring while the phrase slides, one softer
+   blink halfway. It lies under the text, so the phrase stays readable; under the mouse and with keyboard focus it is off. */
+.lead-flash, .lead-flash::before, .lead-flash::after { position: absolute; inset: 0; pointer-events: none; }
+.lead-flash::before, .lead-flash::after { content: ""; opacity: 0; }
+.lead-flash::before { background: #ff7a6e; }
+.lead-flash::after { background: linear-gradient(105deg, transparent 35%, rgb(255 255 255 / .6) 50%, transparent 65%) no-repeat 100% 0 / 250% 100%; }
+@media (prefers-reduced-motion: no-preference) {
+  .lead-flash { animation: lead-flash-ring 5s ease-out; }
+  .lead-flash::before { animation: lead-flash-blink 5s ease-in-out; }
+  .lead-flash::after { animation: lead-flash-shine 900ms cubic-bezier(.22,1,.36,1); }
+  button:hover > .lead-flash, button:focus-visible > .lead-flash { display: none; }
+}
+@keyframes lead-flash-blink { 0%, 10%, 20%, 52%, 64%, 100% { opacity: 0; } 5%, 15% { opacity: 1; } 58% { opacity: .75; } }
+@keyframes lead-flash-ring {
+  0%, 52% { box-shadow: 0 0 0 0 rgb(229 57 53 / .6); }
+  22%, 70%, 100% { box-shadow: 0 0 0 12px rgb(229 57 53 / 0); }
+  51.9% { box-shadow: 0 0 0 0 rgb(229 57 53 / 0); }
+}
+@keyframes lead-flash-shine { from { opacity: 1; background-position: 0 0; } 80% { opacity: 1; } to { opacity: 0; background-position: 100% 0; } }
+@keyframes lead-phrase-in { from { opacity: 0; transform: translateX(100%); } }
+@keyframes lead-phrase-out { from { visibility: visible; } to { visibility: hidden; opacity: 0; transform: translateX(-100%); } }
 
 /* Pop-up offer (LeadOffer): springs up from the bottom, lines come in one by one, then keeps moving while it waits:
    the red line runs along the top, the measure button pulses and gets a shine, the ruler and the phone wiggle. */

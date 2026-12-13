@@ -91,7 +91,7 @@ export default function Header({ categories, actions }: { categories: Category[]
   useEffect(() => {
     if (!searchOpen) return;
     const frame = requestAnimationFrame(() => searchPanel.current?.querySelector("input")?.focus({ preventScroll: true }));
-    const timer = setTimeout(() => setSearchSettled(true), 340);
+    const timer = setTimeout(() => setSearchSettled(true), 440);
     return () => { cancelAnimationFrame(frame); clearTimeout(timer); };
   }, [searchOpen]);
 
@@ -122,7 +122,7 @@ export default function Header({ categories, actions }: { categories: Category[]
           </div>
         </div>
       </div>
-      <div id="site-search" ref={searchPanel} className="search-panel" data-state={searchOpen ? "open" : "closed"} inert={!searchOpen}>
+      <div id="site-search" ref={searchPanel} className="unroll search-panel" data-state={searchOpen ? "open" : "closed"} inert={!searchOpen}>
         <div className={`min-h-0 ${searchOpen && searchSettled ? "overflow-visible" : "overflow-hidden"}`}>
           <div className="search-panel-body border-t border-[#e0e0e0] bg-white">
             <div className="content-container page-gutter mx-auto max-w-[920px] !py-3 lg:!py-4">

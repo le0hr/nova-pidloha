@@ -30,6 +30,7 @@ export default function SortDropdown({ mobile = false }: Props) {
       <div className="relative w-full">
         <button
           onClick={() => setOpen((o) => !o)}
+          aria-expanded={open}
           className="flex items-center gap-[6px] border border-[#e0e0e0] px-[12px] py-[8px] w-full justify-between hover:border-[#1a1a1a] transition-colors duration-200"
         >
           <span className="font-['Outfit',sans-serif] font-medium text-[#1a1a1a] text-fs13">
@@ -46,8 +47,8 @@ export default function SortDropdown({ mobile = false }: Props) {
           </svg>
         </button>
 
-        {open && (
-          <div className="absolute left-0 right-0 top-full mt-[2px] bg-white border border-[#e0e0e0] z-10 animate-fade-up shadow-lg">
+        <div className="unroll unroll-over absolute left-0 right-0 top-full z-10 mt-[2px] border-x border-[#e0e0e0] bg-white shadow-lg" data-state={open ? "open" : "closed"} inert={!open}>
+          <div className="min-h-0 overflow-hidden border-t border-[#e0e0e0]">
             {SORT_OPTIONS.map((o) => (
               <button
                 key={o}
@@ -63,7 +64,7 @@ export default function SortDropdown({ mobile = false }: Props) {
               </button>
             ))}
           </div>
-        )}
+        </div>
       </div>
     );
   }
@@ -77,6 +78,7 @@ export default function SortDropdown({ mobile = false }: Props) {
       <div className="relative">
         <button
           onClick={() => setOpen((o) => !o)}
+          aria-expanded={open}
           className="flex items-center gap-[6px] border border-[#e0e0e0] hover:border-[#1a1a1a] px-[12px] py-[6px] transition-colors duration-200"
         >
           <span className="font-['Outfit',sans-serif] font-medium text-[#1a1a1a] text-fs13">
@@ -93,9 +95,9 @@ export default function SortDropdown({ mobile = false }: Props) {
           </svg>
         </button>
 
-        {open && (
-          <div className="absolute right-0 top-full mt-[2px] bg-white border border-[#e0e0e0] z-10 w-[180px] animate-fade-up shadow-lg">
-            {SORT_OPTIONS.map((o, i) => (
+        <div className="unroll unroll-over absolute right-0 top-full z-10 mt-[2px] w-[180px] border-x border-[#e0e0e0] bg-white shadow-lg" data-state={open ? "open" : "closed"} inert={!open}>
+          <div className="min-h-0 overflow-hidden border-t border-[#e0e0e0]">
+            {SORT_OPTIONS.map((o) => (
               <button
                 key={o}
                 onClick={() => {
@@ -105,13 +107,12 @@ export default function SortDropdown({ mobile = false }: Props) {
                 className={`w-full px-[12px] py-[8px] text-left font-['Outfit',sans-serif] catalog-additional
                             hover:bg-[#f7f7f7] transition-colors duration-150
                             ${sort === o ? "font-semibold text-[#e53935]" : "font-normal text-[#1a1a1a]"}`}
-                style={{ animationDelay: `${i * 0.03}s` }}
               >
                 {o}
               </button>
             ))}
           </div>
-        )}
+        </div>
       </div>
     </div>
   );

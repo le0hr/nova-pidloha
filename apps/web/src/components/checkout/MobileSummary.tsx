@@ -15,6 +15,7 @@ export default function MobileOrderSummary() {
       <button
         type="button"
         onClick={() => setIsOpen(!isOpen)}
+        aria-expanded={isOpen}
         className="checkout-container flex items-center justify-between border-y border-[#E0E0E0] py-5 text-left"
       >
         <div className="flex items-center gap-4">
@@ -36,8 +37,9 @@ export default function MobileOrderSummary() {
         </span>
       </button>
 
-      {isOpen && (
-        <div className="absolute left-0 top-full z-50 flex max-h-[70dvh] w-full flex-col overflow-y-auto gap-6 border-b border-[#E0E0E0] bg-white px-4 py-6 shadow-lg md:px-10">
+      <div className="unroll unroll-over absolute left-0 top-full z-50 w-full bg-white shadow-lg" data-state={isOpen ? "open" : "closed"} inert={!isOpen}>
+        <div className="min-h-0 overflow-hidden">
+        <div className="flex max-h-[70dvh] w-full flex-col gap-6 overflow-y-auto bg-white px-4 py-6 md:px-10">
           {/* товар */}
           {items.map((item) =>{
             return(
@@ -61,7 +63,8 @@ export default function MobileOrderSummary() {
 
           })}
         </div>
-      )}
+        </div>
+      </div>
     </div>
   );
 }

@@ -8,6 +8,7 @@ import { addonDetail, money } from "@/lib/catalog/receipt";
 import { ReceiptLine } from "@/components/cart/Receipt";
 import { ProductVariation, ProductAddon } from "@/types/product";
 import { trackAddToCart } from "@/lib/analytics";
+import { pourFrom } from "@/lib/pour";
 import type CartItemType from "@/types/cart";
 
 const subscribe = () => () => {};
@@ -133,7 +134,7 @@ export default function AddToCartButton({
 
       {/* Add to cart button */}
       <button
-        onClick={edited ? handleUpdate : handleAdd}
+        onClick={(event) => { pourFrom(event.currentTarget); if (edited) handleUpdate(); else handleAdd(); }}
         disabled={!inStock}
         className={`w-full py-[14px] font-['Outfit',sans-serif] font-bold text-white transition-colors ${
           added
@@ -144,7 +145,7 @@ export default function AddToCartButton({
         {edited ? (added ? "Кошик оновлено ✓" : "Оновити в кошику") : added ? "Додано в кошик ✓" : "Додати в кошик"}
       </button>
       {edited && (
-        <button type="button" onClick={handleAdd} disabled={!inStock}
+        <button type="button" onClick={(event) => { pourFrom(event.currentTarget); handleAdd(); }} disabled={!inStock}
           className="w-full border border-[#1a1a1a] bg-white py-[12px] font-['Outfit',sans-serif] text-fs14 font-semibold text-[#1a1a1a] transition-colors hover:bg-[#f7f7f7] disabled:cursor-not-allowed disabled:opacity-50">
           Додати окремо
         </button>
