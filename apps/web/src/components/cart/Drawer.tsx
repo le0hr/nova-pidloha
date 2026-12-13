@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import Link from "next/link";
 import { cartItemHref } from "@/lib/catalog/item-link";
 import ItemOptions from "@/components/cart/ItemOptions";
@@ -8,6 +8,8 @@ import { useCartStore } from '@/store/cart-store'
 import { plural } from '@/lib/plural'
 import { CheckoutComingSoon, useCheckoutAvailability } from '@/components/checkout/CheckoutAvailability'
 import { imageSrc } from "@/lib/image";
+import { BagIcon } from "@/components/cart/CartButton";
+import { POUR_OUT_MS, usePour } from "@/lib/pour";
 interface Props {
   onGoToCart: () => void;
   onCheckout: () => void;
@@ -67,6 +69,8 @@ export default function CartDrawer({ onGoToCart, onCheckout }: Props) {
   const totalPrice = useCartStore((s) => s.totalPrice())
 
   const [mounted, setMounted] = useState(false)
+  const panel = useRef<HTMLDivElement>(null)
+  usePour(panel, 'cart', 'right', isOpen, mounted)
 
   useEffect(() => {
     if (!isOpen) return
@@ -76,7 +80,7 @@ export default function CartDrawer({ onGoToCart, onCheckout }: Props) {
 
   useEffect(() => {
     if (!isOpen) {
-      const t = setTimeout(() => setMounted(false), window.matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 200)
+      const t = setTimeout(() => setMounted(false), window.matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : POUR_OUT_MS)
       return () => clearTimeout(t)
     }
   }, [isOpen])
@@ -87,27 +91,30 @@ export default function CartDrawer({ onGoToCart, onCheckout }: Props) {
   const totalQty = items.reduce((s, i) => s + i.qty, 0)
 
   return (
-    <div className="cart-drawer fixed inset-0 z-50 flex justify-end" data-state={isOpen ? "open" : "closed"}>
+    <div className="pour-drawer fixed inset-0 z-50 flex justify-end" data-state={isOpen ? "open" : "closed"}>
       {/* Backdrop */}
       <div
-        className="cart-drawer-backdrop absolute inset-0 bg-black/40"
+        className="pour-backdrop absolute inset-0 bg-[#1a1a1a]/45 backdrop-blur-sm"
         onClick={closeCart}
       />
 
       {/* Panel */}
       <div
-        id="cart-drawer" role="dialog" aria-modal="true" aria-label="Кошик"
-        className="cart-drawer-panel relative flex w-[min(100vw,440px)] flex-col bg-white"
+        ref={panel} id="cart-drawer" role="dialog" aria-modal="true" aria-label="Кошик"
+        className="pour relative h-full w-[min(100vw,440px)] bg-[#e53935]"
       >
+      <div className="pour-sheet relative h-full bg-white">
+      <span aria-hidden="true" className="pour-ghost flex items-center justify-center text-[#1a1a1a]"><BagIcon /></span>
+      <div className="pour-flow flex h-full flex-col">
         {/* Header */}
-        <div className="flex items-center justify-between px-[24px] h-[60px] border-b border-[#e0e0e0] shrink-0">
+        <div className="flex items-center justify-between h-16 shrink-0 border-b border-[#e0e0e0] pl-[24px] pr-2 min-[375px]:pr-3 min-[400px]:pr-4">
           <span className="font-['Outfit',sans-serif] font-bold text-[#1a1a1a] text-[20px]">
             Кошик
           </span>
           <button
             onClick={closeCart}
             aria-label="Закрити кошик"
-            className="flex items-center justify-center size-[36px] hover:bg-[#f7f7f7] transition-colors duration-150"
+            className="flex items-center justify-center size-11 hover:bg-[#f7f7f7] transition-colors duration-150"
           >
             <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
               <path
@@ -250,6 +257,8 @@ export default function CartDrawer({ onGoToCart, onCheckout }: Props) {
             </button>
           </div>
         )}
+      </div>
+      </div>
       </div>
     </div>
   )

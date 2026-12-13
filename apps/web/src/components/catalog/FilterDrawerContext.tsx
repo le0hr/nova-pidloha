@@ -5,9 +5,11 @@ import {
   useContext,
   useState,
   useEffect,
+  useRef,
   ReactNode,
 } from "react";
 import { useRouter, usePathname, useSearchParams } from "next/navigation";
+import { POUR_OUT_MS } from "@/lib/pour";
 import MobileDrawer from "./MobileDrawer";
 
 // ——— Types (під те, що приходить з API) ———
@@ -190,14 +192,17 @@ export function FilterDrawerProvider({
   const preview = anchor ? { anchor, total: counted?.key === previewKey ? counted.total : null } : null;
 
   // ——— Drawer ———
+  const closing = useRef<ReturnType<typeof setTimeout>>(undefined);
   const open = () => {
+    clearTimeout(closing.current);
     setMounted(true);
-    setTimeout(() => setIsOpen(true), 10);
+    setIsOpen(true);
   };
 
   const close = () => {
     setIsOpen(false);
-    setTimeout(() => setMounted(false), 320);
+    clearTimeout(closing.current);
+    closing.current = setTimeout(() => setMounted(false), window.matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : POUR_OUT_MS);
   };
 
   // ——— Filter logic ———

@@ -1,6 +1,9 @@
 "use client";
 
+import { useRef } from "react";
+import { usePour } from "@/lib/pour";
 import Filters from "./Filters";
+import { FilterLabel } from "./MobileFilterButton";
 
 interface Props {
   isOpen: boolean;
@@ -8,22 +11,25 @@ interface Props {
 }
 
 export default function MobileDrawer({ isOpen, onClose }: Props) {
+  const panel = useRef<HTMLDivElement>(null);
+  usePour(panel, "filters", "left", isOpen, true);
+
   return (
-    <div className="fixed inset-0 z-50 flex overflow-hidden xl:hidden">
+    <div className="pour-drawer fixed inset-0 z-50 flex overflow-hidden xl:hidden" data-state={isOpen ? "open" : "closed"}>
       {/* Backdrop */}
       <div
-        className="absolute inset-0 bg-black/50 transition-opacity duration-320"
-        style={{ opacity: isOpen ? 1 : 0 }}
+        className="pour-backdrop absolute inset-0 bg-[#1a1a1a]/45 backdrop-blur-sm"
         onClick={onClose}
       />
 
       {/* Panel */}
       <div
-        className="relative bg-white w-[300px] max-w-full min-w-0 h-dvh max-h-full overflow-y-auto overflow-x-hidden overscroll-contain p-[16px] transition-transform duration-320 ease-out"
-        style={{
-          transform: isOpen ? "translateX(0)" : "translateX(-100%)",
-        }}
+        ref={panel}
+        className="pour relative h-dvh max-h-full w-[300px] max-w-full min-w-0 bg-[#e53935]"
       >
+      <div className="pour-sheet relative h-full bg-white">
+      <span aria-hidden="true" className="pour-ghost flex items-center gap-[6px] border border-[#e0e0e0] px-[12px]"><FilterLabel /></span>
+      <div className="pour-flow h-full overflow-y-auto overflow-x-hidden overscroll-contain p-[16px]">
         <div className="flex items-center justify-between mb-[20px]">
           <span className="font-['Outfit',sans-serif] font-bold text-[#1a1a1a] text-[16px]">
             Фільтри
@@ -45,6 +51,8 @@ export default function MobileDrawer({ isOpen, onClose }: Props) {
         </div>
 
         <Filters />
+      </div>
+      </div>
       </div>
     </div>
   );

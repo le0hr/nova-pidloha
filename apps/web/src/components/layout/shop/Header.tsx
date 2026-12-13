@@ -40,6 +40,13 @@ function SearchToggle({ open, onClick }: { open: boolean; onClick: () => void })
   </button>;
 }
 
+/** Three lines; inside the open menu they fold into a cross (globals.css .menu-lines). */
+function MenuLines() {
+  return <svg width="32" height="32" viewBox="0 0 22 22" fill="none" aria-hidden="true" className="menu-lines -my-0.5" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+    <path d="M3 6h16" /><path d="M3 11h12" /><path d="M3 16h16" />
+  </svg>;
+}
+
 export default function Header({ categories, actions }: { categories: Category[]; actions: LeadAction[] }) {
   const [menuOpen, setMenuOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
@@ -50,6 +57,20 @@ export default function Header({ categories, actions }: { categories: Category[]
   const closeSearch = () => { setSearchSettled(false); setSearchOpen(false); };
   const dialog = useRef<HTMLDialogElement>(null);
   const closeMenu = () => dialog.current?.close();
+  const menuButton = useRef<HTMLButtonElement>(null);
+  /** The menu pours out of the button: its cross and logo stand exactly over the burger and the logo of the page. */
+  const openMenu = () => {
+    const button = menuButton.current?.getBoundingClientRect();
+    const brand = menuButton.current?.nextElementSibling?.getBoundingClientRect();
+    if (button && brand && dialog.current) {
+      const width = Math.min(window.innerWidth * 0.88, 380);
+      const style = dialog.current.style;
+      style.setProperty("--menu-x", `${button.left}px`);
+      style.setProperty("--menu-y", `${button.top}px`);
+      style.setProperty("--brand-x", `${brand.right + 8 <= width ? brand.left : button.right + 12}px`);
+    }
+    setMenuOpen(true);
+  };
 
   useEffect(() => {
     if (!menuOpen || !dialog.current) return;
@@ -76,10 +97,11 @@ export default function Header({ categories, actions }: { categories: Category[]
 
   return (
     <header className="sticky top-0 z-40 w-full shrink-0 border-b border-[#e0e0e0] bg-white/95 shadow-[0_2px_12px_#00000005] backdrop-blur-md">
-      <div className="content-container flex h-16 items-center justify-between gap-2 px-4 lg:hidden">
-        <button type="button" aria-label="Відкрити меню" aria-expanded={menuOpen} aria-controls="mobile-category-navigation" onClick={() => setMenuOpen(true)}
-          className={`flex size-11 shrink-0 items-center justify-center transition-colors duration-150 hover:text-[#e53935] focus-visible:outline-2 focus-visible:outline-[#e53935] ${menuOpen ? "text-[#e53935]" : "text-[#1a1a1a]"}`}>
-          <svg width="22" height="22" viewBox="0 0 22 22" fill="none" aria-hidden="true"><path d="M3 6h16M3 11h12M3 16h16" stroke="currentColor" strokeWidth="2" strokeLinecap="round" /></svg>
+      <div className="content-container flex h-16 items-center justify-between gap-2 px-4 max-[399px]:gap-1 max-[399px]:px-3 max-[374px]:px-2 lg:hidden">
+        <button ref={menuButton} type="button" aria-label="Меню: відкрити" aria-expanded={menuOpen} aria-controls="mobile-category-navigation" onClick={openMenu}
+          className={`flex h-14 w-[52px] shrink-0 flex-col items-center justify-center transition-colors duration-150 hover:text-[#e53935] focus-visible:outline-2 focus-visible:outline-[#e53935] ${menuOpen ? "text-[#e53935]" : "text-[#1a1a1a]"}`}>
+          <MenuLines />
+          <span className="text-sm leading-none font-bold">Меню</span>
         </button>
         <Brand />
         <div className="flex shrink-0 items-center">
@@ -116,15 +138,17 @@ export default function Header({ categories, actions }: { categories: Category[]
           const bounds = event.currentTarget.getBoundingClientRect();
           if (event.clientX < bounds.left || event.clientX > bounds.right || event.clientY < bounds.top || event.clientY > bounds.bottom) closeMenu();
         }}
-        className="mobile-shop-menu fixed inset-y-0 left-0 right-auto m-0 h-dvh max-h-none w-[min(88vw,380px)] max-w-none border-0 bg-white p-0 text-[#1a1a1a] shadow-2xl backdrop:bg-[#1a1a1a]/45 backdrop:backdrop-blur-sm">
-        <div className="flex h-full flex-col">
-          <div className="flex min-h-20 items-center justify-between gap-2 border-b border-[#e0e0e0] px-5">
-            <Brand onNavigate={closeMenu} />
-            <button autoFocus type="button" onClick={closeMenu} aria-label="Закрити меню" className="flex size-11 shrink-0 items-center justify-center border border-[#e0e0e0] transition-colors hover:border-[#e53935] hover:text-[#e53935] focus-visible:outline-2 focus-visible:outline-[#e53935]">
-              <svg width="20" height="20" viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="m5 5 10 10M15 5 5 15" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" /></svg>
+        className="mobile-shop-menu fixed inset-y-0 left-0 right-auto m-0 h-dvh max-h-none w-[min(88vw,380px)] max-w-none border-0 bg-[#e53935] p-0 text-[#1a1a1a] backdrop:bg-[#1a1a1a]/45 backdrop:backdrop-blur-sm">
+        <div className="menu-sheet flex h-full flex-col bg-white">
+          <div className="relative h-[65px] shrink-0 border-b border-[#e0e0e0]">
+            <button autoFocus type="button" onClick={closeMenu} aria-label="Закрити меню"
+              className="absolute top-[var(--menu-y,4px)] left-[var(--menu-x,16px)] flex h-14 w-[52px] flex-col items-center justify-center transition-colors hover:text-[#e53935] focus-visible:outline-2 focus-visible:outline-[#e53935]">
+              <MenuLines />
+              <span aria-hidden="true" className="menu-label grid justify-items-center text-sm leading-none font-bold whitespace-nowrap"><span>Меню</span><span>Закрити</span></span>
             </button>
+            <div className="absolute inset-y-0 left-[var(--brand-x,80px)] flex h-16 items-center"><Brand onNavigate={closeMenu} /></div>
           </div>
-          <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 py-6">
+          <div className="menu-flow min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 py-6">
             <p className="mb-2 flex items-center gap-2 text-fs10 font-bold uppercase tracking-[0.16em] text-[#e53935]"><span className="h-0.5 w-5 bg-[#e53935]" />Для вашого дому</p>
             <h2 id="mobile-menu-title" className="mb-6 text-2xl font-bold">Каталог та меню</h2>
             <Navigation categories={categories} mobile onNavigate={closeMenu} />

@@ -449,12 +449,44 @@ html { scroll-padding-top: 80px; }
   html { scroll-padding-top: 120px; }
 }
 @media (prefers-reduced-motion: no-preference) {
-  .mobile-shop-menu[open] {
-    animation: slide-in-left 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
+  /* The menu pours out of the burger button (Header.tsx sets --menu-x/--menu-y) and back into it: the red layer runs ahead,
+     the white sheet follows. A browser without @starting-style just shows the menu. */
+  .mobile-shop-menu {
+    --drop: inset(var(--menu-y, 4px) calc(100% - var(--menu-x, 16px) - 52px) calc(100% - var(--menu-y, 4px) - 56px) var(--menu-x, 16px) round 14px);
+    clip-path: var(--drop); pointer-events: none;
+    transition: clip-path 360ms cubic-bezier(.5, 0, .2, 1) 20ms, overlay 410ms allow-discrete, display 410ms allow-discrete;
+  }
+  .menu-sheet { clip-path: var(--drop); transition: clip-path 360ms cubic-bezier(.5, 0, .2, 1); }
+  .mobile-shop-menu[open] { clip-path: inset(0 round 0); pointer-events: auto; transition-duration: 480ms; transition-delay: 0s; transition-timing-function: cubic-bezier(.4, .3, .1, 1); }
+  .mobile-shop-menu[open] .menu-sheet { clip-path: inset(0 round 0); transition: clip-path 480ms cubic-bezier(.4, .3, .1, 1) 25ms; }
+  .mobile-shop-menu::backdrop { opacity: 0; transition: opacity 360ms ease, overlay 410ms allow-discrete, display 410ms allow-discrete; }
+  .mobile-shop-menu[open]::backdrop { opacity: 1; }
+  .menu-flow { opacity: 0; transform: translate(-20px, -12px); transition: opacity 140ms ease, transform 300ms ease; }
+  .mobile-shop-menu[open] .menu-flow { opacity: 1; transform: none; transition: opacity 320ms ease 180ms, transform 460ms cubic-bezier(.22, 1, .36, 1) 180ms; }
+  .menu-lines path, .menu-label span { transition: transform 360ms cubic-bezier(.5, 0, .2, 1), opacity 200ms ease; }
+  @starting-style {
+    .mobile-shop-menu[open], .mobile-shop-menu[open] .menu-sheet { clip-path: var(--drop); }
+    .mobile-shop-menu[open]::backdrop { opacity: 0; }
+    .mobile-shop-menu[open] .menu-flow { opacity: 0; transform: translate(-20px, -12px); }
   }
 }
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
+}
+/* Burger ↔ cross, «Меню» ↔ «Закрити» in the same place. */
+.menu-lines path { transform-origin: 11px 11px; }
+.mobile-shop-menu[open] .menu-lines path:nth-child(1) { transform: rotate(45deg) translateY(5px); }
+.mobile-shop-menu[open] .menu-lines path:nth-child(2) { transform: scaleX(0); opacity: 0; }
+.mobile-shop-menu[open] .menu-lines path:nth-child(3) { transform: rotate(-45deg) translateY(-5px); }
+.menu-label span { grid-area: 1 / 1; }
+.menu-label span:last-child { opacity: 0; transform: translateY(6px); font-size: 12px; line-height: 14px; letter-spacing: -.02em; }
+.mobile-shop-menu[open] .menu-label span:first-child { opacity: 0; transform: translateY(-6px); }
+.mobile-shop-menu[open] .menu-label span:last-child { opacity: 1; transform: none; }
+/* After the rules above: equal specificity, the order decides. */
+@starting-style {
+  .mobile-shop-menu[open] .menu-lines path:nth-child(n) { transform: none; opacity: 1; }
+  .mobile-shop-menu[open] .menu-label span:first-child { opacity: 1; transform: none; }
+  .mobile-shop-menu[open] .menu-label span:last-child { opacity: 0; transform: translateY(6px); }
 }
 
 
@@ -472,24 +504,26 @@ html { scroll-padding-top: 80px; }
 }
 
 
-@keyframes cart-enter {
-  from { transform: translateX(100%); }
-  to { transform: translateX(0); }
-}
-@keyframes cart-exit {
-  from { transform: translateX(0); }
-  to { transform: translateX(100%); }
-}
-@keyframes backdrop-exit {
-  from { opacity: 1; }
-  to { opacity: 0; }
-}
-.cart-drawer[data-state="closed"] { pointer-events: none; }
+/* The other drawers (cart, filters) move like the phone menu: out of their button and back into it. lib/pour.ts measures
+   the button and sets --pour-*; the red layer runs ahead, the white sheet follows, the ghost is a copy of the button. */
+.pour-drawer[data-state="closed"] { pointer-events: none; }
+.pour { --pour-drop: inset(var(--pour-top, 10px) var(--pour-right, 16px) var(--pour-bottom, calc(100% - 54px)) var(--pour-left, calc(100% - 60px)) round 14px); }
+.pour-ghost { position: absolute; top: var(--pour-top); left: var(--pour-left); width: var(--pour-width); height: var(--pour-height); opacity: 0; pointer-events: none; }
+@keyframes pour-in { from { clip-path: var(--pour-drop); } to { clip-path: inset(0 round 0); } }
+@keyframes pour-out { from { clip-path: inset(0 round 0); } to { clip-path: var(--pour-drop); } }
+@keyframes pour-flow-in { from { opacity: 0; transform: translateY(-12px); } to { opacity: 1; transform: none; } }
+@keyframes pour-fade-out { from { opacity: 1; } to { opacity: 0; } }
 @media (prefers-reduced-motion: no-preference) {
-  .cart-drawer[data-state="open"] .cart-drawer-panel { animation: cart-enter 0.3s cubic-bezier(0.22, 1, 0.36, 1) both; }
-  .cart-drawer[data-state="closed"] .cart-drawer-panel { animation: cart-exit 0.2s ease-in both; }
-  .cart-drawer[data-state="open"] .cart-drawer-backdrop { animation: fade-in 0.25s ease both; }
-  .cart-drawer[data-state="closed"] .cart-drawer-backdrop { animation: backdrop-exit 0.2s ease both; }
+  .pour-drawer[data-state="open"] .pour { animation: pour-in 480ms cubic-bezier(.4, .3, .1, 1) both; }
+  .pour-drawer[data-state="open"] .pour-sheet { animation: pour-in 480ms cubic-bezier(.4, .3, .1, 1) 25ms both; }
+  .pour-drawer[data-state="open"] .pour-flow { animation: pour-flow-in 420ms cubic-bezier(.22, 1, .36, 1) 160ms both; }
+  .pour-drawer[data-state="open"] .pour-ghost { animation: pour-fade-out 180ms ease both; }
+  .pour-drawer[data-state="open"] .pour-backdrop { animation: fade-in 360ms ease both; }
+  .pour-drawer[data-state="closed"] .pour { animation: pour-out 360ms cubic-bezier(.5, 0, .2, 1) 20ms both; }
+  .pour-drawer[data-state="closed"] .pour-sheet { animation: pour-out 360ms cubic-bezier(.5, 0, .2, 1) both; }
+  .pour-drawer[data-state="closed"] .pour-flow { animation: pour-fade-out 140ms ease both; }
+  .pour-drawer[data-state="closed"] .pour-ghost { animation: fade-in 180ms ease 150ms both; } /* not pour-fade-out reversed: the same name would not restart */
+  .pour-drawer[data-state="closed"] .pour-backdrop { animation: pour-fade-out 360ms ease both; }
 }
 
 @media (prefers-reduced-motion: no-preference) {
