@@ -4,7 +4,7 @@ import HomeIcon from "./HomeIcon";
 import SectionHeader from "./SectionHeader";
 import VerticalCardCarousel from "./VerticalCardCarousel";
 import RandomCardGroup from "./RandomCardGroup";
-import HomeCard, { homeCardCarousel } from "./HomeCard";
+import HomeCard, { productCardCarousel } from "./HomeCard";
 
 import { homeCardColumns } from "@/lib/catalog/home-cards";
 
@@ -31,10 +31,10 @@ export default function PopularProducts({ columns: cmsColumns }: { columns: Home
         </div>
         <RandomCardGroup className="grid grid-cols-2 gap-3 md:gap-6 lg:grid-cols-4">
           {columns.map((column) => (
-            <VerticalCardCarousel key={column.products[0].name + column.products[0].href} label={`Товари: ${column.title}`} {...homeCardCarousel} slides={column.products.map((product) => ({ key: product.name + product.href, content: (
+            <VerticalCardCarousel key={column.products[0].name + column.products[0].href} label={`Товари: ${column.title}`} {...productCardCarousel} slides={column.products.map((product) => ({ key: product.name + product.href, content: (
               <HomeCard title={product.name} href={product.href} image={product.image} imagePortrait={product.imagePortrait} badge={product.badge} badges={product.badges}
                 description={product.description} actionLabel="Обрати" linkContent
-                footer={<p className="text-sm font-bold md:text-lg">{product.price !== null ? <><span className="text-fs11 font-normal text-[#666]">від </span>₴ {product.price.toLocaleString("uk-UA")}{product.unit && <span className="text-fs11 font-normal text-[#666]"> /{product.unit}</span>}</> : <span className="text-fs11 font-normal text-[#666] md:text-xs">Ціну уточнюйте в каталозі</span>}</p>} />
+                footer={<p className="text-[17px] leading-tight font-bold whitespace-nowrap text-[#1a1a1a] md:text-lg">{product.price !== null ? <><span className="text-xs font-normal text-[#666] md:text-sm">від </span>₴ {product.price.toLocaleString("uk-UA")}{product.unit && <span className="text-xs font-normal text-[#666] md:text-sm"> /{product.unit}</span>}</> : <span className="text-fs11 font-normal text-[#666] md:text-xs">Ціну уточнюйте в каталозі</span>}</p>} />
             ) }))} />
           ))}
         </RandomCardGroup>

@@ -1,7 +1,7 @@
 import SectionHeader from "./SectionHeader";
 import VerticalCardCarousel from "./VerticalCardCarousel";
 import RandomCardGroup from "./RandomCardGroup";
-import HomeCard, { homeCardCarousel } from "./HomeCard";
+import HomeCard, { categoryCardCarousel } from "./HomeCard";
 
 import type { HomeCategory, HomeCategoryColumn } from "@/types/home";
 import { homeCardColumns } from "@/lib/catalog/home-cards";
@@ -24,7 +24,7 @@ export default function Categories({ columns: cmsColumns }: { columns: HomeCateg
       <SectionHeader id="categories-title" eyebrow="Каталог продукції" title="Наші категорії" mobileTitle="Категорії" description="Оберіть найкращі матеріали для ремонту" />
       <RandomCardGroup className="grid grid-cols-2 gap-3 md:gap-6 lg:grid-cols-4">
         {columns.map((column) => (
-          <VerticalCardCarousel key={column.categories[0].href + column.categories[0].name} label={`Категорії: ${column.title}`} {...homeCardCarousel} slides={column.categories.map(category => ({ key: category.href + category.name, content: (
+          <VerticalCardCarousel key={column.categories[0].href + column.categories[0].name} label={`Категорії: ${column.title}`} {...categoryCardCarousel} slides={column.categories.map(category => ({ key: category.href + category.name, content: (
             // Only the button navigates to the subcategory.
             <HomeCard title={category.name} href={category.href} image={category.image} badge={category.parentName}
               description={category.description} actionLabel="Переглянути" />
