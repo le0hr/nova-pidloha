@@ -52,7 +52,7 @@ export default async function AboutPage() {
   return <HomeMotion>
     <JsonLd data={cmsStructuredData(page.seo)} />
     <section aria-labelledby="about-heading" className="content-container page-gutter !pt-5 !pb-0 md:!pt-7">
-      <nav aria-label="Хлібні крихти" className="flex items-center gap-3 text-xs text-[#666]"><Link href="/" className={`hover:text-[#e53935] ${focus}`}>Головна</Link><span aria-hidden="true">/</span><span aria-current="page">Про нас</span></nav>
+      <nav aria-label="Хлібні крихти" className="flex items-center gap-3 text-xs text-[#666]"><Link href="/" className={`hover:text-[#e53935] ${focus}`}>Головна</Link><span aria-hidden="true">/</span><span aria-current="page" className="font-bold text-[#1a1a1a]">Про нас</span></nav>
       <div className="grid gap-7 pt-7 pb-7 md:pt-10 md:pb-10 lg:grid-cols-[1.35fr_0.65fr] lg:items-end lg:gap-16">
         <div><p className={`${eyebrow} mb-5 flex items-center gap-3`}><span className="h-0.5 w-8 shrink-0 bg-[#e53935]" />{page.heroEyebrow}</p><h1 id="about-heading" className="text-[clamp(34px,4vw,60px)] font-bold leading-[1.1] tracking-[-0.03em]"><Rich text={page.heroTitle} /></h1></div>
         <div className="max-w-md"><p className="text-base leading-relaxed text-[#666] md:text-lg">{page.heroText}</p><a href={about ? "#company" : "#our-approach"} className={`mt-6 inline-flex min-h-11 items-center gap-5 text-sm font-bold ${focus}`}>Познайомимось ближче <span className="text-lg text-[#e53935]" aria-hidden="true">↓</span></a></div>
