@@ -120,6 +120,79 @@ export interface CatalogVariationOption extends Struct.ComponentSchema {
   };
 }
 
+export interface HomeAbout extends Struct.ComponentSchema {
+  collectionName: 'components_home_abouts';
+  info: {
+    description: '\u0411\u043B\u043E\u043A \u00AB\u041F\u0440\u043E \u043A\u043E\u043C\u043F\u0430\u043D\u0456\u044E\u00BB \u043D\u0430 \u0433\u043E\u043B\u043E\u0432\u043D\u0456\u0439: \u0442\u0435\u043A\u0441\u0442 \u0456 \u0434\u043E 4 \u0446\u0438\u0444\u0440. \u041F\u043E\u0440\u043E\u0436\u043D\u0456 \u043F\u043E\u043B\u044F \u043D\u0430 \u0441\u0430\u0439\u0442\u0456 \u043D\u0435 \u043F\u043E\u043A\u0430\u0437\u0443\u044E\u0442\u044C\u0441\u044F.';
+    displayName: '\u041F\u0440\u043E \u043A\u043E\u043C\u043F\u0430\u043D\u0456\u044E';
+  };
+  attributes: {
+    description: Schema.Attribute.Text &
+      Schema.Attribute.SetMinMaxLength<{
+        maxLength: 300;
+      }>;
+    enabled: Schema.Attribute.Boolean & Schema.Attribute.DefaultTo<true>;
+    eyebrow: Schema.Attribute.String &
+      Schema.Attribute.SetMinMaxLength<{
+        maxLength: 40;
+      }>;
+    note: Schema.Attribute.String &
+      Schema.Attribute.SetMinMaxLength<{
+        maxLength: 160;
+      }>;
+    stats: Schema.Attribute.Component<'home.stat', true> &
+      Schema.Attribute.SetMinMax<
+        {
+          max: 4;
+        },
+        number
+      >;
+    text: Schema.Attribute.Text &
+      Schema.Attribute.SetMinMaxLength<{
+        maxLength: 900;
+      }>;
+    title: Schema.Attribute.String &
+      Schema.Attribute.Required &
+      Schema.Attribute.SetMinMaxLength<{
+        maxLength: 80;
+      }>;
+  };
+}
+
+export interface HomeCatalogBanner extends Struct.ComponentSchema {
+  collectionName: 'components_home_catalog_banners';
+  info: {
+    description: '\u0411\u0430\u043D\u0435\u0440 \u043D\u0430 \u0442\u0435\u043B\u0435\u0444\u043E\u043D\u0456 \u0432\u0433\u043E\u0440\u0456 \u0441\u0442\u043E\u0440\u0456\u043D\u043A\u0438 \u043A\u0430\u0442\u0435\u0433\u043E\u0440\u0456\u0457. \u041F\u043E\u043A\u0430\u0437\u0443\u0454\u0442\u044C\u0441\u044F \u043E\u0434\u0438\u043D: \u0442\u043E\u0439, \u0449\u043E \u043E\u0431\u0440\u0430\u043D\u0438\u0439 \u0434\u043B\u044F \u0446\u0456\u0454\u0457 \u043A\u0430\u0442\u0435\u0433\u043E\u0440\u0456\u0457, \u0456\u043D\u0430\u043A\u0448\u0435 \u2014 \u0431\u0430\u043D\u0435\u0440 \u0431\u0435\u0437 \u043A\u0430\u0442\u0435\u0433\u043E\u0440\u0456\u0439.';
+    displayName: '\u0411\u0430\u043D\u0435\u0440 \u0443 \u043A\u0430\u0442\u0430\u043B\u043E\u0437\u0456';
+  };
+  attributes: {
+    buttonLabel: Schema.Attribute.String &
+      Schema.Attribute.SetMinMaxLength<{
+        maxLength: 28;
+      }>;
+    buttonUrl: Schema.Attribute.String;
+    categories: Schema.Attribute.Relation<
+      'oneToMany',
+      'api::category.category'
+    >;
+    comment: Schema.Attribute.String &
+      Schema.Attribute.SetMinMaxLength<{
+        maxLength: 200;
+      }>;
+    enabled: Schema.Attribute.Boolean & Schema.Attribute.DefaultTo<true>;
+    image: Schema.Attribute.Media<'images'>;
+    text: Schema.Attribute.String &
+      Schema.Attribute.SetMinMaxLength<{
+        maxLength: 120;
+      }>;
+    title: Schema.Attribute.String &
+      Schema.Attribute.Required &
+      Schema.Attribute.SetMinMaxLength<{
+        maxLength: 60;
+      }>;
+  };
+}
+
 export interface HomeCategoryColumn extends Struct.ComponentSchema {
   collectionName: 'components_home_category_columns';
   info: {
@@ -141,7 +214,7 @@ export interface HomeCategoryColumn extends Struct.ComponentSchema {
 export interface HomeHeroSlide extends Struct.ComponentSchema {
   collectionName: 'components_home_hero_slides';
   info: {
-    description: 'Additional rich hero banners. Reorder these slides; the permanent shop map always stays first. Kind "image": only the picture (no overlay or text), the whole banner links to buttonUrl; title is used as the image description.';
+    description: '\u0421\u043B\u0430\u0439\u0434 \u0431\u0430\u043D\u0435\u0440\u0430 \u043D\u0430 \u0433\u043E\u043B\u043E\u0432\u043D\u0456\u0439. \u0412\u0438\u0434 \u0441\u043B\u0430\u0439\u0434\u0430 \u0432\u0438\u0440\u0456\u0448\u0443\u0454, \u044F\u043A\u0456 \u043F\u043E\u043B\u044F \u0432\u0438\u0434\u043D\u043E: promotion \u2014 \u0444\u043E\u0442\u043E \u0437 \u0442\u0435\u043A\u0441\u0442\u043E\u043C \u0456 \u043A\u043D\u043E\u043F\u043A\u0430\u043C\u0438, image \u2014 \u043B\u0438\u0448\u0435 \u043A\u0430\u0440\u0442\u0438\u043D\u043A\u0430-\u043F\u043E\u0441\u0438\u043B\u0430\u043D\u043D\u044F, map \u2014 \u043A\u0430\u0440\u0442\u0430 \u043C\u0430\u0433\u0430\u0437\u0438\u043D\u0456\u0432.';
     displayName: '\u0421\u043B\u0430\u0439\u0434 \u0431\u0430\u043D\u0435\u0440\u0430';
   };
   attributes: {
@@ -169,18 +242,36 @@ export interface HomeHeroSlide extends Struct.ComponentSchema {
   };
 }
 
+export interface HomeLeadAction extends Struct.ComponentSchema {
+  collectionName: 'components_home_lead_actions';
+  info: {
+    description: '\u0427\u0435\u0440\u0432\u043E\u043D\u0430 \u043A\u043D\u043E\u043F\u043A\u0430 \u0432 \u0448\u0430\u043F\u0446\u0456 \u043F\u043E\u043A\u0430\u0437\u0443\u0454 \u043D\u0430\u043F\u0438\u0441\u0438 \u043F\u043E \u0447\u0435\u0440\u0437\u0456, \u043A\u043E\u0436\u043D\u0456 5 \u0441\u0435\u043A\u0443\u043D\u0434. \u041A\u043E\u0436\u0435\u043D \u043D\u0430\u043F\u0438\u0441 \u0432\u0456\u0434\u043A\u0440\u0438\u0432\u0430\u0454 \u0444\u043E\u0440\u043C\u0443 \u0437\u0430\u044F\u0432\u043A\u0438: \u0437\u0430\u043C\u0456\u0440 \u0430\u0431\u043E \u043A\u043E\u043D\u0441\u0443\u043B\u044C\u0442\u0430\u0446\u0456\u044E, \u0437 \u0443\u0436\u0435 \u0437\u0430\u043F\u043E\u0432\u043D\u0435\u043D\u0438\u043C \u043A\u043E\u043C\u0435\u043D\u0442\u0430\u0440\u0435\u043C.';
+    displayName: '\u041D\u0430\u043F\u0438\u0441 \u043D\u0430 \u043A\u043D\u043E\u043F\u0446\u0456 \u0432 \u0448\u0430\u043F\u0446\u0456';
+  };
+  attributes: {
+    comment: Schema.Attribute.String &
+      Schema.Attribute.SetMinMaxLength<{
+        maxLength: 200;
+      }>;
+    label: Schema.Attribute.String &
+      Schema.Attribute.Required &
+      Schema.Attribute.SetMinMaxLength<{
+        maxLength: 32;
+      }>;
+    preset: Schema.Attribute.Enumeration<['measure', 'consultation']> &
+      Schema.Attribute.Required &
+      Schema.Attribute.DefaultTo<'consultation'>;
+  };
+}
+
 export interface HomeLeadOffer extends Struct.ComponentSchema {
   collectionName: 'components_home_lead_offers';
   info: {
-    description: '\u0412\u0456\u043A\u043D\u043E \u0432 \u043A\u0443\u0442\u043A\u0443 \u0441\u0430\u0439\u0442\u0443 \u0447\u0435\u0440\u0435\u0437 \u043A\u0456\u043B\u044C\u043A\u0430 \u0441\u0435\u043A\u0443\u043D\u0434: \u0434\u0432\u0456 \u043A\u043D\u043E\u043F\u043A\u0438 \u2014 \u0431\u0435\u0437\u043A\u043E\u0448\u0442\u043E\u0432\u043D\u0438\u0439 \u0437\u0430\u043C\u0456\u0440 \u0456 \u043A\u043E\u043D\u0441\u0443\u043B\u044C\u0442\u0430\u0446\u0456\u044F. \u041F\u043E\u0440\u043E\u0436\u043D\u0456 \u043F\u043E\u043B\u044F \u2014 \u0441\u0442\u0430\u043D\u0434\u0430\u0440\u0442\u043D\u0438\u0439 \u0442\u0435\u043A\u0441\u0442.';
+    description: '\u0412\u0456\u043A\u043D\u043E \u0432 \u043A\u0443\u0442\u043A\u0443 \u0441\u0430\u0439\u0442\u0443 \u0437 \u043F\u043E\u043B\u0435\u043C \u0442\u0435\u043B\u0435\u0444\u043E\u043D\u0443: \u0437\u0430\u044F\u0432\u043A\u0430 \u043D\u0430\u0434\u0441\u0438\u043B\u0430\u0454\u0442\u044C\u0441\u044F \u043F\u0440\u044F\u043C\u043E \u0437 \u043D\u044C\u043E\u0433\u043E. \u041F\u043E\u0440\u043E\u0436\u043D\u0456 \u043F\u043E\u043B\u044F \u2014 \u0441\u0442\u0430\u043D\u0434\u0430\u0440\u0442\u043D\u0438\u0439 \u0442\u0435\u043A\u0441\u0442.';
     displayName: '\u0421\u043F\u043B\u0438\u0432\u0430\u044E\u0447\u0430 \u043F\u0440\u043E\u043F\u043E\u0437\u0438\u0446\u0456\u044F';
   };
   attributes: {
     buttonLabel: Schema.Attribute.String &
-      Schema.Attribute.SetMinMaxLength<{
-        maxLength: 30;
-      }>;
-    consultationLabel: Schema.Attribute.String &
       Schema.Attribute.SetMinMaxLength<{
         maxLength: 30;
       }>;
@@ -192,12 +283,43 @@ export interface HomeLeadOffer extends Struct.ComponentSchema {
         },
         number
       > &
-      Schema.Attribute.DefaultTo<30>;
+      Schema.Attribute.DefaultTo<20>;
     enabled: Schema.Attribute.Boolean & Schema.Attribute.DefaultTo<true>;
     note: Schema.Attribute.String &
       Schema.Attribute.SetMinMaxLength<{
         maxLength: 80;
       }>;
+    pages: Schema.Attribute.Component<'home.lead-offer-page', true> &
+      Schema.Attribute.SetMinMax<
+        {
+          max: 3;
+        },
+        number
+      >;
+    text: Schema.Attribute.Text &
+      Schema.Attribute.SetMinMaxLength<{
+        maxLength: 240;
+      }>;
+    title: Schema.Attribute.String &
+      Schema.Attribute.SetMinMaxLength<{
+        maxLength: 60;
+      }>;
+  };
+}
+
+export interface HomeLeadOfferPage extends Struct.ComponentSchema {
+  collectionName: 'components_home_lead_offer_pages';
+  info: {
+    description: '\u0421\u0432\u0456\u0439 \u0442\u0435\u043A\u0441\u0442 \u0432\u0456\u043A\u043D\u0430 \u043D\u0430 \u0441\u0442\u043E\u0440\u0456\u043D\u043A\u0430\u0445 \u043B\u0430\u043C\u0456\u043D\u0430\u0442\u0443, \u0440\u0443\u043B\u043E\u043D\u043D\u0438\u0445 \u043F\u043E\u043A\u0440\u0438\u0442\u0442\u0456\u0432 \u0430\u0431\u043E \u0434\u0432\u0435\u0440\u0435\u0439. \u041F\u043E\u0440\u043E\u0436\u043D\u0456 \u043F\u043E\u043B\u044F \u2014 \u0441\u0442\u0430\u043D\u0434\u0430\u0440\u0442\u043D\u0438\u0439 \u0442\u0435\u043A\u0441\u0442 \u0440\u043E\u0437\u0434\u0456\u043B\u0443.';
+    displayName: '\u041F\u0440\u043E\u043F\u043E\u0437\u0438\u0446\u0456\u044F \u0434\u043B\u044F \u0440\u043E\u0437\u0434\u0456\u043B\u0443';
+  };
+  attributes: {
+    buttonLabel: Schema.Attribute.String &
+      Schema.Attribute.SetMinMaxLength<{
+        maxLength: 30;
+      }>;
+    page: Schema.Attribute.Enumeration<['laminate', 'roll', 'doors']> &
+      Schema.Attribute.Required;
     text: Schema.Attribute.Text &
       Schema.Attribute.SetMinMaxLength<{
         maxLength: 240;
@@ -250,6 +372,26 @@ export interface HomePromoTicker extends Struct.ComponentSchema {
         maxLength: 80;
       }>;
     url: Schema.Attribute.String;
+  };
+}
+
+export interface HomeStat extends Struct.ComponentSchema {
+  collectionName: 'components_home_stats';
+  info: {
+    description: '\u0412\u0435\u043B\u0438\u043A\u0430 \u0447\u0435\u0440\u0432\u043E\u043D\u0430 \u0446\u0438\u0444\u0440\u0430 \u0437 \u043F\u0456\u0434\u043F\u0438\u0441\u043E\u043C, \u043D\u0430\u043F\u0440. \u00AB200 000\u00BB \u2014 \u00AB\u043C\u00B2 \u043F\u0456\u0434\u043B\u043E\u0433\u0438 \u0432\u043A\u043B\u0430\u0434\u0435\u043D\u043E\u00BB.';
+    displayName: '\u0426\u0438\u0444\u0440\u0430';
+  };
+  attributes: {
+    label: Schema.Attribute.String &
+      Schema.Attribute.Required &
+      Schema.Attribute.SetMinMaxLength<{
+        maxLength: 60;
+      }>;
+    value: Schema.Attribute.String &
+      Schema.Attribute.Required &
+      Schema.Attribute.SetMinMaxLength<{
+        maxLength: 12;
+      }>;
   };
 }
 
@@ -345,11 +487,16 @@ declare module '@strapi/strapi' {
       'catalog.size-note': CatalogSizeNote;
       'catalog.size-rule': CatalogSizeRule;
       'catalog.variation-option': CatalogVariationOption;
+      'home.about': HomeAbout;
+      'home.catalog-banner': HomeCatalogBanner;
       'home.category-column': HomeCategoryColumn;
       'home.hero-slide': HomeHeroSlide;
+      'home.lead-action': HomeLeadAction;
       'home.lead-offer': HomeLeadOffer;
+      'home.lead-offer-page': HomeLeadOfferPage;
       'home.product-column': HomeProductColumn;
       'home.promo-ticker': HomePromoTicker;
+      'home.stat': HomeStat;
       'shared.open-graph': SharedOpenGraph;
       'shared.seo': SharedSeo;
       'shops.location': ShopsLocation;

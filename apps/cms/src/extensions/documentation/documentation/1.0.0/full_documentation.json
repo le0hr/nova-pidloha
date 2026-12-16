@@ -14,7 +14,7 @@
       "name": "Apache 2.0",
       "url": "https://www.apache.org/licenses/LICENSE-2.0.html"
     },
-    "x-generation-date": "2026-12-05T23:58:02.525Z"
+    "x-generation-date": "2026-12-15T13:35:17.035Z"
   },
   "x-strapi-config": {
     "plugins": [
@@ -13046,6 +13046,9 @@
                   "type": "number",
                   "format": "float"
                 },
+                "popularity": {
+                  "type": "integer"
+                },
                 "category": {
                   "type": "object",
                   "properties": {
@@ -14962,6 +14965,9 @@
                       },
                       "price": {
                         "type": "string"
+                      },
+                      "popularity": {
+                        "type": "integer"
                       },
                       "decor": {
                         "type": "object",
@@ -16967,6 +16973,9 @@
                   "type": "number",
                   "format": "float"
                 },
+                "popularity": {
+                  "type": "integer"
+                },
                 "category": {
                   "type": "object",
                   "properties": {
@@ -18883,6 +18892,9 @@
                       },
                       "price": {
                         "type": "string"
+                      },
+                      "popularity": {
+                        "type": "integer"
                       },
                       "decor": {
                         "type": "object",
@@ -22213,6 +22225,9 @@
                         "type": "number",
                         "format": "float"
                       },
+                      "popularity": {
+                        "type": "integer"
+                      },
                       "category": {
                         "type": "object",
                         "properties": {
@@ -22832,6 +22847,9 @@
                             },
                             "price": {
                               "type": "string"
+                            },
+                            "popularity": {
+                              "type": "integer"
                             },
                             "decor": {
                               "type": "object",
@@ -24915,6 +24933,9 @@
                       "price": {
                         "type": "number",
                         "format": "float"
+                      },
+                      "popularity": {
+                        "type": "integer"
                       },
                       "category": {
                         "type": "object",
@@ -27187,6 +27208,9 @@
                 },
                 "price": {
                   "type": "string"
+                },
+                "popularity": {
+                  "type": "integer"
                 },
                 "decor": {
                   "type": "object",
@@ -29907,6 +29931,9 @@
                                   "type": "number",
                                   "format": "float"
                                 },
+                                "popularity": {
+                                  "type": "integer"
+                                },
                                 "category": {
                                   "type": "object",
                                   "properties": {
@@ -31232,6 +31259,9 @@
                           },
                           "price": {
                             "type": "string"
+                          },
+                          "popularity": {
+                            "type": "integer"
                           },
                           "decor": {
                             "type": "object",
@@ -33920,6 +33950,9 @@
                                   "type": "number",
                                   "format": "float"
                                 },
+                                "popularity": {
+                                  "type": "integer"
+                                },
                                 "category": {
                                   "type": "object",
                                   "properties": {
@@ -35246,6 +35279,9 @@
                           "price": {
                             "type": "string"
                           },
+                          "popularity": {
+                            "type": "integer"
+                          },
                           "decor": {
                             "type": "object",
                             "properties": {
@@ -36553,6 +36589,9 @@
                       "price": {
                         "type": "number",
                         "format": "float"
+                      },
+                      "popularity": {
+                        "type": "integer"
                       },
                       "category": {
                         "type": "object",
@@ -38825,6 +38864,9 @@
                 },
                 "price": {
                   "type": "string"
+                },
+                "popularity": {
+                  "type": "integer"
                 },
                 "decor": {
                   "type": "object",
@@ -40349,6 +40391,9 @@
                         "type": "number",
                         "format": "float"
                       },
+                      "popularity": {
+                        "type": "integer"
+                      },
                       "category": {
                         "type": "object",
                         "properties": {
@@ -42620,6 +42665,9 @@
                 },
                 "price": {
                   "type": "string"
+                },
+                "popularity": {
+                  "type": "integer"
                 },
                 "decor": {
                   "type": "object",
@@ -44204,6 +44252,9 @@
                           "price": {
                             "type": "number",
                             "format": "float"
+                          },
+                          "popularity": {
+                            "type": "integer"
                           },
                           "category": {
                             "type": "object",
@@ -45869,6 +45920,9 @@
                                 },
                                 "price": {
                                   "type": "string"
+                                },
+                                "popularity": {
+                                  "type": "integer"
                                 },
                                 "decor": {
                                   "type": "object",
@@ -49254,6 +49308,9 @@
                                   "type": "number",
                                   "format": "float"
                                 },
+                                "popularity": {
+                                  "type": "integer"
+                                },
                                 "category": {
                                   "type": "object",
                                   "properties": {
@@ -49621,6 +49678,9 @@
                                       },
                                       "price": {
                                         "type": "string"
+                                      },
+                                      "popularity": {
+                                        "type": "integer"
                                       },
                                       "decor": {
                                         "type": "object",
@@ -51683,6 +51743,12 @@
               "promoTicker": {
                 "$ref": "#/components/schemas/HomePromoTickerComponent"
               },
+              "headerActions": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/HomeLeadActionComponent"
+                }
+              },
               "leadOffer": {
                 "$ref": "#/components/schemas/HomeLeadOfferComponent"
               },
@@ -51696,6 +51762,15 @@
                 "type": "array",
                 "items": {
                   "$ref": "#/components/schemas/HomeProductColumnComponent"
+                }
+              },
+              "homeAbout": {
+                "$ref": "#/components/schemas/HomeAboutComponent"
+              },
+              "catalogBanners": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/HomeCatalogBannerComponent"
                 }
               },
               "shopLocations": {
@@ -51798,6 +51873,12 @@
           "promoTicker": {
             "$ref": "#/components/schemas/HomePromoTickerComponent"
           },
+          "headerActions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/HomeLeadActionComponent"
+            }
+          },
           "leadOffer": {
             "$ref": "#/components/schemas/HomeLeadOfferComponent"
           },
@@ -51811,6 +51892,15 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/HomeProductColumnComponent"
+            }
+          },
+          "homeAbout": {
+            "$ref": "#/components/schemas/HomeAboutComponent"
+          },
+          "catalogBanners": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/HomeCatalogBannerComponent"
             }
           },
           "shopLocations": {
@@ -51910,6 +52000,12 @@
                 "promoTicker": {
                   "$ref": "#/components/schemas/HomePromoTickerComponent"
                 },
+                "headerActions": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/HomeLeadActionComponent"
+                  }
+                },
                 "leadOffer": {
                   "$ref": "#/components/schemas/HomeLeadOfferComponent"
                 },
@@ -51923,6 +52019,15 @@
                   "type": "array",
                   "items": {
                     "$ref": "#/components/schemas/HomeProductColumnComponent"
+                  }
+                },
+                "homeAbout": {
+                  "$ref": "#/components/schemas/HomeAboutComponent"
+                },
+                "catalogBanners": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/HomeCatalogBannerComponent"
                   }
                 },
                 "shopLocations": {
@@ -52470,6 +52575,66 @@
           }
         }
       },
+      "HomeLeadActionComponent": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "oneOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "number"
+              }
+            ]
+          },
+          "label": {
+            "type": "string"
+          },
+          "preset": {
+            "type": "string",
+            "enum": [
+              "measure",
+              "consultation"
+            ]
+          },
+          "comment": {
+            "type": "string"
+          }
+        }
+      },
+      "HomeLeadOfferPageComponent": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "oneOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "number"
+              }
+            ]
+          },
+          "page": {
+            "type": "string",
+            "enum": [
+              "laminate",
+              "roll",
+              "doors"
+            ]
+          },
+          "title": {
+            "type": "string"
+          },
+          "text": {
+            "type": "string"
+          },
+          "buttonLabel": {
+            "type": "string"
+          }
+        }
+      },
       "HomeLeadOfferComponent": {
         "type": "object",
         "properties": {
@@ -52495,14 +52660,17 @@
           "buttonLabel": {
             "type": "string"
           },
-          "consultationLabel": {
-            "type": "string"
-          },
           "note": {
             "type": "string"
           },
           "delaySeconds": {
             "type": "integer"
+          },
+          "pages": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/HomeLeadOfferPageComponent"
+            }
           }
         }
       },
@@ -52562,6 +52730,292 @@
             "type": "string"
           },
           "products": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "oneOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "number"
+                    }
+                  ]
+                },
+                "documentId": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      },
+      "HomeStatComponent": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "oneOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "number"
+              }
+            ]
+          },
+          "value": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          }
+        }
+      },
+      "HomeAboutComponent": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "oneOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "number"
+              }
+            ]
+          },
+          "enabled": {
+            "type": "boolean"
+          },
+          "eyebrow": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "text": {
+            "type": "string"
+          },
+          "note": {
+            "type": "string"
+          },
+          "stats": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/HomeStatComponent"
+            }
+          }
+        }
+      },
+      "HomeCatalogBannerComponent": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "oneOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "number"
+              }
+            ]
+          },
+          "enabled": {
+            "type": "boolean"
+          },
+          "title": {
+            "type": "string"
+          },
+          "text": {
+            "type": "string"
+          },
+          "image": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "oneOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "number"
+                  }
+                ]
+              },
+              "documentId": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              },
+              "alternativeText": {
+                "type": "string"
+              },
+              "caption": {
+                "type": "string"
+              },
+              "focalPoint": {},
+              "width": {
+                "type": "integer"
+              },
+              "height": {
+                "type": "integer"
+              },
+              "formats": {},
+              "hash": {
+                "type": "string"
+              },
+              "ext": {
+                "type": "string"
+              },
+              "mime": {
+                "type": "string"
+              },
+              "size": {
+                "type": "number",
+                "format": "float"
+              },
+              "url": {
+                "type": "string"
+              },
+              "previewUrl": {
+                "type": "string"
+              },
+              "provider": {
+                "type": "string"
+              },
+              "provider_metadata": {},
+              "related": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "oneOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "number"
+                        }
+                      ]
+                    },
+                    "documentId": {
+                      "type": "string"
+                    }
+                  }
+                }
+              },
+              "folder": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "oneOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "number"
+                      }
+                    ]
+                  },
+                  "documentId": {
+                    "type": "string"
+                  }
+                }
+              },
+              "folderPath": {
+                "type": "string"
+              },
+              "createdAt": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "updatedAt": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "publishedAt": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "createdBy": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "oneOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "number"
+                      }
+                    ]
+                  },
+                  "documentId": {
+                    "type": "string"
+                  }
+                }
+              },
+              "updatedBy": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "oneOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "number"
+                      }
+                    ]
+                  },
+                  "documentId": {
+                    "type": "string"
+                  }
+                }
+              },
+              "locale": {
+                "type": "string"
+              },
+              "localizations": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "oneOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "number"
+                        }
+                      ]
+                    },
+                    "documentId": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "buttonLabel": {
+            "type": "string"
+          },
+          "buttonUrl": {
+            "type": "string"
+          },
+          "comment": {
+            "type": "string"
+          },
+          "categories": {
             "type": "array",
             "items": {
               "type": "object",
@@ -53945,6 +54399,9 @@
                       "price": {
                         "type": "number",
                         "format": "float"
+                      },
+                      "popularity": {
+                        "type": "integer"
                       },
                       "category": {
                         "type": "object",
@@ -56218,6 +56675,9 @@
                 "price": {
                   "type": "string"
                 },
+                "popularity": {
+                  "type": "integer"
+                },
                 "decor": {
                   "type": "object",
                   "properties": {
@@ -57597,6 +58057,9 @@
                 "type": "number",
                 "format": "float"
               },
+              "popularity": {
+                "type": "integer"
+              },
               "category": {
                 "oneOf": [
                   {
@@ -57812,6 +58275,9 @@
           "price": {
             "type": "number",
             "format": "float"
+          },
+          "popularity": {
+            "type": "integer"
           },
           "category": {
             "type": "object",
@@ -59040,6 +59506,9 @@
                       "type": "number",
                       "format": "float"
                     },
+                    "popularity": {
+                      "type": "integer"
+                    },
                     "category": {
                       "type": "object",
                       "properties": {
@@ -59659,6 +60128,9 @@
                           },
                           "price": {
                             "type": "string"
+                          },
+                          "popularity": {
+                            "type": "integer"
                           },
                           "decor": {
                             "type": "object",
@@ -61841,6 +62313,9 @@
               "price": {
                 "type": "string"
               },
+              "popularity": {
+                "type": "integer"
+              },
               "decor": {
                 "oneOf": [
                   {
@@ -62122,6 +62597,9 @@
                 "price": {
                   "type": "number",
                   "format": "float"
+                },
+                "popularity": {
+                  "type": "integer"
                 },
                 "category": {
                   "type": "object",
@@ -64040,6 +64518,9 @@
                       "price": {
                         "type": "string"
                       },
+                      "popularity": {
+                        "type": "integer"
+                      },
                       "decor": {
                         "type": "object",
                         "properties": {
@@ -65688,6 +66169,9 @@
           },
           "price": {
             "type": "string"
+          },
+          "popularity": {
+            "type": "integer"
           },
           "decor": {
             "type": "object",

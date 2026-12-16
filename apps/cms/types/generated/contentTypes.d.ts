@@ -892,12 +892,21 @@ export interface ApiGlobalGlobal extends Struct.SingleTypeSchema {
     draftAndPublish: true;
   };
   attributes: {
+    catalogBanners: Schema.Attribute.Component<'home.catalog-banner', true>;
     createdAt: Schema.Attribute.DateTime;
     createdBy: Schema.Attribute.Relation<'oneToOne', 'admin::user'> &
       Schema.Attribute.Private;
     email: Schema.Attribute.Email;
+    headerActions: Schema.Attribute.Component<'home.lead-action', true> &
+      Schema.Attribute.SetMinMax<
+        {
+          max: 8;
+        },
+        number
+      >;
     heroEnabled: Schema.Attribute.Boolean & Schema.Attribute.DefaultTo<true>;
     heroSlides: Schema.Attribute.Component<'home.hero-slide', true>;
+    homeAbout: Schema.Attribute.Component<'home.about', false>;
     homeCategories: Schema.Attribute.Component<'home.category-column', true> &
       Schema.Attribute.SetMinMax<
         {
@@ -1219,6 +1228,13 @@ export interface ApiProductVariationProductVariation
         },
         number
       >;
+    popularity: Schema.Attribute.Integer &
+      Schema.Attribute.SetMinMax<
+        {
+          min: 0;
+        },
+        number
+      >;
     price: Schema.Attribute.String & Schema.Attribute.Required;
     products: Schema.Attribute.Relation<'manyToMany', 'api::product.product'>;
     publishedAt: Schema.Attribute.DateTime;
@@ -1285,6 +1301,13 @@ export interface ApiProductProduct extends Struct.CollectionTypeSchema {
     > &
       Schema.Attribute.Private;
     name: Schema.Attribute.String & Schema.Attribute.Required;
+    popularity: Schema.Attribute.Integer &
+      Schema.Attribute.SetMinMax<
+        {
+          min: 0;
+        },
+        number
+      >;
     price: Schema.Attribute.Decimal;
     product_variations: Schema.Attribute.Relation<
       'manyToMany',
