@@ -1,7 +1,7 @@
 import { useLayoutEffect, type RefObject } from "react";
 
 /** How long a drawer takes to flow back into its button (the closing animation of .pour in globals.css). */
-export const POUR_OUT_MS = 400;
+export const POUR_OUT_MS = 280;
 
 /** The button pressed for this opening only ("Додати в кошик"): the drawer pours out of it, but flows back into its data-pour button. */
 let pressed: HTMLElement | null = null;

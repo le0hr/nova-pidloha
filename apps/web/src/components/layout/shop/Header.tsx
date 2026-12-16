@@ -91,7 +91,7 @@ export default function Header({ categories, actions }: { categories: Category[]
   useEffect(() => {
     if (!searchOpen) return;
     const frame = requestAnimationFrame(() => searchPanel.current?.querySelector("input")?.focus({ preventScroll: true }));
-    const timer = setTimeout(() => setSearchSettled(true), 440);
+    const timer = setTimeout(() => setSearchSettled(true), 320);
     return () => { cancelAnimationFrame(frame); clearTimeout(timer); };
   }, [searchOpen]);
 

@@ -454,16 +454,16 @@ html { scroll-padding-top: 80px; }
   .mobile-shop-menu {
     --drop: inset(var(--menu-y, 4px) calc(100% - var(--menu-x, 16px) - 52px) calc(100% - var(--menu-y, 4px) - 56px) var(--menu-x, 16px) round 14px);
     clip-path: var(--drop); pointer-events: none;
-    transition: clip-path 360ms cubic-bezier(.5, 0, .2, 1) 20ms, overlay 410ms allow-discrete, display 410ms allow-discrete;
+    transition: clip-path 250ms cubic-bezier(.5, 0, .2, 1) 15ms, overlay 285ms allow-discrete, display 285ms allow-discrete;
   }
-  .menu-sheet { clip-path: var(--drop); transition: clip-path 360ms cubic-bezier(.5, 0, .2, 1); }
-  .mobile-shop-menu[open] { clip-path: inset(0 round 0); pointer-events: auto; transition-duration: 480ms; transition-delay: 0s; transition-timing-function: cubic-bezier(.4, .3, .1, 1); }
-  .mobile-shop-menu[open] .menu-sheet { clip-path: inset(0 round 0); transition: clip-path 480ms cubic-bezier(.4, .3, .1, 1) 25ms; }
-  .mobile-shop-menu::backdrop { opacity: 0; transition: opacity 360ms ease, overlay 410ms allow-discrete, display 410ms allow-discrete; }
+  .menu-sheet { clip-path: var(--drop); transition: clip-path 250ms cubic-bezier(.5, 0, .2, 1); }
+  .mobile-shop-menu[open] { clip-path: inset(0 round 0); pointer-events: auto; transition-duration: 340ms; transition-delay: 0s; transition-timing-function: cubic-bezier(.4, .3, .1, 1); }
+  .mobile-shop-menu[open] .menu-sheet { clip-path: inset(0 round 0); transition: clip-path 340ms cubic-bezier(.4, .3, .1, 1) 18ms; }
+  .mobile-shop-menu::backdrop { opacity: 0; transition: opacity 250ms ease, overlay 285ms allow-discrete, display 285ms allow-discrete; }
   .mobile-shop-menu[open]::backdrop { opacity: 1; }
-  .menu-flow { opacity: 0; transform: translate(-20px, -12px); transition: opacity 140ms ease, transform 300ms ease; }
-  .mobile-shop-menu[open] .menu-flow { opacity: 1; transform: none; transition: opacity 320ms ease 180ms, transform 460ms cubic-bezier(.22, 1, .36, 1) 180ms; }
-  .menu-lines path, .menu-label span { transition: transform 360ms cubic-bezier(.5, 0, .2, 1), opacity 200ms ease; }
+  .menu-flow { opacity: 0; transform: translate(-20px, -12px); transition: opacity 100ms ease, transform 210ms ease; }
+  .mobile-shop-menu[open] .menu-flow { opacity: 1; transform: none; transition: opacity 225ms ease 125ms, transform 320ms cubic-bezier(.22, 1, .36, 1) 125ms; }
+  .menu-lines path, .menu-label span { transition: transform 250ms cubic-bezier(.5, 0, .2, 1), opacity 140ms ease; }
   @starting-style {
     .mobile-shop-menu[open], .mobile-shop-menu[open] .menu-sheet { clip-path: var(--drop); }
     .mobile-shop-menu[open]::backdrop { opacity: 0; }
@@ -514,16 +514,16 @@ html { scroll-padding-top: 80px; }
 @keyframes pour-flow-in { from { opacity: 0; transform: translateY(-12px); } to { opacity: 1; transform: none; } }
 @keyframes pour-fade-out { from { opacity: 1; } to { opacity: 0; } }
 @media (prefers-reduced-motion: no-preference) {
-  .pour-drawer[data-state="open"] .pour { animation: pour-in 480ms cubic-bezier(.4, .3, .1, 1) both; }
-  .pour-drawer[data-state="open"] .pour-sheet { animation: pour-in 480ms cubic-bezier(.4, .3, .1, 1) 25ms both; }
-  .pour-drawer[data-state="open"] .pour-flow { animation: pour-flow-in 420ms cubic-bezier(.22, 1, .36, 1) 160ms both; }
-  .pour-drawer[data-state="open"] .pour-ghost { animation: pour-fade-out 180ms ease both; }
-  .pour-drawer[data-state="open"] .pour-backdrop { animation: fade-in 360ms ease both; }
-  .pour-drawer[data-state="closed"] .pour { animation: pour-out 360ms cubic-bezier(.5, 0, .2, 1) 20ms both; }
-  .pour-drawer[data-state="closed"] .pour-sheet { animation: pour-out 360ms cubic-bezier(.5, 0, .2, 1) both; }
-  .pour-drawer[data-state="closed"] .pour-flow { animation: pour-fade-out 140ms ease both; }
-  .pour-drawer[data-state="closed"] .pour-ghost { animation: fade-in 180ms ease 150ms both; } /* not pour-fade-out reversed: the same name would not restart */
-  .pour-drawer[data-state="closed"] .pour-backdrop { animation: pour-fade-out 360ms ease both; }
+  .pour-drawer[data-state="open"] .pour { animation: pour-in 340ms cubic-bezier(.4, .3, .1, 1) both; }
+  .pour-drawer[data-state="open"] .pour-sheet { animation: pour-in 340ms cubic-bezier(.4, .3, .1, 1) 18ms both; }
+  .pour-drawer[data-state="open"] .pour-flow { animation: pour-flow-in 300ms cubic-bezier(.22, 1, .36, 1) 110ms both; }
+  .pour-drawer[data-state="open"] .pour-ghost { animation: pour-fade-out 125ms ease both; }
+  .pour-drawer[data-state="open"] .pour-backdrop { animation: fade-in 250ms ease both; }
+  .pour-drawer[data-state="closed"] .pour { animation: pour-out 250ms cubic-bezier(.5, 0, .2, 1) 15ms both; }
+  .pour-drawer[data-state="closed"] .pour-sheet { animation: pour-out 250ms cubic-bezier(.5, 0, .2, 1) both; }
+  .pour-drawer[data-state="closed"] .pour-flow { animation: pour-fade-out 100ms ease both; }
+  .pour-drawer[data-state="closed"] .pour-ghost { animation: fade-in 125ms ease 105ms both; } /* not pour-fade-out reversed: the same name would not restart */
+  .pour-drawer[data-state="closed"] .pour-backdrop { animation: pour-fade-out 250ms ease both; }
 }
 
 @media (prefers-reduced-motion: no-preference) {
@@ -611,9 +611,9 @@ html { scroll-padding-top: 80px; }
 .unroll[data-state="open"]::after { opacity: 1; }
 .unroll-over[data-state="closed"] { visibility: hidden; }
 @media (prefers-reduced-motion: no-preference) {
-  .unroll { transition: grid-template-rows 300ms cubic-bezier(.5, 0, .2, 1), visibility 300ms; }
-  .unroll[data-state="open"] { transition: grid-template-rows 420ms cubic-bezier(.4, .3, .1, 1), visibility 0s; }
-  .unroll::after { transition: opacity 80ms ease 240ms; }
+  .unroll { transition: grid-template-rows 210ms cubic-bezier(.5, 0, .2, 1), visibility 210ms; }
+  .unroll[data-state="open"] { transition: grid-template-rows 300ms cubic-bezier(.4, .3, .1, 1), visibility 0s; }
+  .unroll::after { transition: opacity 60ms ease 165ms; }
   .unroll[data-state="open"]::after { transition: none; }
 }
 
@@ -630,8 +630,8 @@ html { scroll-padding-top: 80px; }
 .search-thumb { opacity: 0; }
 .search-thumb[data-loaded] { opacity: 1; }
 @media (prefers-reduced-motion: no-preference) {
-  .search-panel-body { transition: opacity 0.24s ease, transform 0.32s cubic-bezier(0.22, 1, 0.36, 1); }
-  .search-toggle-icon > svg { transition: opacity 0.2s ease, transform 0.28s cubic-bezier(0.22, 1, 0.36, 1); }
+  .search-panel-body { transition: opacity 0.17s ease, transform 0.23s cubic-bezier(0.22, 1, 0.36, 1); }
+  .search-toggle-icon > svg { transition: opacity 0.14s ease, transform 0.2s cubic-bezier(0.22, 1, 0.36, 1); }
   .search-suggestions { animation: search-drop 0.22s cubic-bezier(0.22, 1, 0.36, 1) both; }
   .search-suggestion { animation: search-drop 0.26s cubic-bezier(0.22, 1, 0.36, 1) both; }
   .search-progress { transition: opacity 0.2s ease; }
@@ -710,18 +710,18 @@ html { scroll-padding-top: 80px; }
 @keyframes lead-box-in { from, to { background-color: transparent; box-shadow: none; } }
 @keyframes lead-box-out { from, to { background-color: transparent; box-shadow: none; } }
 @media (prefers-reduced-motion: no-preference) {
-  .lead-dialog[open] .lead-layer { animation: lead-pour-in 480ms cubic-bezier(.4, .3, .1, 1) backwards; }
-  .lead-dialog[open] .lead-layer-white { animation-delay: 25ms; }
-  .lead-dialog[open] .lead-box { animation: lead-box-in 505ms backwards; }
-  .lead-dialog[open] .lead-flow { animation: pour-flow-in 420ms cubic-bezier(.22, 1, .36, 1) 180ms backwards; }
-  .lead-dialog[open]::backdrop { animation: fade-in 360ms ease backwards; }
-  .lead-dialog[data-leaving] .lead-layer { animation: lead-pour-out 360ms cubic-bezier(.5, 0, .2, 1) 20ms both; }
+  .lead-dialog[open] .lead-layer { animation: lead-pour-in 340ms cubic-bezier(.4, .3, .1, 1) backwards; }
+  .lead-dialog[open] .lead-layer-white { animation-delay: 18ms; }
+  .lead-dialog[open] .lead-box { animation: lead-box-in 358ms backwards; }
+  .lead-dialog[open] .lead-flow { animation: pour-flow-in 300ms cubic-bezier(.22, 1, .36, 1) 125ms backwards; }
+  .lead-dialog[open]::backdrop { animation: fade-in 250ms ease backwards; }
+  .lead-dialog[data-leaving] .lead-layer { animation: lead-pour-out 250ms cubic-bezier(.5, 0, .2, 1) 15ms both; }
   .lead-dialog[data-leaving] .lead-layer-white { animation-delay: 0s; }
-  .lead-dialog[data-leaving] .lead-box { animation: lead-box-out 400ms both; }
-  .lead-dialog[data-leaving] .lead-flow { animation: pour-fade-out 140ms ease both; }
-  .lead-dialog[data-leaving]::backdrop { animation: pour-fade-out 360ms ease both; }
+  .lead-dialog[data-leaving] .lead-box { animation: lead-box-out 280ms both; }
+  .lead-dialog[data-leaving] .lead-flow { animation: pour-fade-out 100ms ease both; }
+  .lead-dialog[data-leaving]::backdrop { animation: pour-fade-out 250ms ease both; }
   /* Its button is gone: the whole form fades in place. */
-  .lead-dialog[data-leaving][data-fade="true"] { animation: pour-fade-out 260ms ease both; }
+  .lead-dialog[data-leaving][data-fade="true"] { animation: pour-fade-out 180ms ease both; }
   .lead-dialog[data-leaving][data-fade="true"] .lead-layer { animation-name: none; }
   .lead-dialog[data-leaving][data-fade="true"] .lead-box, .lead-dialog[data-leaving][data-fade="true"] .lead-flow { animation: none; }
 }
@@ -757,13 +757,13 @@ html { scroll-padding-top: 80px; }
 /* Pop-up offer (LeadOffer): springs up from the bottom, lines come in one by one, then keeps moving while it waits:
    the red line runs along the top, the measure button pulses and gets a shine, the ruler and the phone wiggle. */
 @media (prefers-reduced-motion: no-preference) {
-  .lead-offer { animation: lead-offer-in 560ms cubic-bezier(.2,1.3,.4,1) both; }
-  .lead-offer-tab { animation: lead-offer-in 320ms ease-out both; }
-  .lead-offer[data-leaving] { animation: lead-offer-out 220ms ease-in both; }
-  .lead-offer-item { animation: lead-offer-item 420ms ease-out both; }
-  .lead-offer-item:nth-of-type(2) { animation-delay: 120ms; }
-  .lead-offer > form.lead-offer-item { animation-delay: 320ms; }
-  .lead-offer > p.lead-offer-item:last-child { animation-delay: 420ms; }
+  .lead-offer { animation: lead-offer-in 400ms cubic-bezier(.2,1.3,.4,1) both; }
+  .lead-offer-tab { animation: lead-offer-in 225ms ease-out both; }
+  .lead-offer[data-leaving] { animation: lead-offer-out 160ms ease-in both; }
+  .lead-offer-item { animation: lead-offer-item 300ms ease-out both; }
+  .lead-offer-item:nth-of-type(2) { animation-delay: 85ms; }
+  .lead-offer > form.lead-offer-item { animation-delay: 225ms; }
+  .lead-offer > p.lead-offer-item:last-child { animation-delay: 300ms; }
   .lead-offer-line { transform-origin: left; animation: lead-offer-line 3.2s ease-in-out 600ms infinite; }
   .lead-offer-cta { animation: lead-offer-pulse 2.4s ease-out 1s infinite; }
   .lead-offer-cta::after {
