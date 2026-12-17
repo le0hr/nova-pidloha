@@ -27,20 +27,22 @@ export default function Pagination({
         return params.size ? `${pathname}?${params.toString()}` : pathname;
     };
 
+    /** First, last, the current page and both its neighbours (so the next page is always one click away);
+     *  a gap of one page shows that page instead of "...". */
     const getPages = () => {
-        if (lastPage <= 5) {
-        return Array.from({ length: lastPage }, (_, i) => i + 1);
-        }
-
-        if (currentPage <= 3) {
-        return [1, 2, 3, "...", lastPage];
-        }
-
-        if (currentPage >= lastPage - 2) {
-        return [1, "...", lastPage - 2, lastPage - 1, lastPage];
-        }
-
-        return [1, "...", currentPage-1, currentPage, currentPage+1, "...", lastPage];
+        const from = Math.max(1, Math.min(currentPage - 1, lastPage - 2));
+        const to = Math.min(lastPage, Math.max(currentPage + 1, 3));
+        const shown = new Set([1, lastPage]);
+        for (let page = from; page <= to; page++) shown.add(page);
+        const sorted = [...shown].sort((a, b) => a - b);
+        const pages: (number | string)[] = [];
+        sorted.forEach((page, index) => {
+            const gap = index ? page - sorted[index - 1] : 1;
+            if (gap === 2) pages.push(page - 1);
+            else if (gap > 2) pages.push("...");
+            pages.push(page);
+        });
+        return pages;
     };
 
     const pages = getPages();
