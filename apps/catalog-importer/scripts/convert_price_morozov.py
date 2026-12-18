@@ -1,6 +1,6 @@
 """Convert the "ПП Морозов" floor price catalogue (.xls, cp1251) into an importer workbook (sheet "Підлога").
 
-Product = collection (Kronospan Super Natural, Variostep, Castello, Expert Choice, RedClic Park…, AGT Luna…);
+Product = collection (AGT Luna, Corvina…); Kronospan rows are skipped: the shop no longer sells it;
 variation = decor/colour. Price = "Оптовая" per unit (м2 for laminate) × MARKUP (env, default 1.4). Rows with no stock are skipped;
 duplicate decors keep the row with the largest stock. Products are written inactive until photos are added
 (PHOTOS=matches.json, path relative to OUT; a product with a photo becomes active).
@@ -87,6 +87,9 @@ def main() -> None:
             attrs = {}
         else:
             category, product = "Ламінат", collection_of(x["group"], x["name"])
+            if product.startswith("Kronospan"):  # the shop no longer sells Kronospan (2026-12-18)
+                skipped.append({"name": x["name"], "why": "Kronospan"})
+                continue
             if product.startswith("AGT") and re.search(r"(?i)PRK8\d\d", x["art"]):  # PRK8xx decors are AGT Corvina
                 product = "AGT Corvina"
             code = re.search(r"\b([KК]\d{3}|\d{4})\b", x["name"])
@@ -148,7 +151,7 @@ def main() -> None:
         cell.font = openpyxl.styles.Font(bold=True)
     book.save(out)
     Path(report).write_text(json.dumps({"items": list(best.values()), "skipped": skipped}, ensure_ascii=False, indent=1))
-    print(f"products {len(products)}, variations {len(best)}, skipped (no stock) {len(skipped)}, "
+    print(f"products {len(products)}, variations {len(best)}, skipped (no stock or Kronospan) {len(skipped)}, "
           f"duplicates merged {len(items) - len(best)}")
 
 
