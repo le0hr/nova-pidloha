@@ -38,20 +38,22 @@ def test_door_subclass_becomes_filter() -> None:
 
 def test_entrance_doors_and_vinyl_go_to_short_categories() -> None:
     flat = product("1", "Вхідні/Квартирні")
-    assert category_path(flat) == ["Двері", "Квартирні"]
+    assert category_path(flat) == ["Двері", "Вхідні"]
+    assert import_filters(flat) == {"Тип дверей": "Квартирні"}
+    assert category_path(product("3", "Вхідні двері/Вуличні")) == ["Двері", "Вхідні"]
     vinyl = product("2", "Вінілова підлога/Замкова SPC", sheet="Підлога")
     assert category_path(vinyl) == ["Підлога", "Вінілова підлога"]
     assert import_filters(vinyl) == {"Тип вінілу": "Замкова SPC"}
 
     records = desired_records(Catalog(products=[flat, vinyl]), {})
-    # The entrance category is the same CMS record as before, only moved up to the root.
-    key = stable_id("categories", "Двері", "Вхідні", "Квартирні")
-    assert records["categories"][key]["slug"] == "dveri-vhidni-kvartyrni"
+    # The entrance category is the same CMS record as before the subcategories were merged.
+    key = stable_id("categories", "Двері", "Вхідні")
+    assert records["categories"][key]["slug"] == "dveri-vhidni"
     assert records["categories"][key]["parent"] == {"$entity": "categories", "$id": stable_id("categories", "Двері")}
-    assert {c["name"] for c in records["categories"].values()} == {"Двері", "Квартирні", "Підлога", "Вінілова підлога"}
-    group, = records["filter-groups"].values()
-    value, = records["filter-codes"].values()
-    assert (group["slug"], value["slug"]) == ("typ-vinilu", "typ-vinilu-zamkova-spc")
+    assert {c["name"] for c in records["categories"].values()} == {"Двері", "Вхідні", "Підлога", "Вінілова підлога"}
+    slugs = {g["slug"] for g in records["filter-groups"].values()} | {v["slug"] for v in records["filter-codes"].values()}
+    assert slugs == {"typ-dverei", "typ-dverei-kvartyrni", "typ-vinilu", "typ-vinilu-zamkova-spc"}
+    value = records["filter-codes"][stable_id("filter-codes", "Тип вінілу", "Замкова SPC")]
     assert records["products"]["2"]["filter_values"] == [{"$entity": "filter-codes", "$id": value["external_id"]}]
 
 

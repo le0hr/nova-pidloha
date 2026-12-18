@@ -2,7 +2,7 @@
  * One-time: fewer categories, the same tree the importer now builds (apps/catalog-importer/app/strapi/mapping.py).
  *   Міжкімнатні/{Збірні, Каркасно-щитові, Приховані, Соснові} → Міжкімнатні + filter «Конструкція»
  *   Вінілова підлога/{Замкова SPC, Клейова LVT}               → Вінілова підлога + filter «Тип вінілу»
- *   Вхідні/{Квартирні, Вуличні}                               → directly under Двері
+ *   Вхідні/{Квартирні, Вуличні}                               → Вхідні + filter «Тип дверей»
  * The emptied categories are deleted; a full copy of them (texts, SEO, photo) is saved to the journal first.
  * Safe to run again: it continues from where it stopped.
  *
@@ -21,8 +21,9 @@ const MERGE = [
     ['zbirni', 'Збірні', 'filter-codes-24a9bb262945e5a03a459b36'], ['karkasno-shchytovi', 'Каркасно-щитові', 'filter-codes-a961238d2120a2078362b8a1'], ['prykhovani', 'Приховані', 'filter-codes-8146e17dc8af1620e0625495'], ['sosnovi', 'Соснові', 'filter-codes-6e74135fef71e782f070f6f3']] },
   { parent: 'pidloha-vinilova-pidloha', name: 'Тип вінілу', slug: 'typ-vinilu', id: 'filter-groups-b5f83857a454daf635dc9486', values: [
     ['zamkova-spc', 'Замкова SPC', 'filter-codes-b8b35a66c03cd92ee6523daf'], ['kleyova-lvt', 'Клейова LVT', 'filter-codes-4afaff90534bc1d76be94d85']] },
+  { parent: 'dveri-vhidni', name: 'Тип дверей', slug: 'typ-dverei', id: 'filter-groups-b4baaf782d035b26460182e5', values: [
+    ['kvartyrni', 'Квартирні', 'filter-codes-cea89fa8c8a8461da865a6cd'], ['vulychni', 'Вуличні', 'filter-codes-41a699bb542586885f22befb']] },
 ];
-const ENTRANCE = 'dveri-vhidni';
 
 /** Local CMS through the documents API. */
 function localStore(strapi) {
@@ -76,7 +77,21 @@ function remoteStore(url, token) {
 async function main(store) {
   const journal = path.join(process.cwd(), `.tmp/merge-categories-${REMOTE ? 'remote-' : ''}${Date.now()}.jsonl`);
   const note = (row) => APPLY && fs.appendFileSync(journal, JSON.stringify(row) + '\n');
-  const categories = await store.list('categories', {}, { parent: true, image: true, seo: true });
+  let categories = await store.list('categories', {}, { parent: true, image: true, seo: true });
+  // An earlier version of this script deleted «Вхідні»: bring it back from its journal copy (texts, SEO, photo).
+  if (!categories.some((item) => item.slug === 'dveri-vhidni')) {
+    const saved = fs.readdirSync(path.join(process.cwd(), '.tmp')).filter((name) => name.startsWith('merge-categories-')).sort().reverse()
+      .flatMap((name) => fs.readFileSync(path.join(process.cwd(), '.tmp', name), 'utf8').trim().split('\n').map((line) => JSON.parse(line)))
+      .find((row) => row.deleted?.slug === 'dveri-vhidni')?.deleted;
+    if (!saved) throw new Error('dveri-vhidni is missing and no journal copy was found');
+    const seo = saved.seo && Object.fromEntries(Object.entries(saved.seo).filter(([key, value]) => key !== 'id' && value !== null && typeof value !== 'object'));
+    console.log('restore dveri-vhidni');
+    if (APPLY) {
+      await store.save('categories', null, { name: saved.name, slug: saved.slug, description: saved.description, external_id: saved.external_id,
+        kind: saved.kind, parent: categories.find((item) => item.slug === 'dveri').documentId, image: saved.image?.id, seo });
+      categories = await store.list('categories', {}, { parent: true, image: true, seo: true });
+    } else categories.push({ ...saved, documentId: 'new', parent: categories.find((item) => item.slug === 'dveri') });
+  }
   const bySlug = new Map(categories.map((category) => [category.slug, category]));
   const productsOf = (category) => store.list('products', { category: { documentId: { $eq: category.documentId } } }, { filter_values: true });
   const doors = bySlug.get('dveri');
@@ -105,15 +120,6 @@ async function main(store) {
       }
       if (source) emptied.push(source);
     }
-  }
-  const entrance = bySlug.get(ENTRANCE);
-  if (entrance) {
-    for (const category of categories.filter((item) => item.parent?.documentId === entrance.documentId)) {
-      console.log(`${category.name} → ${doors.name}`);
-      if (APPLY) await store.save('categories', category.documentId, { parent: doors.documentId });
-      note({ category: category.documentId, parent: entrance.documentId });
-    }
-    emptied.push(entrance);
   }
   for (const category of emptied) {
     const left = APPLY ? (await productsOf(category)).length : 0;

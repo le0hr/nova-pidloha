@@ -129,7 +129,7 @@ TRANSLITERATION = dict(
 
 # Storefront structure on top of the supplier workbook classes.
 # Few categories, the details are filters: every interior door is in Двері/Міжкімнатні, every vinyl floor in
-# Підлога/Вінілова підлога, entrance doors are in Двері/Квартирні and Двері/Вуличні.
+# Підлога/Вінілова підлога, every entrance door in Двері/Вхідні.
 # Door subclass ("підклас") -> value of the filter «Конструкція».
 DOOR_CONSTRUCTIONS = {
     "збірні": "Збірні",
@@ -144,15 +144,11 @@ DOOR_CLASSES = {"міжкімнатні", "міжкімнатні двері", "
 DOOR_BRAND_CONSTRUCTIONS = {"city line": "Збірні"}
 VINYL_CLASS = "вінілова підлога"
 ENTRANCE_CLASSES = {"вхідні", "вхідні двері", "двері вхідні"}
-# Entrance categories used to be under Двері/Вхідні: their IDs and URLs keep that scope, so they stay the same records.
-CATEGORY_SCOPES = {
-    ("двері", "квартирні"): ("Двері", "Вхідні"),
-    ("двері", "вуличні"): ("Двері", "Вхідні"),
-}
 # Filters the importer sets itself: name -> (slug, category the group belongs to).
 IMPORT_FILTERS = {
     "Конструкція": ("konstruktsiia", ("Двері", "Міжкімнатні")),
     "Тип вінілу": ("typ-vinilu", ("Підлога", "Вінілова підлога")),
+    "Тип дверей": ("typ-dverei", ("Двері", "Вхідні")),
 }
 # Workbook classes merged into an existing class.
 CLASS_ALIASES = {"профіль": "З’єднувальний профіль"}
@@ -189,8 +185,8 @@ def category_path(product: Product) -> list[str] | None:
     middle = normalize(parts[1])
     if middle in DOOR_CLASSES or middle == VINYL_CLASS:
         return parts[:2]
-    if middle in ENTRANCE_CLASSES:
-        return [parts[0], *parts[2:]]
+    if middle in ENTRANCE_CLASSES:  # one record whatever the workbook calls it; its URL stays /catalog/dveri-vhidni
+        return [parts[0], "Вхідні"]
     return parts
 
 
@@ -203,6 +199,8 @@ def import_filters(product: Product) -> dict[str, str]:
         return {"Конструкція": value} if value else {}
     if middle == VINYL_CLASS and len(parts) > 2:
         return {"Тип вінілу": parts[2]}
+    if middle in ENTRANCE_CLASSES and len(parts) > 2:
+        return {"Тип дверей": parts[2]}
     return {}
 
 
@@ -273,8 +271,7 @@ def desired_records(
             continue
         parent = None
         for index, part in enumerate(parts):
-            scope = CATEGORY_SCOPES.get(tuple(normalize(p) for p in parts[: index + 1]), parts[:index])
-            parent = named("categories", part, *scope, parent=parent)
+            parent = named("categories", part, *parts[:index], parent=parent)
         if parent is not None:
             categories[p.external_id] = parent
 
