@@ -17,7 +17,7 @@ export default function ShopMap({ interactive, shops = SHOP_LOCATIONS, onClose }
         className={`absolute inset-0 h-full w-full border-0 ${interactive ? "" : "pointer-events-none"}`}
         tabIndex={interactive ? 0 : -1} allowFullScreen referrerPolicy="no-referrer-when-downgrade" />}
       {interactive && <div className="absolute inset-x-4 top-4 grid grid-cols-[auto_minmax(0,1fr)] items-start gap-2 text-[#333] md:flex md:items-center">
-        <button type="button" onClick={onClose} className="flex min-h-11 shrink-0 items-center justify-center rounded-none bg-[#35332e] px-3 text-sm font-bold text-white shadow md:px-4">Закрити мапу ×</button>
+        <button type="button" onClick={onClose} className="flex min-h-11 shrink-0 items-center justify-center rounded-none bg-ink px-3 text-sm font-bold text-white shadow md:px-4">Закрити мапу ×</button>
         <label className="min-w-0 shadow-lg md:ml-auto md:w-80">
           <span className="sr-only">Оберіть магазин</span>
           <select value={shop ? selected : "all"} onChange={(event) => setSelected(event.target.value)}

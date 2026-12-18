@@ -3,6 +3,8 @@
 
 /* Small text grows with the screen: the number is the design size in px, the clamp is phone → wide desktop. */
 @theme {
+  /* The one dark colour of the site (menu strip, footer, pop-up, banners); red is only for actions. */
+  --color-ink: #35332e;
   --text-fs10: clamp(11px, 10.6px + 0.1vw, 13px);
   --text-fs11: clamp(12px, 11.5px + 0.13vw, 14px);
   --text-fs12: clamp(13px, 12.4px + 0.15vw, 15.5px);
@@ -81,8 +83,8 @@ body {
 
 .topbar {
   height: 23px;
-  background: #1d1d1d;
-  color: #a5a5a5;
+  background: var(--color-ink);
+  color: #bdbdbd;
   padding: 0 calc((100% - 1260px) / 2);
   display: flex;
   align-items: center;
@@ -97,7 +99,7 @@ body {
   font-size: 13px;
 }
 .site-footer {
-  background: #1e1e1e;
+  background: var(--color-ink);
   color: white;
 }
 .footer-inner {
@@ -124,7 +126,7 @@ body {
 }
 .footer-inner p {
   max-width: 360px;
-  color: #a5a5a5;
+  color: #bdbdbd;
   font-size: 15px;
   line-height: 1.5;
 }
@@ -143,11 +145,11 @@ body {
   font-size: 14px;
 }
 .copyright {
-  border-top: 1px solid #363636;
+  border-top: 1px solid rgb(255 255 255 / 0.12);
   max-width: 1260px;
   margin: auto;
   padding: 15px 0 18px;
-  color: #8a8a8a;
+  color: #a8a8a8;
   font-size: 14px;
 }
 

@@ -146,9 +146,9 @@ export default function Hero({ slides, shops }: { slides: HeroSlide[]; shops?: S
         const dy = event.changedTouches[0].clientY - start.y;
         if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy)) selectSlide(currentIndex + (dx < 0 ? 1 : -1));
       }}
-      className="home-hero relative isolate w-full overflow-hidden bg-[#35332e] text-white">
+      className="home-hero relative isolate w-full overflow-hidden bg-ink text-white">
       {slides.map((background, index) => <div key={`${index}:${background.title}`} aria-hidden={index !== currentIndex} inert={index !== currentIndex}
-        className={`hero-media absolute inset-0 bg-[#35332e] ${index === currentIndex ? "opacity-100" : "pointer-events-none opacity-0"}`}>
+        className={`hero-media absolute inset-0 bg-ink ${index === currentIndex ? "opacity-100" : "pointer-events-none opacity-0"}`}>
         {background.kind === "map" ? <ShopMap shops={shops} interactive={index === currentIndex && mapInteractive} onClose={closeMap} /> : <>
           {background.image && <Image src={background.image} alt={background.imageAlt ?? (background.kind === "image" ? background.title : "")} fill sizes="100vw"
             className={`hero-photo object-cover ${background.mobileImage ? "hidden md:block" : ""}`} priority={index === currentIndex} unoptimized={!optimizable(background.image)} />}

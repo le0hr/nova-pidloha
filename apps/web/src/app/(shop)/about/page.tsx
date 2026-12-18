@@ -92,7 +92,7 @@ export default async function AboutPage() {
     </section>
 
     <Promotion promo={promo} />
-    <section aria-labelledby="steps-heading" className="bg-[#1e1e1e] text-white">
+    <section aria-labelledby="steps-heading" className="bg-ink text-white">
       <div className={section}>
         <div data-home-reveal="" className="grid gap-3 lg:grid-cols-2 lg:gap-20"><div><p className="mb-2 text-xs font-bold uppercase tracking-wide text-[#ff7773]">{page.stepsEyebrow}</p><h2 id="steps-heading" className="text-[26px] font-bold leading-tight md:text-[32px] 2xl:text-[36px]"><Rich text={page.stepsTitle} accent="text-[#ff7773]" /></h2></div><p className="max-w-lg self-end text-sm leading-7 text-[#bdbdbd]">{page.stepsText}</p></div>
         <ol className="mt-7 grid gap-6 sm:grid-cols-2 md:mt-10 lg:grid-cols-4">{page.steps.map((step, index) => <li data-home-reveal="" key={index} className="border-t border-[#484848] pt-4"><span className="text-sm font-semibold text-[#ff7773]">{String(index + 1).padStart(2, "0")}<span aria-hidden="true" className="ml-3 text-[#666]">/</span></span><h3 className="mt-3 text-lg font-bold md:mt-5">{step.title}</h3>{step.text && <p className="mt-2 text-sm leading-relaxed text-[#bdbdbd]">{step.text}</p>}</li>)}</ol>

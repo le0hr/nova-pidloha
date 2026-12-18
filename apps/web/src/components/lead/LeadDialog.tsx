@@ -137,7 +137,7 @@ export default function LeadDialog() {
             <div role="radiogroup" aria-label="Що вам потрібно" className="grid grid-cols-2 border border-[#e0e0e0]">
               {TABS.map((tab) => (
                 <button key={tab} type="button" role="radio" aria-checked={kind === tab} onClick={() => setKind(tab)}
-                  className={`min-h-10 px-1 text-fs12 font-semibold transition-colors ${kind === tab ? "bg-[#1a1a1a] text-white" : "bg-white text-[#1a1a1a] hover:bg-[#f5f5f5]"}`}>
+                  className={`min-h-10 px-1 text-fs12 font-semibold transition-colors ${kind === tab ? "bg-ink text-white" : "bg-white text-[#1a1a1a] hover:bg-[#f5f5f5]"}`}>
                   {LEAD_KINDS[tab].tab}
                 </button>
               ))}
