@@ -1,15 +1,11 @@
 import LineIcon from "@/components/LineIcon";
 import Link from "next/link";
-import { categoryHref } from "@/lib/catalog/categories";
+import { MAIN_CATEGORIES, categoryHref } from "@/lib/catalog/categories";
 import { telHref, type SiteContacts } from "@/lib/site-contacts";
 
 const PRODUCTS = [
-  { label: "Міжкімнатні двері", slug: "dveri-mizhkimnatni" },
-  { label: "Двері в квартиру", slug: "dveri-vhidni-kvartyrni" },
-  { label: "Вуличні двері", slug: "dveri-vhidni-vulychni" },
+  ...MAIN_CATEGORIES,
   { label: "Фурнітура", slug: "furnitura" },
-  { label: "Ламінат", slug: "pidloha-laminat" },
-  { label: "Вінілова підлога", slug: "pidloha-vinilova-pidloha" },
 ];
 
 /** Contacts come from CMS Global (phone, email, showrooms); nothing is shown for empty fields. */
@@ -27,7 +23,7 @@ export default function Footer({ contacts }: { contacts?: SiteContacts }) {
             </b>
           </div>
           <p>
-            Ламінат, вінілова підлога, міжкімнатні та вхідні двері, фурнітура — у виставкових залах
+            Ламінат, вінілова підлога, лінолеум, ковролін, міжкімнатні та вхідні двері — у виставкових залах
             у Черкасах і з доставкою по Україні.
           </p>
         </div>

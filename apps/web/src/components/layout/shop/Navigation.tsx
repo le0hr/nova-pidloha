@@ -1,111 +1,49 @@
 "use client";
 
 import Link from "next/link";
-import { useId, useState, type ReactNode } from "react";
 import { usePathname } from "next/navigation";
 
-import { categoryHref, categoryScope, flatSubcategories, type Category } from "@/lib/catalog/categories";
+import { MAIN_CATEGORIES, categoryHref, categoryScope, type Category } from "@/lib/catalog/categories";
 
-function CategorySection({ label, active, className, children }: {
-  label: string;
-  active: boolean;
-  className: string;
-  children: ReactNode;
-}) {
-  const [open, setOpen] = useState(active);
-  const panelId = useId();
-  return (
-    <div>
-      <button type="button" aria-expanded={open} aria-controls={panelId}
-        onClick={() => setOpen(value => !value)} className={`${className} w-full cursor-pointer text-left`}>
-        <span className="min-w-0 [overflow-wrap:anywhere]">{label}</span>
-        <span className="relative size-5 shrink-0" aria-hidden="true">
-          <span className="absolute left-1 top-1/2 h-0.5 w-3 -translate-y-1/2 bg-current" />
-          <span className={`absolute left-1/2 top-1 h-3 w-0.5 -translate-x-1/2 bg-current transition-transform duration-200 ease-out motion-reduce:transition-none ${open ? "scale-y-0" : "scale-y-100"}`} />
-        </span>
-      </button>
-      <div id={panelId} aria-hidden={!open} inert={!open}
-        className={`grid transition-[grid-template-rows,opacity] duration-200 ease-out motion-reduce:transition-none ${open ? "grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0"}`}>
-        <div className="min-h-0 overflow-hidden">{children}</div>
-      </div>
-    </div>
-  );
-}
-
+/** Головна, the six main categories (lib/catalog/categories.ts) and Про нас: the strip under the header and the phone menu. */
 export default function Navigation({ categories, mobile = false, onNavigate }: {
   categories: Category[];
   mobile?: boolean;
   onNavigate?: () => void;
 }) {
   const pathname = usePathname();
-  const roots = categories.filter(category => !category.parent);
-  const links = [
-    { label: "Головна", href: "/", active: pathname === "/" },
-    ...roots.map(category => ({
-      label: category.name,
-      href: categoryHref(category.slug),
-      active: categoryScope(categories, category).some(item => pathname === categoryHref(item.slug)),
-    })),
-    { label: "Про нас", href: "/about", active: pathname === "/about" },
-  ];
+  const links = MAIN_CATEGORIES.flatMap(({ slug, label }) => {
+    const category = categories.find(item => item.slug === slug);
+    if (!category) return [];
+    const active = categoryScope(categories, category).some(item => pathname === categoryHref(item.slug));
+    return [{ label, href: categoryHref(slug), active }];
+  });
 
-  // Every subcategory of a class as one flat list, largest (more general) first.
-  const renderSubcategories = (root: Category): React.ReactNode => {
-    const items = flatSubcategories(categories, root);
-    if (!items.length) return null;
+  const items = [{ label: "Головна", href: "/", active: pathname === "/" }, ...links, { label: "Про нас", href: "/about", active: pathname === "/about" }];
+
+  if (mobile) {
     return (
-      <ul className="flex flex-col gap-1">
-        {items.map(category => (
-          <li key={category.documentId} className="min-w-0">
-            <Link href={categoryHref(category.slug)} onClick={onNavigate}
-              aria-current={pathname === categoryHref(category.slug) ? "page" : undefined}
-              className="flex min-h-11 min-w-0 items-center border border-transparent px-2 py-2 text-sm [overflow-wrap:anywhere] text-[#1a1a1a] transition-colors duration-150 ease-out motion-reduce:transition-none hover:border-[#e53935]/30 hover:bg-[#fff5f5] hover:text-[#e53935] aria-[current=page]:border-[#e53935]/30 aria-[current=page]:bg-[#fff5f5] aria-[current=page]:text-[#e53935] focus-visible:outline-2 focus-visible:outline-[#e53935]">
-              {category.name}
-            </Link>
-          </li>
-        ))}
-      </ul>
-    );
-  };
-
-  if (mobile) return (
-    <nav aria-label="Каталог та меню" className="flex flex-col gap-2">
-      {links.map(link => {
-        const root = roots.find(category => categoryHref(category.slug) === link.href);
-        const descendants = root ? categoryScope(categories, root).filter(item => item.documentId !== root.documentId) : [];
-        const linkClass = `flex min-h-12 items-center justify-between gap-3 border px-4 py-3 text-sm font-semibold transition-colors duration-150 ease-out motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-[#e53935] ${link.active ? "border-[#e53935] bg-white text-[#e53935]" : "border-[#e0e0e0] bg-white text-[#1a1a1a] hover:border-[#e53935] hover:bg-[#fafafa] hover:text-[#e53935]"}`;
-        return descendants.length ? (
-          <CategorySection key={`${link.href}:${pathname}`} label={link.label} active={link.active} className={linkClass}>
-            <div className="px-4 pb-2 pt-2">
-              <Link href={link.href} onClick={onNavigate} aria-current={pathname === link.href ? "page" : undefined} className="mb-2 flex min-h-11 items-center justify-center border border-[#e53935]/50 bg-white px-3 text-sm font-semibold text-[#e53935] transition-colors duration-150 ease-out motion-reduce:transition-none hover:border-[#e53935] hover:bg-[#fff5f5] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#e53935]">Усі товари</Link>
-              {root && renderSubcategories(root)}
-            </div>
-          </CategorySection>
-        ) : <Link key={link.href} href={link.href} onClick={onNavigate} aria-current={link.active ? "page" : undefined} className={linkClass}>{link.label}</Link>;
-      })}
-    </nav>
-  );
-
-  return (
-    <nav aria-label="Категорії товарів" className="flex flex-wrap items-center justify-center gap-x-5 gap-y-2">
-      {links.map((link) => {
-        return (
-          <Link
-            key={link.href}
-            href={link.href}
-            onClick={onNavigate}
-            aria-current={link.active ? "page" : undefined}
-            className={`font-['Outfit',sans-serif] text-fs14 whitespace-nowrap transition-colors duration-150 ease-out motion-reduce:transition-none ${
-              link.active
-                ? "font-bold !text-[#e53935]"
-                    : "font-medium text-[#1a1a1a] hover:text-[#e53935]"
-                }
-            `}
-          >
+      <nav aria-label="Каталог та меню" className="flex flex-col gap-2">
+        {items.map(link => (
+          <Link key={link.href} href={link.href} onClick={onNavigate} aria-current={link.active ? "page" : undefined}
+            className={`flex min-h-12 items-center border px-4 py-3 text-sm font-semibold transition-colors duration-150 ease-out motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-[#e53935] ${link.active ? "border-[#e53935] bg-white text-[#e53935]" : "border-[#e0e0e0] bg-white text-[#1a1a1a] hover:border-[#e53935] hover:bg-[#fafafa] hover:text-[#e53935]"}`}>
             {link.label}
           </Link>
-        );
-      })}
+        ))}
+      </nav>
+    );
+  }
+
+  return (
+    <nav aria-label="Каталог та меню" className="flex w-full items-center justify-between gap-x-4">
+      {items.map((link, index) => (
+        <Link key={link.href} href={link.href} onClick={onNavigate} aria-current={link.active ? "page" : undefined} aria-label={index ? undefined : link.label}
+          className={`flex h-12 items-center font-['Outfit',sans-serif] text-fs14 whitespace-nowrap text-white transition-[color,box-shadow] duration-150 ease-out motion-reduce:transition-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-white ${
+            link.active ? "font-bold shadow-[inset_0_-3px_#e53935]" : "font-medium text-white/80 hover:text-white hover:shadow-[inset_0_-3px_#ffffff40]"}`}>
+          {/* Головна is the house icon: the logo leads home too, the strip stays light. */}
+          {index ? link.label : <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" aria-hidden="true"><path d="M3 11 12 4l9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z" /></svg>}
+        </Link>
+      ))}
     </nav>
   );
 }

@@ -112,17 +112,23 @@ export default function Header({ categories, actions }: { categories: Category[]
       <div className="desktop-header hidden h-[84px] items-center lg:flex">
         <div className="content-container page-gutter flex w-full items-center justify-between gap-6 !py-0">
           <Brand />
-          <Navigation categories={categories} />
+          {/* On a computer the search is a field of its own; the magnifier and the panel are for the phone. */}
+          <div className="min-w-0 max-w-[600px] flex-1"><SearchBox placeholder="Пошук товарів" /></div>
           <div className="flex shrink-0 items-center gap-2">
             {/* the main action of the site while online checkout is off. */}
             <RotatingLeadButton actions={actions} source="header"
-              className="hidden h-11 items-center bg-[#e53935] text-white transition-colors hover:bg-[#c62828] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#e53935] xl:flex" />
-            <SearchToggle open={searchOpen} onClick={toggleSearch} />
+              className="hidden h-11 items-center bg-[#e53935] text-white transition-colors hover:bg-[#c62828] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#e53935] lg:flex" />
             <CartButton />
           </div>
         </div>
       </div>
-      <div id="site-search" ref={searchPanel} className="unroll search-panel" data-state={searchOpen ? "open" : "closed"} inert={!searchOpen}>
+      {/* Головна, the six categories and Про нас: a dark strip of their own under the logo row. */}
+      <div className="desktop-nav hidden bg-ink lg:block">
+        <div className="content-container page-gutter flex h-12 items-center !py-0">
+          <Navigation categories={categories} />
+        </div>
+      </div>
+      <div id="site-search" ref={searchPanel} className="unroll search-panel lg:hidden" data-state={searchOpen ? "open" : "closed"} inert={!searchOpen}>
         <div className={`min-h-0 ${searchOpen && searchSettled ? "overflow-visible" : "overflow-hidden"}`}>
           <div className="search-panel-body border-t border-[#e0e0e0] bg-white">
             <div className="content-container page-gutter mx-auto max-w-[920px] !py-3 lg:!py-4">

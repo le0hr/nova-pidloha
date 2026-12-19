@@ -252,12 +252,8 @@ select {
     font-size: clamp(13px, calc(0.72vw + 2px), 16px);
   }
 
-  .desktop-header nav {
-    gap: clamp(28px, 1.8vw, 36px);
-  }
-
-  .desktop-header nav a {
-    font-size: clamp(16px, calc(0.9vw + 2px), 19px);
+  .desktop-nav nav a {
+    font-size: clamp(15px, calc(0.9vw + 2px), 19px);
   }
 
   .catalog-content {
@@ -448,7 +444,7 @@ select {
 
 html { scroll-padding-top: 80px; }
 @media (min-width: 1024px) {
-  html { scroll-padding-top: 120px; }
+  html { scroll-padding-top: 150px; }
 }
 @media (prefers-reduced-motion: no-preference) {
   /* The menu pours out of the burger button (Header.tsx sets --menu-x/--menu-y) and back into it: the red layer runs ahead,

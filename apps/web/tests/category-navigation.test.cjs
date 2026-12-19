@@ -11,18 +11,25 @@ const categories = [
   {documentId: 'floor', name: 'Підлога', slug: 'categories-imported-floor', parent: null},
 ];
 
-test('header links use imported root slugs and highlight the parent on a child page', () => {
+test('header strip and phone menu: Головна, the six main categories, Про нас; the current one highlighted', () => {
+  const tree = [
+    ...categories,
+    {documentId: 'laminate', name: 'Ламінат', slug: 'pidloha-laminat', parent: {documentId: 'floor'}},
+    {documentId: 'entrance', name: 'Вхідні', slug: 'dveri-vhidni', parent: {documentId: 'doors'}},
+    {documentId: 'flat', name: 'Квартирні', slug: 'dveri-vhidni-kvartyrni', parent: {documentId: 'entrance'}},
+  ];
   const load = loader({
-    'next/navigation': {usePathname: () => '/catalog/imported-interior'},
+    'next/navigation': {usePathname: () => '/catalog/dveri-vhidni-kvartyrni'},
     'next/link': {__esModule: true, default: ({children, ...props}) => React.createElement('a', props, children)},
   });
   const Navigation = load(src('components/layout/shop/Navigation.tsx')).default;
-  const html = renderToStaticMarkup(React.createElement(Navigation, {categories}));
-  assert.match(html, /href="\/catalog\/categories-imported-doors" aria-current="page"/);
-  assert.match(html, /href="\/catalog\/categories-imported-floor"/);
-  assert.doesNotMatch(html, /mizhkimnatni-dveri|\/catalog\/pidloha|href="\/catalog\/imported-interior"/);
-  const mobile = renderToStaticMarkup(React.createElement(Navigation, {categories, mobile: true}));
-  assert.match(mobile, /categories-imported-doors/);
+  const html = renderToStaticMarkup(React.createElement(Navigation, {categories: tree}));
+  // Missing main categories are left out; roots and subcategories are never links.
+  assert.deepEqual([...html.matchAll(/href="([^"]+)"/g)].map(m => m[1]), ['/', '/catalog/pidloha-laminat', '/catalog/dveri-vhidni', '/about']);
+  assert.match(html, /href="\/catalog\/dveri-vhidni" aria-current="page"[^>]*>Вхідні двері</);
+  const mobile = renderToStaticMarkup(React.createElement(Navigation, {categories: tree, mobile: true}));
+  assert.match(mobile, /href="\/"[^>]*>Головна<.*>Ламінат<.*>Вхідні двері<.*href="\/about"[^>]*>Про нас</s);
+  assert.doesNotMatch(mobile, /aria-expanded|Квартирні/);
 });
 
 test('selected root includes its imported class but never another root', () => {

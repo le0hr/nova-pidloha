@@ -12,6 +12,16 @@ export type Category = {
 };
 export const categoryHref = (slug: string) => `/catalog/${encodeURIComponent(slug)}`;
 
+/** The only categories the site is navigated by (header, phone menu): no submenus, the details are filters inside. */
+export const MAIN_CATEGORIES = [
+  { slug: "pidloha-laminat", label: "Ламінат" },
+  { slug: "pidloha-vinilova-pidloha", label: "Вінілова підлога" },
+  { slug: "dveri-mizhkimnatni", label: "Міжкімнатні двері" },
+  { slug: "dveri-vhidni", label: "Вхідні двері" },
+  { slug: "pidloha-linoleum", label: "Лінолеум" },
+  { slug: "pidloha-kovrolin", label: "Ковролін" },
+];
+
 /** Never shown: moulding (sold only as door add-ons), underlay, entrance door covers. Their products stay in the CMS for the importer. */
 const HIDDEN = new Set(["komplektuiuchi", "pidloha-pidlozhka", "dveri-nakladky-na-vkhidni-dveri"]);
 /** Always at the end of the lists, whatever the number of products. */

@@ -15,10 +15,11 @@ const price = (value: number, unit?: string) => `${Math.round(value).toLocaleStr
  * Search field with live suggestions (categories + first products). Enter or "Усі результати" opens /search.
  * Keyboard: ↑/↓ moves through suggestions, Enter opens the highlighted one, Esc closes.
  */
-export default function SearchBox({ initialQuery = "", variant = "header", autoFocus = false, onNavigate }: {
+export default function SearchBox({ initialQuery = "", variant = "header", autoFocus = false, placeholder = "Пошук: ламінат Egger, двері Korfad, ручка…", onNavigate }: {
   initialQuery?: string;
   variant?: "header" | "page";
   autoFocus?: boolean;
+  placeholder?: string;
   onNavigate?: () => void;
 }) {
   const router = useRouter();
@@ -72,7 +73,7 @@ export default function SearchBox({ initialQuery = "", variant = "header", autoF
           <circle cx="9" cy="9" r="6" stroke="currentColor" strokeWidth="1.8" /><path d="m14 14 4 4" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
         </svg>
         <input
-          type="search" value={query} autoFocus={autoFocus} placeholder="Пошук: ламінат Egger, двері Korfad, ручка…"
+          type="search" value={query} autoFocus={autoFocus} placeholder={placeholder}
           aria-label="Пошук по каталогу" role="combobox" aria-expanded={showList} aria-controls={listId} aria-autocomplete="list"
           aria-activedescendant={active >= 0 ? `${listId}-${active}` : undefined}
           onChange={(event) => { setQuery(event.target.value); setOpen(true); }}

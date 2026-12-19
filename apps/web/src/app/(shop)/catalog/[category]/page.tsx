@@ -2,7 +2,6 @@ import { countProducts, getProducts } from "@/lib/services/catalog.service";
 import { isColorCatalog } from "@/lib/catalog/floor-cards";
 import { getCatalogContext } from "@/lib/services/catalog-page.service";
 import Filters from "@/components/catalog/Filters";
-import SubclassSelector from "@/components/catalog/SubclassSelector";
 import CatalogBanner from "@/components/catalog/CatalogBanner";
 import { getCatalogBanner } from "@/lib/services/catalog-banner.service";
 import Total from "@/components/catalog/Total";
@@ -78,7 +77,7 @@ export default async function CatalogPage({
 
   const context = await getCatalogContext(category);
   if (!context) notFound();
-  const { categories, current, scope, ancestors, filters } = context;
+  const { current, scope, ancestors, filters } = context;
   const [{ products, pagination }, banner] = await Promise.all([getProducts(query, filters, scope), getCatalogBanner(current, ancestors)]);
   if (pagination.page > Math.max(1, pagination.pageCount)) {
     const params = new URLSearchParams();
@@ -110,7 +109,7 @@ export default async function CatalogPage({
           
           {/* Title */}
           <div
-            className="flex items-baseline justify-between animate-fade-up"
+            className="relative z-30 flex items-baseline justify-between animate-fade-up"
             style={{ animationDelay: "0.06s" }}
           >
             <div className="flex items-baseline gap-[12px] md:gap-[16px]">
@@ -125,12 +124,11 @@ export default async function CatalogPage({
             </div>
           </div>
 
-          {/* Phones have the categories in the side menu: a banner from the CMS stands here instead. */}
+          {/* The site is navigated by six categories only (header, phone menu): a banner from the CMS stands here. */}
           {banner && <CatalogBanner banner={banner} />}
-          <SubclassSelector categories={categories} current={current} />
 
           {/* Mobile filter + sort */}
-          <div className="flex xl:hidden items-center gap-[8px]">
+          <div className="relative z-30 flex xl:hidden items-center gap-[8px]">
             <MobileFilterButton />
             <div className="flex-1">
               <SortDropdown mobile />
