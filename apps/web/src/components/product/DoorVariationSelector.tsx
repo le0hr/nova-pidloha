@@ -1,15 +1,16 @@
 "use client";
 
-import { useState } from "react";
 import type { ReactNode } from "react";
 import DoorDecorSelector from "./DoorDecorSelector";
 import { StepHeader } from "./StepHeader";
 import ColorSelector from "./ColorSelector";
 import AccentSelector from "./AccentSelector";
 import { VariationState } from "@/types/product";
-import { describeRules, snapSize, type Dimension, type Size, type SizeRule } from "@/lib/catalog/sizing";
+import LeadButton from "@/components/lead/LeadButton";
+import LineIcon from "@/components/LineIcon";
+import type { Dimension, Size, SizeRule } from "@/lib/catalog/sizing";
 
-/** Door size: standard values as buttons; a typed-in value where the CMS has non-standard rules for that dimension. */
+/** Door size: buttons only; another size is a request to a manager. */
 export interface SizeOptions {
   widths: number[];
   heights: number[];
@@ -22,37 +23,13 @@ export interface SizeOptions {
   /** Catalog notes for the chosen size. */
   notes: string[];
   onPick: (size: Partial<Size>) => void;
+  /** For the "other size" request. */
+  productName: string;
 }
 
-const chip = (active: boolean) => `min-h-9 px-3 font-['Outfit',sans-serif] text-fs13 transition-colors ${
-  active ? "bg-white outline outline-1 outline-[#e53935] font-semibold text-[#e53935]" : "bg-[#f5f5f5] text-[#1a1a1a] hover:bg-[#eee]"}`;
-
-/** Typed size: rounded up to the allowed step when the field is left (or Enter is pressed). */
-function SizeInput({ label, value, allowed, onCommit }: { label: string; value: number; allowed: number[]; onCommit: (value: number) => void }) {
-  const [draft, setDraft] = useState<string | null>(null);
-  const commit = () => {
-    if (draft === null) return;
-    const typed = parseInt(draft, 10);
-    setDraft(null);
-    if (Number.isFinite(typed) && typed > 0) onCommit(snapSize(typed, allowed));
-  };
-  return (
-    <label className="flex-1 flex flex-col gap-1">
-      <span className="font-['Outfit',sans-serif] text-fs12 text-[#9e9e9e]">{label}</span>
-      <input
-        type="number"
-        inputMode="numeric"
-        min={allowed[0]}
-        max={allowed[allowed.length - 1]}
-        value={draft ?? String(value)}
-        onChange={(event) => setDraft(event.target.value)}
-        onBlur={commit}
-        onKeyDown={(event) => { if (event.key === "Enter") event.currentTarget.blur(); }}
-        className="w-full border border-[#e0e0e0] bg-white px-3 py-2 font-['Outfit',sans-serif] text-fs13 text-[#1a1a1a] outline-none focus:border-[#bbb]"
-      />
-    </label>
-  );
-}
+/** Same look as the decor and glass options above, four to a row. */
+const chip = (active: boolean) => `flex min-h-11 items-center justify-center bg-white px-2 py-2 font-['Outfit',sans-serif] product-option-btn transition-colors ${
+  active ? "outline outline-2 outline-[#e53935] font-bold text-[#e53935]" : "outline outline-1 outline-[#e0e0e0] font-semibold text-[#1a1a1a] hover:outline-[#bbb]"}`;
 
 interface Props {
   beforeDimensions?: ReactNode;
@@ -83,8 +60,7 @@ export default function VariationSelector({ value, onChange, options, beforeDime
   const dimensions = sizes ? ([
     { key: "width", label: "Ширина, мм", standards: sizes.widths },
     { key: "height", label: "Висота, мм", standards: sizes.heights },
-  ] as const).filter((dimension) => dimension.standards.length > 0 || sizes.rules[dimension.key].length > 0) : [];
-  const typed = dimensions.filter((dimension) => sizes!.rules[dimension.key].length > 0);
+  ] as const).filter((dimension) => dimension.standards.length > 0) : [];
 
   return (
     <div className="flex flex-col gap-5 w-full">
@@ -96,11 +72,10 @@ export default function VariationSelector({ value, onChange, options, beforeDime
       {sizes && <div className="flex flex-col gap-2.5">
         <StepHeader label={`Крок ${total}: Розмір`} step={`${total}/${total}`} />
 
-        {/* Standard sizes only */}
-        {dimensions.filter((dimension) => !sizes.rules[dimension.key].length).map((dimension) => (
+        {dimensions.map((dimension) => (
           <div key={dimension.key} className="flex flex-col gap-1">
             <span className="font-['Outfit',sans-serif] text-fs12 text-[#9e9e9e]">{dimension.label}</span>
-            <div className="flex flex-wrap gap-1.5">
+            <div className="grid grid-cols-4 gap-2">
               {dimension.standards.map((size) => (
                 <button key={size} type="button" aria-pressed={sizes.value[dimension.key] === size}
                   onClick={() => sizes.onPick({ [dimension.key]: size })} className={chip(sizes.value[dimension.key] === size)}>{size}</button>
@@ -109,20 +84,11 @@ export default function VariationSelector({ value, onChange, options, beforeDime
           </div>
         ))}
 
-        {/* Any size within the rules, rounded up to the step */}
-        {typed.length > 0 && <div className="flex flex-col gap-1.5">
-          <div className="flex gap-3">
-            {typed.map((dimension) => (
-              <SizeInput key={dimension.key} label={dimension.label} value={sizes.value[dimension.key]} allowed={sizes.allowed[dimension.key]}
-                onCommit={(size) => sizes.onPick({ [dimension.key]: size })} />
-            ))}
-          </div>
-          {typed.map((dimension) => (
-            <span key={dimension.key} className="font-['Outfit',sans-serif] text-fs12 text-[#9e9e9e]">
-              {dimension.key === "width" ? "Ширина" : "Висота"}: {describeRules(dimension.standards, sizes.rules[dimension.key])}
-            </span>
-          ))}
-        </div>}
+        <LeadButton request={{ kind: "consultation", source: "product", productName: sizes.productName,
+          comment: "Потрібен інший розмір дверей, ширина × висота: " }}
+          className="flex w-fit items-center gap-2 font-['Outfit',sans-serif] text-fs12 font-semibold text-[#e53935] underline decoration-[#e53935]/40 underline-offset-4 transition-colors hover:decoration-[#e53935]">
+          <LineIcon name="phone" className="w-4" />Потрібен інший розмір? Зв’яжіться з менеджером
+        </LeadButton>
 
         {sizes.notes.map((note) => (
           <div key={note} className="flex items-start gap-2 border-l-[3px] border-[#9e9e9e] bg-[#f5f5f5] px-3 py-2">

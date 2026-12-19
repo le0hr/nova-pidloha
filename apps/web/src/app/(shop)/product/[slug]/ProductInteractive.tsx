@@ -17,7 +17,7 @@ import { ProductReturnData } from "@/types/product";
 import type { ProductConfig } from "@/lib/catalog/item-link";
 import { boardSize, packArea } from "@/lib/catalog/floor";
 import { maxLength, rollWidths, snapLength } from "@/lib/catalog/roll";
-import { allowedValues, nearestStandard, rulesFor, sizeKeys, sizeOf, sizePercent, sizedPrice, snapSize, standardFromCharacteristics,
+import { allowedValues, nearestStandard, sizeKeys, sizeOf, sizePercent, sizedPrice, snapSize, standardFromCharacteristics,
   standardSizes, variationForSize, type Size } from "@/lib/catalog/sizing";
 
 const NO_ACCENT = "Без скла";
@@ -52,6 +52,9 @@ function buildOptions(variations: ProductVariation[], selection: VariationState)
   const sort = (values: Set<string>) => Array.from(values).sort((a, b) => a.localeCompare(b, "uk"));
   return { decor: sort(decor), decor_color: sort(colors), decor_glass: sort(glasses) };
 }
+
+/** Sizes of interior doors sold in the shop; others are made to order through a manager. */
+const INTERIOR_SIZES = { width: [600, 700, 800, 900], height: [2000] };
 
 export default function DynamicField({ product, config }: { product: ProductReturnData;
   /** Configuration from a cart link. */
@@ -90,6 +93,7 @@ export default function DynamicField({ product, config }: { product: ProductRetu
 
   // Doors priced the same in every size: standard sizes from the characteristics.
   const isDoor = !isFloor && !isHardware;
+  const isInterior = category === "dveri-mizhkimnatni" || category.startsWith("dveri-mizhkimnatni-");
   const fallbackStandard = useMemo(() => standardFromCharacteristics(product.characteristics), [product.characteristics]);
   const [selection, setSelection] = useState<VariationState>(() => {
     const start = linked ?? variations[0];
@@ -169,16 +173,20 @@ export default function DynamicField({ product, config }: { product: ProductRetu
     setSelection(withSize(toState(next, requested), next));
   };
 
-  // Size: standard values (variations or characteristics); non-standard only where the CMS has rules for it.
+  // Size: only buttons; any other size goes through a manager (no typed sizes, no non-standard surcharge).
   const standard = hasSizes ? standardSizes(variations, selectedVariation) : null;
-  const standards = {
+  const own = {
     width: standard ? (keys.width ? standard.widths : []) : fallbackStandard.width,
     height: standard ? (keys.height ? standard.heights : []) : fallbackStandard.height,
   };
-  const rules = {
-    width: isDoor ? rulesFor(product.sizeRules, "width", selection.decor, selection.decor_color) : [],
-    height: isDoor ? rulesFor(product.sizeRules, "height", selection.decor, selection.decor_color) : [],
+  // Interior doors: always 600–900 × 2000 (of those a sized model really has); entrance doors keep their own sizes.
+  const pick = (dimension: keyof typeof INTERIOR_SIZES) => {
+    if (!isInterior) return own[dimension];
+    const shared = INTERIOR_SIZES[dimension].filter((value) => !keys[dimension] || own[dimension].includes(value));
+    return shared.length ? shared : own[dimension];
   };
+  const standards = { width: pick("width"), height: pick("height") };
+  const rules = { width: [], height: [] };
   const allowed = { width: allowedValues(standards.width, rules.width), height: allowedValues(standards.height, rules.height) };
   // Another decor may allow fewer sizes: the chosen size is always shown and priced rounded to what is allowed now.
   const chosenSize: Size = { width: snapSize(selection.width, allowed.width), height: snapSize(selection.height, allowed.height) };
@@ -212,6 +220,7 @@ export default function DynamicField({ product, config }: { product: ProductRetu
     custom: isCustomSize,
     notes: product.sizeNotes.filter((note) => chosenSize[note.dimension] === note.value).map((note) => note.text),
     onPick: pickSize,
+    productName,
   } : undefined;
   // Cart: the chosen size when both are known (sized variations keep their own width/height otherwise).
   const cartSize = sizes && standards.width.length && standards.height.length ? { ...chosenSize, custom: isCustomSize, percent } : undefined;
