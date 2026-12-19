@@ -11,15 +11,24 @@ import { markOfferClosed, markOfferDone, offerState, useLeadStore } from "@/stor
 const START_KEY = "np_lead_offer_start";
 /** Nothing opens in the first seconds, whatever the visitor does. */
 const CALM_MS = 5000;
+/** Below the `sm` breakpoint: the round button and the bubble (see LeadOffer). */
+const EXPAND_MS = 4000;
+const EXPAND_EVERY = 25000;
+const isPhone = () => !window.matchMedia("(min-width: 640px)").matches;
 
 /**
  * The pop-up offer (CMS Global → "Спливаюча пропозиція"): a card in the corner that names what the customer gets on this
  * page (laminate, doors, roll floors, the rest) and takes the phone number right there. It opens after N seconds on the
  * site, on the second product, or when the mouse leaves for the browser tabs; never over the cart or the request form.
  * Closed, it becomes a small button in the corner (see offerState for the pauses).
+ * On a phone there is no card: a round button in the corner (like the call-back buttons of other shops) is there from the
+ * start and opens the request form; after N seconds and then every EXPAND_EVERY it opens into a pill with the offer for
+ * EXPAND_MS. It stops doing that for a day once used, for 30 days after a request. The card with the phone field is for
+ * wider screens.
  */
 export default function LeadOffer({ offer, phone: shopPhone }: { offer: Offer; phone?: string }) {
   const [view, setView] = useState<"none" | "card" | "button">("none");
+  const [expanded, setExpanded] = useState(false);
   const [leaving, setLeaving] = useState(false);
   const [phone, setPhone] = useState("");
   const [error, setError] = useState("");
@@ -31,21 +40,37 @@ export default function LeadOffer({ offer, phone: shopPhone }: { offer: Offer; p
   const product = useLeadStore((state) => state.product);
   const viewed = useLeadStore((state) => state.viewed.length);
   const cartOpen = useCartStore((state) => state.isOpen);
+  const openLead = useLeadStore((state) => state.openLead);
 
   const category = product?.category ?? pathname.match(/^\/catalog\/([^/]+)/)?.[1];
   const section = offerPage(category);
   const copy = section ? offer.pages[section] : offer;
 
   useEffect(() => {
-    if (!offer.enabled || view !== "none") return;
+    if (!offer.enabled) return;
+    const phone = isPhone();
+    if (phone ? view === "card" : view !== "none") return;
     const state = offerState();
-    if (state === "hidden") return;
     let start = Date.now();
     try {
       start = Number(sessionStorage.getItem(START_KEY)) || start;
       sessionStorage.setItem(START_KEY, String(start));
     } catch {}
     const mounted = Date.now();
+    if (phone) {
+      const shown = setTimeout(() => setView((current) => current === "none" ? "button" : current), 0);
+      let timer: ReturnType<typeof setTimeout> | undefined;
+      const cycle = (wait: number) => {
+        timer = setTimeout(() => {
+          if (offerState() !== "open") return;
+          setExpanded(true);
+          timer = setTimeout(() => { setExpanded(false); cycle(EXPAND_EVERY); }, EXPAND_MS);
+        }, wait);
+      };
+      if (state === "open") cycle(Math.max(CALM_MS, start + offer.delaySeconds * 1000 - mounted));
+      return () => { clearTimeout(shown); clearTimeout(timer); setExpanded(false); };
+    }
+    if (state === "hidden") return;
     if (state === "button") {
       const timer = setTimeout(() => setView("button"), 0);
       return () => clearTimeout(timer);
@@ -65,22 +90,34 @@ export default function LeadOffer({ offer, phone: shopPhone }: { offer: Offer; p
   // A request sent from the form or an order placed meanwhile: the offer has done its job.
   const blocked = formOpen || cartOpen || pathname.startsWith("/checkout");
   useEffect(() => {
-    if (blocked || view === "none" || sentTo || offerState() !== "hidden") return;
+    if (blocked || view === "none" || sentTo || offerState() !== "hidden" || isPhone()) return;
     const timer = setTimeout(() => setView("none"), 0);
     return () => clearTimeout(timer);
   }, [blocked, view, sentTo]);
 
   if (view === "none" || blocked) return null;
 
-  if (view === "button") {
-    return (
-      <button type="button" onClick={() => setView("card")} aria-label={copy.title}
-        className="lead-offer-tab fixed right-3 bottom-[max(12px,env(safe-area-inset-bottom))] z-30 flex size-12 items-center justify-center gap-2 bg-[#e53935] text-fs13 font-bold text-white shadow-[0_8px_24px_#00000040] transition-colors hover:bg-[#c62828] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1a1a1a] sm:right-5 sm:bottom-5 sm:w-auto sm:px-4">
-        <LineIcon name={copy.kind === "measure" ? "ruler" : "phone"} className="w-5" />
-        <span className="hidden sm:inline">{copy.buttonLabel}</span>
-      </button>
-    );
-  }
+  /** Phone: the request form instead of the card; the bubble becomes the round button again. */
+  const ask = () => {
+    trackEvent("lead_offer_open_form", { page: location.pathname });
+    // Used is as good as closed: the bubble does not come back for a day.
+    if (offerState() === "open") markOfferClosed();
+    setExpanded(false);
+    setView("button");
+    openLead({ kind: copy.kind, source: "popup", productName: product?.name, comment: `Пропозиція: ${copy.title}` });
+  };
+  // Round on a phone, now and then opened into a pill with the offer; a labelled tab on wider screens.
+  const tab = (
+    <button type="button" onClick={() => (isPhone() ? ask() : setView("card"))} aria-label={copy.buttonLabel}
+      className={`lead-offer-tab fixed right-3 bottom-[max(12px,env(safe-area-inset-bottom))] z-30 flex h-14 min-w-14 items-center justify-center rounded-full bg-[#e53935] px-4 text-fs13 font-bold text-white shadow-[0_8px_24px_#00000040] transition-colors hover:bg-[#c62828] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1a1a1a] sm:right-5 sm:bottom-5 sm:h-12 sm:gap-2 sm:rounded-none ${expanded ? "lead-offer-cta overflow-hidden" : ""}`}>
+      <LineIcon name={copy.kind === "measure" ? "ruler" : "phone"} className="w-6 shrink-0 sm:w-5" />
+      <span aria-hidden="true" className={`overflow-hidden text-ellipsis whitespace-nowrap transition-[max-width,opacity,margin] duration-500 ease-out motion-reduce:transition-none sm:hidden ${expanded
+        ? "ml-2 max-w-[calc(100vw-88px)] opacity-100" : "max-w-0 opacity-0"}`}>{copy.title} →</span>
+      <span className="hidden sm:inline">{copy.buttonLabel}</span>
+    </button>
+  );
+
+  if (view === "button") return tab;
 
   // Plays the exit animation, then leaves the button (reduced motion: no animation, no animationend → at once).
   const close = () => {
@@ -110,7 +147,7 @@ export default function LeadOffer({ offer, phone: shopPhone }: { offer: Offer; p
     <aside aria-labelledby="lead-offer-title" data-leaving={leaving || undefined}
       onKeyDown={(event) => { if (event.key === "Escape") close(); }}
       onAnimationEnd={(event) => { if (event.target === event.currentTarget && leaving) after.current?.(); }}
-      className="lead-offer fixed inset-x-3 bottom-[max(12px,env(safe-area-inset-bottom))] z-30 overflow-hidden bg-[#1a1a1a] p-4 text-white shadow-[0_16px_48px_#00000059] sm:inset-x-auto sm:right-5 sm:bottom-5 sm:w-[380px] sm:p-6">
+      className={`lead-offer fixed inset-x-3 bottom-[max(12px,env(safe-area-inset-bottom))] z-30 overflow-hidden bg-ink p-4 text-white shadow-[0_16px_48px_#00000059] sm:inset-x-auto sm:right-5 sm:bottom-5 sm:w-[380px] sm:p-6`}>
       {/* The red line on top keeps running while the offer waits (see .lead-offer-line). */}
       <span aria-hidden="true" className="lead-offer-line absolute inset-x-0 top-0 h-[3px] bg-[#e53935]" />
       <button type="button" onClick={close} aria-label="Закрити пропозицію" className="absolute top-1.5 right-1.5 z-10 flex size-11 items-center justify-center text-[#bdbdbd] transition-colors hover:text-white focus-visible:outline-2 focus-visible:outline-[#e53935]">
