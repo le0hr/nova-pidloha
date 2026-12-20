@@ -5,6 +5,7 @@
  *
  *   STRAPI_SCRIPT=1 node scripts/legal-pages.js [--apply] [--replace]                       local CMS
  *   STRAPI_URL=… STRAPI_TOKEN=… node scripts/legal-pages.js --remote [--apply] [--replace]  another CMS over REST
+ *   --only=privacy                                                                           just that page (slug)
  */
 const fs = require('node:fs');
 const path = require('node:path');
@@ -12,6 +13,7 @@ const path = require('node:path');
 const APPLY = process.argv.includes('--apply');
 const REMOTE = process.argv.includes('--remote');
 const REPLACE = process.argv.includes('--replace');
+const ONLY = process.argv.find((arg) => arg.startsWith('--only='))?.slice('--only='.length);
 const UID = 'api::legal-page.legal-page';
 const EDITION = '2026-12-20';
 
@@ -231,7 +233,8 @@ function remoteStore(url, token) {
 }
 
 async function main(store) {
-  for (const page of PAGES) {
+  if (ONLY && !PAGES.some((page) => page.slug === ONLY)) throw new Error(`--only: no page "${ONLY}" (${PAGES.map((page) => page.slug).join(', ')})`);
+  for (const page of PAGES.filter((item) => !ONLY || item.slug === ONLY)) {
     const existing = await store.find(page.slug);
     const action = !existing ? 'create' : REPLACE ? 'replace' : 'skip (already there; --replace to overwrite)';
     console.log(`/${page.slug} «${page.title}»: ${action}, ${page.sections.length} sections`);
