@@ -5,10 +5,12 @@
  *   "brand:<Brand>"  every floor product of that brand,
  *   "decor:<text>"   only the Classen variation(s) of that collection + decor ("Impression 4V WR Дуб Бассано").
  * Add-on records get external_id "skirting-<hash>" and are created or updated; links are only added, never removed.
- * Rerun after every floor import (the importer resets product and variation add-ons).
+ * Floors are sold without add-ons since 2026-12-19: --remove deletes every "skirting-" record with its links; do not
+ * rerun this after a floor import unless skirting comes back.
  *
  *   STRAPI_SCRIPT=1 node scripts/floor-skirting.js FILE.json [--apply]                       local CMS
  *   STRAPI_URL=… STRAPI_TOKEN=… node scripts/floor-skirting.js FILE.json --remote [--apply]  another CMS over REST
+ *   STRAPI_SCRIPT=1 node scripts/floor-skirting.js --remove [--apply]                        take all skirting off (or --remote)
  */
 const fs = require('node:fs');
 const path = require('node:path');
@@ -16,6 +18,7 @@ const crypto = require('node:crypto');
 
 const APPLY = process.argv.includes('--apply');
 const REMOTE = process.argv.includes('--remote');
+const REMOVE = process.argv.includes('--remove');
 const FILE = process.argv.find((a) => a.endsWith('.json'));
 const ADDON = 'api::architrave-type.architrave-type';
 const PRODUCT = 'api::product.product';
@@ -62,6 +65,8 @@ function localStore(strapi) {
       return out;
     },
     async addons() { return strapi.documents(ADDON).findMany({ status: 'published', filters: { external_id: { $startsWith: 'skirting-' } }, limit: 10000 }); },
+    async drafts() { return strapi.documents(ADDON).findMany({ status: 'draft', filters: { external_id: { $startsWith: 'skirting-' } }, limit: 10000 }); },
+    async remove(documentId) { await strapi.documents(ADDON).delete({ documentId }); },
     async upsertAddon(existing, data) {
       const doc = existing
         ? await strapi.documents(ADDON).update({ documentId: existing.documentId, data })
@@ -96,6 +101,8 @@ function remoteStore(url, token) {
   return {
     floors: () => all('api/products?status=published&fields[0]=name&fields[1]=active&populate[category][fields][0]=slug&populate[brand][fields][0]=name&populate[product_variations][fields][0]=active&populate[product_variations][populate][decor_color][fields][0]=name'),
     addons: () => all('api/architrave-types?status=published&filters[external_id][$startsWith]=skirting-&fields[0]=name&fields[1]=external_id&fields[2]=group&fields[3]=price&fields[4]=additionalCost'),
+    async drafts() { return []; },
+    async remove(documentId) { await call('DELETE', `api/architrave-types/${documentId}`); },
     async upsertAddon(existing, data) {
       const b = existing
         ? await call('PUT', `api/architrave-types/${existing.documentId}?status=published`, { data })
@@ -109,7 +116,17 @@ function remoteStore(url, token) {
   };
 }
 
+/** Deletes every skirting add-on; Strapi drops its product and variation links with it. */
+async function removeAll(store) {
+  const ids = [...new Set([...(await store.addons()), ...(await store.drafts())].map((a) => a.documentId))];
+  console.log(`${ids.length} skirting add-ons${APPLY ? '' : ' would be deleted (add --apply)'}`);
+  if (!APPLY) return;
+  for (const id of ids) await store.remove(id);
+  console.log(`deleted ${ids.length}`);
+}
+
 async function main(store) {
+  if (REMOVE) return removeAll(store);
   const boards = JSON.parse(fs.readFileSync(FILE, 'utf8'));
   const products = (await store.floors()).filter((p) => p.active !== false && FLOOR.test(p.category?.slug ?? ''));
   const floors = products.map((p) => ({ documentId: p.documentId, name: p.name, brand: p.brand?.name ?? '',
@@ -145,7 +162,7 @@ async function main(store) {
 }
 
 (async () => {
-  if (!FILE) throw new Error('Pass the JSON from convert_skirting.py');
+  if (!FILE && !REMOVE) throw new Error('Pass the JSON from convert_skirting.py');
   if (REMOTE) {
     if (!process.env.STRAPI_URL || !process.env.STRAPI_TOKEN) throw new Error('--remote needs STRAPI_URL and STRAPI_TOKEN');
     return main(remoteStore(process.env.STRAPI_URL, process.env.STRAPI_TOKEN));
