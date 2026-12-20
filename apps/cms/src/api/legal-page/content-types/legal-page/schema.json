@@ -1,0 +1,20 @@
+{
+  "kind": "collectionType",
+  "collectionName": "legal_pages",
+  "info": {
+    "singularName": "legal-page",
+    "pluralName": "legal-pages",
+    "displayName": "Юридична сторінка",
+    "description": "Політика конфіденційності, публічна оферта та інші умови. Кожна опублікована сторінка відкривається за адресою /slug і має посилання в підвалі сайту."
+  },
+  "options": { "draftAndPublish": true },
+  "pluginOptions": {},
+  "attributes": {
+    "title": { "type": "string", "required": true, "maxLength": 80 },
+    "slug": { "type": "uid", "targetField": "title", "required": true, "regex": "^[a-z0-9-]{2,60}$" },
+    "editionDate": { "type": "date" },
+    "intro": { "type": "text" },
+    "sections": { "type": "component", "repeatable": true, "component": "legal.section" },
+    "seo": { "type": "component", "repeatable": false, "component": "shared.seo" }
+  }
+}

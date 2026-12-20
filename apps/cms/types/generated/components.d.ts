@@ -395,6 +395,41 @@ export interface HomeStat extends Struct.ComponentSchema {
   };
 }
 
+export interface LegalSection extends Struct.ComponentSchema {
+  collectionName: 'components_legal_sections';
+  info: {
+    description: '\u0420\u043E\u0437\u0434\u0456\u043B \u044E\u0440\u0438\u0434\u0438\u0447\u043D\u043E\u0457 \u0441\u0442\u043E\u0440\u0456\u043D\u043A\u0438: \u043F\u0443\u043D\u043A\u0442 \u0437\u043C\u0456\u0441\u0442\u0443 \u0439 \u0442\u0435\u043A\u0441\u0442';
+    displayName: '\u0420\u043E\u0437\u0434\u0456\u043B';
+  };
+  attributes: {
+    body: Schema.Attribute.Blocks;
+    title: Schema.Attribute.String &
+      Schema.Attribute.Required &
+      Schema.Attribute.SetMinMaxLength<{
+        maxLength: 80;
+      }>;
+  };
+}
+
+export interface LegalSeller extends Struct.ComponentSchema {
+  collectionName: 'components_legal_sellers';
+  info: {
+    description: '\u0424\u041E\u041F \u0430\u0431\u043E \u043A\u043E\u043C\u043F\u0430\u043D\u0456\u044F, \u0449\u043E \u043F\u0440\u043E\u0434\u0430\u0454 \u0442\u043E\u0432\u0430\u0440: \u043F\u0456\u0434\u0432\u0430\u043B \u0441\u0430\u0439\u0442\u0443, \u043E\u0444\u0435\u0440\u0442\u0430, \u043F\u043E\u043B\u0456\u0442\u0438\u043A\u0430 \u043A\u043E\u043D\u0444\u0456\u0434\u0435\u043D\u0446\u0456\u0439\u043D\u043E\u0441\u0442\u0456';
+    displayName: '\u0420\u0435\u043A\u0432\u0456\u0437\u0438\u0442\u0438 \u043F\u0440\u043E\u0434\u0430\u0432\u0446\u044F';
+  };
+  attributes: {
+    address: Schema.Attribute.String &
+      Schema.Attribute.SetMinMaxLength<{
+        maxLength: 200;
+      }>;
+    code: Schema.Attribute.String;
+    name: Schema.Attribute.String &
+      Schema.Attribute.SetMinMaxLength<{
+        maxLength: 120;
+      }>;
+  };
+}
+
 export interface SharedOpenGraph extends Struct.ComponentSchema {
   collectionName: 'components_shared_open_graphs';
   info: {
@@ -497,6 +532,8 @@ declare module '@strapi/strapi' {
       'home.product-column': HomeProductColumn;
       'home.promo-ticker': HomePromoTicker;
       'home.stat': HomeStat;
+      'legal.section': LegalSection;
+      'legal.seller': LegalSeller;
       'shared.open-graph': SharedOpenGraph;
       'shared.seo': SharedSeo;
       'shops.location': ShopsLocation;

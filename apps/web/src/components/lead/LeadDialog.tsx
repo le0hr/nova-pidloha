@@ -165,7 +165,10 @@ export default function LeadDialog() {
             <button type="submit" disabled={sending} className="flex min-h-12 items-center justify-center bg-[#e53935] px-4 text-fs15 font-bold text-white transition-colors hover:bg-[#c62828] disabled:opacity-60">
               {sending ? "Надсилаю…" : kind === "measure" ? "Записатися на замір" : "Чекаю на дзвінок"}
             </button>
-            <p className="text-center text-fs10 text-[#888]">Телефон потрібен лише для зв&apos;язку з вами</p>
+            <p className="text-center text-fs10 leading-snug text-[#767676]">
+              Телефон потрібен лише для зв&apos;язку з вами. Надсилаючи заявку, ви погоджуєтеся з{" "}
+              <a href="/privacy" target="_blank" className="underline underline-offset-2 hover:text-[#e53935]">політикою конфіденційності</a>
+            </p>
           </form>
         )}
       </div>

@@ -1,0 +1,12 @@
+{
+  "collectionName": "components_legal_sections",
+  "info": {
+    "displayName": "Розділ",
+    "description": "Розділ юридичної сторінки: пункт змісту й текст"
+  },
+  "options": {},
+  "attributes": {
+    "title": { "type": "string", "required": true, "maxLength": 80 },
+    "body": { "type": "blocks" }
+  }
+}

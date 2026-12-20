@@ -1,0 +1,13 @@
+{
+  "collectionName": "components_legal_sellers",
+  "info": {
+    "displayName": "Реквізити продавця",
+    "description": "ФОП або компанія, що продає товар: підвал сайту, оферта, політика конфіденційності"
+  },
+  "options": {},
+  "attributes": {
+    "name": { "type": "string", "maxLength": 120 },
+    "code": { "type": "string", "regex": "^(\\d{8}|\\d{10})$" },
+    "address": { "type": "string", "maxLength": 200 }
+  }
+}

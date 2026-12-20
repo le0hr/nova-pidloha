@@ -2,14 +2,18 @@ import LineIcon from "@/components/LineIcon";
 import Link from "next/link";
 import { MAIN_CATEGORIES, categoryHref } from "@/lib/catalog/categories";
 import { telHref, type SiteContacts } from "@/lib/site-contacts";
+import { sellerLine, type LegalLink, type Seller } from "@/lib/services/legal.service";
 
 const PRODUCTS = [
   ...MAIN_CATEGORIES,
   { label: "Фурнітура", slug: "furnitura" },
 ];
 
-/** Contacts come from CMS Global (phone, email, showrooms); nothing is shown for empty fields. */
-export default function Footer({ contacts }: { contacts?: SiteContacts }) {
+/**
+ * Contacts and seller details come from CMS Global (phone, email, showrooms, «Реквізити продавця»), the legal links
+ * from CMS «Юридична сторінка»; nothing is shown for empty fields.
+ */
+export default function Footer({ contacts, seller, legal = [] }: { contacts?: SiteContacts; seller?: Seller | null; legal?: LegalLink[] }) {
   const addresses = (contacts?.shops ?? []).map(shop => shop.address).filter((address): address is string => Boolean(address));
   return (
     <footer className="site-footer">
@@ -40,8 +44,14 @@ export default function Footer({ contacts }: { contacts?: SiteContacts }) {
           <Link href="/about">Про нас</Link>
         </div>
       </div>
-      <div className="copyright">
-        © {new Date().getFullYear()} Нова Підлога та Двері. Всі права захищені.
+      <div className="copyright flex flex-wrap items-start justify-between gap-x-8 gap-y-3">
+        <div className="flex flex-col gap-1">
+          <span>© {new Date().getFullYear()} Нова Підлога та Двері. Всі права захищені.</span>
+          {seller && <span className="text-[#8c8c8c]">{sellerLine(seller, " · ")}</span>}
+        </div>
+        {legal.length > 0 && <nav aria-label="Правова інформація" className="flex flex-wrap gap-x-6 gap-y-2">
+          {legal.map(page => <Link key={page.slug} href={`/${page.slug}`} className="transition-colors hover:text-white">{page.title}</Link>)}
+        </nav>}
       </div>
       </div>
     </footer>

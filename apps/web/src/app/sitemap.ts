@@ -2,6 +2,7 @@ import type { MetadataRoute } from "next";
 import { graphqlFetch } from "@/lib/client";
 import { categoryHref, categoryScope } from "@/lib/catalog/categories";
 import { getCategories } from "@/lib/services/category.service";
+import { getLegalLinks } from "@/lib/services/legal.service";
 import { absoluteUrl, mediaUrlOrUndefined } from "@/lib/seo";
 
 // Built from the live CMS on request (the image build has no CMS); CMS responses are cached for an hour.
@@ -30,7 +31,7 @@ async function products(): Promise<SitemapProduct[]> {
 }
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const [categories, items] = await Promise.all([getCategories(), products()]);
+  const [categories, items, legal] = await Promise.all([getCategories(), products(), getLegalLinks()]);
   const visible = new Set(categories.map(category => category.slug));
   // A category is listed when it or one of its subcategories has products (empty pages are thin content).
   const listed = categories.filter(category =>
@@ -39,6 +40,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: absoluteUrl("/"), changeFrequency: "daily", priority: 1 },
     { url: absoluteUrl("/about"), changeFrequency: "monthly", priority: 0.4 },
     { url: absoluteUrl("/catalog"), changeFrequency: "weekly", priority: 0.9 },
+    ...legal.map(page => ({ url: absoluteUrl(`/${page.slug}`), changeFrequency: "yearly" as const, priority: 0.1 })),
     ...listed.map(category => ({
       url: absoluteUrl(categoryHref(category.slug)),
       changeFrequency: "daily" as const,

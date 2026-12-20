@@ -179,6 +179,10 @@ export default function LeadOffer({ offer, phone: shopPhone }: { offer: Offer; p
             {offer.note && <span>{offer.note}</span>}
             {shopPhone && <a href={`tel:${shopPhone.replace(/[^+\d]/g, "")}`} onClick={() => trackEvent("phone_click", { source: "popup" })} className="font-semibold text-white underline underline-offset-2">{shopPhone}</a>}
           </p>
+          <p className="lead-offer-item mt-2 text-fs10 leading-snug text-[#949494]">
+            Надсилаючи номер, ви погоджуєтеся з{" "}
+            <a href="/privacy" target="_blank" className="underline underline-offset-2 hover:text-white">політикою конфіденційності</a>
+          </p>
         </>
       )}
     </aside>

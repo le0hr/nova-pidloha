@@ -69,6 +69,11 @@
       "repeatable": true,
       "component": "shops.location"
     },
+    "seller": {
+      "type": "component",
+      "repeatable": false,
+      "component": "legal.seller"
+    },
     "seo": {
       "type": "component",
       "repeatable": false,
