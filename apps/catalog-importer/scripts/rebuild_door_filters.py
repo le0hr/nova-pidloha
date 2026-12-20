@@ -24,7 +24,7 @@ def all_pages(path, params):
         if page >= d["meta"]["pagination"]["pageCount"]: return rows
         page += 1
 
-IMPORTED = "konstruktsiia"  # «Конструкція» is set by the importer (app/strapi/mapping.py): never dropped or cleared here
+IMPORTED = ("konstruktsiia", "typ-dverei")  # «Конструкція», «Тип дверей» are set by the importer (app/strapi/mapping.py): never dropped or cleared here
 GROUPS = {"kolir": ("Колір", rules.color_family), "sklo": ("Скло / вставка", rules.glass_family), "pokryttia": ("Тип покриття", rules.coating),
           "kromka": ("Кромка", rules.edge_family)}
 SLUGS = {"Білий": "bilyi", "Кремовий / бежевий": "kremovyi", "Сірий": "siryi", "Чорний / антрацит": "chornyi", "Бетон / камінь": "beton",
@@ -82,9 +82,9 @@ def main():
     groups = all_pages("filter-groups", {"status": "published", "populate[categories][fields][0]": "slug", "populate[filter_values][fields][0]": "slug"})
     cats = {c["slug"]: c["documentId"] for c in all_pages("categories", {"fields[0]": "slug", "status": "published"})}
     door_slugs = {"dveri", "mizhkimnatni", "dveri-nakladky-na-vkhidni-dveri"} | {s for s in cats if s.startswith("dveri-")}
-    DROP = [g for g in groups if g["type"] != "price" and g["slug"] not in ("cost", "колір", "тип-покриття", IMPORTED) and g["slug"] not in GROUPS
+    DROP = [g for g in groups if g["type"] != "price" and g["slug"] not in ("cost", "колір", "тип-покриття", *IMPORTED) and g["slug"] not in GROUPS
             and {c["slug"] for c in g["categories"]} and {c["slug"] for c in g["categories"]} <= door_slugs]
-    DROP += [g for g in groups if not g["categories"] and g["slug"] not in GROUPS and g["slug"] not in ("cost", IMPORTED)]
+    DROP += [g for g in groups if not g["categories"] and g["slug"] not in GROUPS and g["slug"] not in ("cost", *IMPORTED)]
     print("drop groups:", [(g["name"], len(g["filter_values"])) for g in DROP])
     if not WRITE: raise SystemExit("dry run")
 
@@ -106,7 +106,7 @@ def main():
     else:
         call("PUT", f"filter-groups/{cost['documentId']}", {"status": "published"}, {"data": {"categories": sorted({cats[c["slug"]] for c in cost["categories"]} | {cats["dveri"]})}})
     # 3) products
-    kept = {p["documentId"]: [v["documentId"] for v in p.get("filter_values") or [] if (v.get("slug") or "").startswith(IMPORTED + "-")] for p in prods}
+    kept = {p["documentId"]: [v["documentId"] for v in p.get("filter_values") or [] if (v.get("slug") or "").startswith(tuple(slug + "-" for slug in IMPORTED))] for p in prods}
     for i, (doc, d) in enumerate(plan.items()):
         ids = [vid[(g, x)] for g in GROUPS for x in d[g]] + kept[doc]
         call("PUT", f"products/{doc}", {"status": "published"}, {"data": {"filter_values": ids}})
