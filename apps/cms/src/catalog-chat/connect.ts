@@ -63,7 +63,7 @@ export function connect(strapi: any, mcpPath: string) {
 h1{font-size:22px;line-height:1.3;margin:0 0 8px}p{margin:0 0 16px;color:#555;font-size:14px}label{display:block;font-size:14px;margin:0 0 14px}input:not([type=hidden]){box-sizing:border-box;width:100%;height:44px;margin-top:4px;padding:0 12px;border:1px solid #bbb;font:inherit}
 input:focus-visible,button:focus-visible{outline:2px solid #e53935;outline-offset:2px}button{width:100%;height:48px;border:0;background:#e53935;color:#fff;font:600 16px system-ui,sans-serif;cursor:pointer}button:hover{background:#c62828}.e{color:#c62828}</style>
 <form method="post" action="${base()}/connect/authorize"><h1>Підключити Claude до каталогу</h1>
-<p>Claude зможе бачити товари й ціни та, після вашої згоди в чаті, змінювати ціни й додавати товари. Видаляти він не може.</p>
+<p>Claude зможе бачити товари й ціни та, після вашої згоди в чаті, змінювати ціни, додавати й ховати товари. Видаляти він не може.</p>
 <p>Доступ отримає: <b>${escape(host)}</b>${local ? ' — програма на цьому комп\'ютері. Продовжуйте, лише якщо щойно самі почали підключення.' : ''}</p>
 ${error ? `<p class="e" role="alert">${escape(error)}</p>` : ''}${hidden}
 <label>Email від адмінки<input name="email" type="email" autocomplete="username" required value="${escape(query.email)}"></label>

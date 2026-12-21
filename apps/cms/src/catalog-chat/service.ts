@@ -5,37 +5,50 @@ import { isIPv4 } from 'node:net';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { syncPrice } from '../price';
-import { CATEGORIES, planCatalog, readRows, type Decisions, type NewRow, type Plan, type Row, type SiteRow } from './match';
+import { lines, type SiteAccessory } from './accessories';
+import { CATEGORIES, brandKey, choose, findGoods, planCatalog, readRows, type Choice, type Decisions, type Wish, type Memory, type NewRow, type Plan, type Row, type SiteRow } from './match';
+import { id as plain, tokens } from './text';
 import { filterSlug, filterValues, yes } from './filters';
 
 /**
  * Catalogs sent by Claude's chat (mcp.ts) and shown in the admin (src/admin/pages/CatalogChat.tsx). A catalog is a draft
- * until a person agrees; then prices of existing variations change and new goods are created. Nothing is ever deleted.
+ * until a person agrees; then prices of existing variations change and new goods are created. Goods can be
+ * hidden and shown again, nothing is ever deleted.
  */
 const PRODUCT = 'api::product.product';
 const VARIATION = 'api::product-variation.product-variation';
+const ACCESSORY = 'api::architrave-type.architrave-type';
 export const ROLES = ['strapi-super-admin', 'nova-manager'];
 const MAX_ROWS = 5000;
-const KEEP = 20;
+const KEEP = 50;
+const SMALL_PHOTO = 600;
 
 export type Draft = {
   id: string; title: string; by: string; at: string; rows: Row[]; defaults: Record<string, string>; decisions: Decisions;
   status: 'draft' | 'running' | 'done' | 'failed' | 'undone'; error?: string; progress?: string;
+  /** Prices are written; from now on only goods that got a photo are added. */
+  priced?: boolean;
   /** What was written: enough to undo it. */
-  result?: { at: string; by: string; prices: { key: string; from: string; to: string }[]; products: string[]; variations: string[]; notes: string[] };
+  result?: { at: string; by: string; prices: { key: string; from: string; to: string }[]; products: string[]; variations: string[]; notes: string[];
+    hidden?: string[]; shown?: string[]; accessories?: { key: string; from: string; to: string }[]; productsHidden?: string[]; productsShown?: string[]; filters?: { product: string; ids: string[] }[] };
+  /** Hashes of the parts already received: a repeated call must not double the rows. */
+  parts?: string[];
 };
-type Head = Pick<Draft, 'id' | 'title' | 'by' | 'at' | 'status'> & { rows: number };
+type Head = Pick<Draft, 'id' | 'title' | 'by' | 'at' | 'status'> & { rows: number; brands?: string[] };
 
 export const personName = (user: any) => [user.firstname, user.lastname].filter(Boolean).join(' ') || user.email;
 
 export function catalogService(strapi: any) {
   const store = (key: string) => strapi.store({ type: 'api', name: 'catalog-chat', key });
   let running: Promise<void> | null = null;
+  // Read, change, save: one at a time. The chat may call several tools at once, and the later save would drop the rows of the earlier.
+  let queue: Promise<unknown> = Promise.resolve();
+  const inTurn = <A extends unknown[], T>(work: (...args: A) => Promise<T>) => (...args: A): Promise<T> => { const next = queue.then(() => work(...args)); queue = next.catch(() => undefined); return next; };
 
   const heads = async (): Promise<Head[]> => (await store('drafts').get()) ?? [];
   async function save(draft: Draft) {
     await store(`draft-${draft.id}`).set({ value: draft });
-    const { id, title, by, at, status } = draft, head = { id, title, by, at, status, rows: draft.rows.length };
+    const { id, title, by, at, status } = draft, head = { id, title, by, at, status, rows: draft.rows.length, brands: [...new Set(draft.rows.map((row) => plain(row.brand)))].filter(Boolean) };
     const all = [head, ...(await heads()).filter((item) => item.id !== id)].sort((a, b) => b.at.localeCompare(a.at));
     for (const old of all.slice(KEEP)) await store(`draft-${old.id}`).delete();
     await store('drafts').set({ value: all.slice(0, KEEP) });
@@ -52,31 +65,120 @@ export function catalogService(strapi: any) {
     const name = { select: ['name'] };
     const rows = await strapi.db.query(VARIATION).findMany({
       where: { publishedAt: { $notNull: true } }, orderBy: { id: 'asc' }, select: ['documentId', 'price', 'active', 'width', 'height', 'sku', 'supplier_code', 'rollWidths', 'boardSize'],
-      populate: { decor: name, decor_color: name, decor_glass: name, edge: name, opening_side: name, products: { select: ['documentId', 'name', 'active'], populate: { brand: name, category: { select: ['slug'] } } } },
+      populate: { decor: name, decor_color: name, decor_glass: name, edge: name, opening_side: name, image: { select: ['id'] }, products: { select: ['documentId', 'name', 'active'], populate: { brand: name, category: { select: ['slug'] } } } },
     });
     const text = (value: unknown) => String(value ?? '');
     return rows.filter((row: any) => row.products?.[0]).map((row: any): SiteRow => {
       const [product] = row.products;
-      return { key: row.documentId, productId: product.documentId, product: product.name, brand: text(product.brand?.name), category: text(product.category?.slug), active: row.active !== false && product.active !== false,
+      return { key: row.documentId, productId: product.documentId, product: product.name, brand: text(product.brand?.name), category: text(product.category?.slug), active: row.active !== false && product.active !== false, productActive: product.active !== false, hasPhoto: !!row.image,
         price: text(row.price), type: text(row.decor?.name), color: text(row.decor_color?.name), glass: text(row.decor_glass?.name), edge: text(row.edge?.name), side: text(row.opening_side?.name),
         width: text(row.width), height: text(row.height), sku: text(row.sku), code: text(row.supplier_code), roll: text(row.rollWidths), board: text(row.boardSize) };
     });
   }
-  const plan = async (draft: Draft): Promise<Plan> => planCatalog(draft.rows, await site(), draft.decisions);
+  /** Accessories have no brand of their own: it comes from the doors they belong to. Joined in the database, there are about 130 thousand links. */
+  async function accessories(): Promise<SiteAccessory[]> {
+    const table = (uid: string) => strapi.db.metadata.get(uid), item = table(ACCESSORY), addons = table(VARIATION).attributes.addons.joinTable, products = table(VARIATION).attributes.products.joinTable, brand = table(PRODUCT).attributes.brand.joinTable;
+    const rows = await strapi.db.connection(`${item.tableName} as a`).distinct({ key: 'a.document_id', name: 'a.name', kind: 'a.group', price: 'a.additional_cost', brand: 'b.name' })
+      .join(`${addons.name} as l`, `l.${addons.inverseJoinColumn.name}`, 'a.id').join(`${products.name} as v`, `v.${products.joinColumn.name}`, `l.${addons.joinColumn.name}`)
+      .join(`${brand.name} as pb`, `pb.${brand.joinColumn.name}`, `v.${products.inverseJoinColumn.name}`).join(`${table('api::brand.brand').tableName} as b`, 'b.id', `pb.${brand.inverseJoinColumn.name}`)
+      .whereNotNull('a.published_at').whereNotNull('b.published_at').orderBy('a.document_id');
+    return rows.map((row: any) => ({ key: row.key, name: row.name ?? '', kind: row.kind ?? '', price: String(Number(row.price ?? 0)), brand: row.brand ?? '' }));
+  }
+  const accessoriesFor = async (draft: Draft) => (draft.rows.some((row) => row.accessory) ? accessories() : []);
+  const accessoryLines = async (brand: string, kind?: string) => lines(await accessories(), brand, kind);
+  const memories = async (): Promise<Record<string, Memory>> => (await store('suppliers').get()) ?? {};
+  const plan = async (draft: Draft): Promise<Plan> => {
+    const written = draft.priced || draft.status === 'done', result = planCatalog(draft.rows, await site(), draft.decisions, await memories(), written, await accessoriesFor(draft));
+    const brands = new Set(draft.rows.map((row) => plain(row.brand)));
+    const later = written ? undefined : (await heads()).find((head) => head.id !== draft.id && head.status === 'done' && head.brands?.some((brand) => brands.has(brand)));
+    if (later) result.warnings.push(`Цей бренд уже оновлювали каталогом «${later.title}» (${later.at.slice(0, 10)}). Переконайтеся, що новий прайс свіжіший.`);
+    return result;
+  };
+
+  /** What is remembered about suppliers, as a list a person can read and cut. */
+  const entries = (memory: Memory) => [
+    ...(memory.price ? [{ id: 'price', text: `Ціна: ${memory.price}` }] : []),
+    ...memory.skip.map((item) => ({ id: hash('skip', item.product), text: `Пропускати ${item.product}: ${item.reason}` })),
+    ...(['products', 'details', 'accessories'] as const).flatMap((kind) => Object.entries(memory[kind] ?? {}).map(([key, { text }]) => ({ id: hash(kind, key), text }))),
+  ];
+  const suppliers = async () => Object.values(await memories()).map((memory) => ({ brand: memory.brand, entries: entries(memory) })).filter((item) => item.entries.length);
+  async function recall(brand: string) {
+    const memory = (await memories())[brandKey(brand, await site())];
+    return { brand: memory?.brand ?? brand, entries: memory ? entries(memory) : [] };
+  }
+  async function remember(brand: string, input: { price?: string; skip?: { product: string; reason: string }[]; forget?: string[] }) {
+    if (!plain(brand)) throw new Error('Не вказано бренд');
+    const all = await memories(), key = brandKey(brand, await site());
+    const memory: Memory = all[key] ?? { brand: brand.trim().slice(0, 100), skip: [], products: {}, details: {} };
+    if (input.price?.trim()) memory.price = input.price.trim().slice(0, 300);
+    for (const { product, reason } of input.skip ?? []) {
+      if (!plain(product)) throw new Error('Не вказано, що пропускати');
+      memory.skip = [...memory.skip.filter((item) => plain(item.product) !== plain(product)), { product: product.trim().slice(0, 100), reason: (reason ?? '').trim().slice(0, 200) }];
+    }
+    const drop = new Set(input.forget);
+    if (drop.has('price')) delete memory.price;
+    memory.skip = memory.skip.filter((item) => !drop.has(hash('skip', item.product)));
+    for (const kind of ['products', 'details', 'accessories'] as const) (memory as Record<string, any>)[kind] = Object.fromEntries(Object.entries(memory[kind] ?? {}).filter(([name]) => !drop.has(hash(kind, name))));
+    await store('suppliers').set({ value: { ...all, [key]: memory } });
+    return { brand: memory.brand, entries: entries(memory) };
+  }
+  /** Answers of a written catalog serve the next ones; an undone catalog takes its answers back. */
+  async function learn(draft: Draft, keep: boolean) {
+    const all = await memories(), goods = await site();
+    const put = (key: string, brand: string, kind: 'products' | 'details', name: string, answer: string, text: string) => {
+      const memory = all[key] ??= { brand, skip: [], products: {}, details: {} };
+      if (keep) memory[kind][name] = { answer, text }; else if (memory[kind][name]?.answer === answer) delete memory[kind][name];
+    };
+    for (const [product, answer] of Object.entries(draft.decisions.products)) {
+      const brand = draft.rows.find((row) => row.product === product)?.brand;
+      if (brand) put(brandKey(brand, goods), brand, 'products', plain(product), answer, answer === 'new' ? `«${product}» — окремий товар` : `«${product}» — це «${answer}»`);
+    }
+    for (const [name, { answer, text }] of Object.entries(draft.decisions.details ?? {})) {
+      const key = name.split('|')[0];
+      put(key, draft.rows.find((row) => row.brand && brandKey(row.brand, goods) === key)?.brand ?? key, 'details', name, answer, text);
+    }
+    for (const [name, answer] of Object.entries(draft.decisions.accessories ?? {})) {
+      const key = name.split('|')[0], memory = all[key] ??= { brand: draft.rows.find((row) => row.brand && brandKey(row.brand, goods) === key)?.brand ?? key, skip: [], products: {}, details: {} };
+      memory.accessories ??= {};
+      // «One price for all colours» was said about this price list only.
+      if (keep) memory.accessories[name] = { lines: answer.lines, text: answer.text }; else if (memory.accessories[name]?.text === answer.text) delete memory.accessories[name];
+    }
+    await store('suppliers').set({ value: all });
+  }
+  const learnInTurn = inTurn(learn);
+
+  /** Photos of goods that wait in a catalog: a link from the chat or a file uploaded in the admin. */
+  async function addPhotos(id: string, photos: { rows: number[]; photo: string }[]) {
+    if (running) throw new Error('Зараз записується каталог, зачекайте');
+    const draft = await load(id);
+    if (!['draft', 'done', 'failed'].includes(draft.status)) throw new Error('До цього каталогу фото вже не додати');
+    const rows = new Map(draft.rows.map((row) => [row.n, row]));
+    for (const { rows: numbers, photo: source } of photos) {
+      const file = source.match(MEDIA)?.[1];
+      if (file ? !(await strapi.db.query('plugin::upload.file').findOne({ where: { id: Number(file) } }))?.mime?.startsWith('image/') : !/^https:\/\//i.test(source)) throw new Error('Потрібне посилання https на фото');
+      for (const n of numbers) { const row = rows.get(n); if (!row) throw new Error(`Немає рядка ${n}`); row.photo = source.slice(0, 500); }
+    }
+    await save(draft);
+    return draft;
+  }
 
   async function add(by: string, input: { draft?: string; title?: string; defaults?: Record<string, string>; csv: string }) {
     const draft: Draft = input.draft ? await load(input.draft)
       : { id: randomUUID(), title: input.title?.trim().slice(0, 100) || 'Каталог', by, at: new Date().toISOString(), rows: [], defaults: {}, decisions: { products: {}, rows: {} }, status: 'draft' };
     if (draft.status !== 'draft') throw new Error('Цей каталог уже записано. Почніть новий, без draft.');
     draft.defaults = { ...draft.defaults, ...input.defaults };
+    const part = hash(input.csv, JSON.stringify(input.defaults ?? {}));
+    if (draft.parts?.includes(part)) return { draft, added: 0 };
     const rows = readRows(input.csv, draft.defaults, draft.rows.length + 1);
     if (!rows.length) throw new Error('Немає жодного рядка');
+    for (const row of rows) if (!/^https:\/\//i.test(row.photo ?? '')) delete row.photo;
     if (draft.rows.length + rows.length > MAX_ROWS) throw new Error(`Забагато рядків: до ${MAX_ROWS} за раз. Розділіть каталог.`);
     draft.rows.push(...rows);
+    draft.parts = [...draft.parts ?? [], part];
     await save(draft);
     return { draft, added: rows.length };
   }
-  async function decide(id: string, products: { product: string; site: string }[], rows: { row: number; answer: string[] | 'new' | 'skip' }[]) {
+  async function decide(id: string, products: { product: string; site: string }[], rows: { row: number; answer: string[] | 'new' | 'skip' }[], details: { question: string; answer: string; products?: string[] }[] = [], positions: { question: string; lines?: string[]; all_colors?: boolean }[] = []) {
     const draft = await load(id);
     if (draft.status !== 'draft') throw new Error('Цей каталог уже записано');
     const names = new Set((await site()).map((row) => row.product));
@@ -85,37 +187,158 @@ export function catalogService(strapi: any) {
       draft.decisions.products[product] = name;
     }
     for (const { row, answer } of rows) draft.decisions.rows[row] = answer;
+    const open = positions.length ? (await plan({ ...draft })).accessories.ask : [];
+    for (const { question, lines: chosen, all_colors: all } of positions) {
+      const found = open.find((item) => item.id === question);
+      if (!found) throw new Error(`Немає питання ${question}: перевірте каталог ще раз`);
+      const known = found.options.map((option) => option.line), wrong = chosen?.find((line) => !known.includes(line));
+      if (wrong) throw new Error(`Позиції ${wrong} немає серед варіантів`);
+      if (found.reason === 'line' && !chosen) throw new Error(`Питання ${question}: вкажіть позиції (lines) або порожній список, якщо жодна не підходить`);
+      const ids = chosen ?? known;
+      (draft.decisions.accessories ??= {})[found.key] = { lines: ids, ...(all ? { all: true } : {}), text: `${found.kind} «${found.name}» — ${ids.length ? found.options.filter((option) => ids.includes(option.line)).map((option) => `«${option.label}»`).join(' і ') : 'такої на сайті немає'}` };
+    }
+    const questions = details.length ? (await plan({ ...draft })).askDetails : [];
+    for (const { question, answer, products: only } of details) {
+      const found = questions.find((item) => item.id === question);
+      if (!found) throw new Error(`Немає питання ${question}: перевірте каталог ще раз`);
+      if (answer !== 'new' && !found.options.some((option) => option.value === answer)) throw new Error(`Відповідь «${answer}» має бути точно як у списку варіантів або «new»`);
+      const wrong = only?.find((name) => !found.keys[name]);
+      if (wrong) throw new Error(`Питання ${question} не про «${wrong}»`);
+      for (const name of only?.length ? only : found.products) {
+        (draft.decisions.details ??= {})[found.keys[name]] = { answer, text: `${name}, ${found.field}: «${found.value}» — ${answer === 'new' ? 'окремий варіант' : `це «${answer}»`}` };
+      }
+    }
     await save(draft);
     return draft;
   }
 
+  const editable = async (id: string) => { const draft = await load(id); if (draft.status !== 'draft') throw new Error('Цей каталог уже записано. Почніть новий.'); return draft; };
+  /** Takes some goods of the plan, refuses others. */
+  async function pick(id: string, choices: Choice[], answer: 'skip' | 'only' | 'include') {
+    const draft = await load(id);
+    // After the prices are written the new goods still wait, and those can be refused too.
+    if (!['draft', 'done'].includes(draft.status)) throw new Error('У цьому каталозі вже нічого не змінити');
+    if (!choices.length || choices.some((choice) => choice.row === undefined && !tokens(`${choice.product ?? ''} ${choice.color ?? ''}`).length && !choice.what)) throw new Error('Вкажіть товар або вид змін');
+    const touched = choose(await plan(draft), draft.rows, await site(), draft.decisions, choices, answer, await accessoriesFor(draft));
+    if (!touched) throw new Error('Таких товарів у цьому каталозі немає, нічого не змінено');
+    await save(draft);
+    return { draft, touched };
+  }
+  /** Marks goods of the site to be hidden or shown again; the site changes only when the draft is written. */
+  async function mark(by: string, input: { draft?: string; title?: string; action: 'hide' | 'show'; goods: Wish[] }) {
+    const draft: Draft = input.draft ? await editable(input.draft)
+      : { id: randomUUID(), title: input.title?.trim().slice(0, 100) || (input.action === 'hide' ? 'Приховати товари' : 'Показати товари'), by, at: new Date().toISOString(), rows: [], defaults: {}, decisions: { products: {}, rows: {} }, status: 'draft' };
+    const goods = await site(), other = input.action === 'hide' ? 'show' : 'hide', chosen = new Set(draft.decisions[input.action]), missing: string[] = [], noPhoto: string[] = [];
+    let marked = 0;
+    for (const wish of input.goods) {
+      const name = [wish.brand, wish.product, wish.color, wish.glass].filter(Boolean).join(' ');
+      if (!tokens(wish.product).length && !(tokens(wish.brand).length && tokens(wish.color).length)) throw new Error('Вкажіть модель або бренд разом із кольором: увесь бренд одним словом не ховається');
+      const found = findGoods(goods, wish), brands = [...new Set(found.map((row) => row.brand))];
+      if (brands.length > 1) throw new Error(`«${name}» є в кількох брендів: ${brands.join(', ')}. Уточніть бренд.`);
+      const ready = found.filter((row) => (input.action === 'hide' ? row.active : !row.active && row.hasPhoto));
+      if (input.action === 'show') noPhoto.push(...found.filter((row) => !row.active && !row.hasPhoto).map((row) => `${row.product} ${row.color}`));
+      if (!ready.length) missing.push(found.length ? `${name}: ${input.action === 'hide' ? 'уже приховано' : 'уже на сайті або без фото'}` : `${name}: немає на сайті`);
+      ready.forEach((row) => chosen.add(row.key)); marked += ready.length;
+    }
+    draft.decisions[input.action] = [...chosen];
+    draft.decisions[other] = (draft.decisions[other] ?? []).filter((key) => !chosen.has(key));
+    if (marked) await save(draft);
+    return { draft, marked, missing, noPhoto: [...new Set(noPhoto)] };
+  }
+
   /** Starts writing; resolves when done or after `wait` ms, whichever is first. */
-  async function apply(id: string, digest: string, bigChecked: boolean, by: string, wait = 45_000): Promise<Draft> {
+  async function start(id: string, digest: string, checked: { big?: boolean; hide?: boolean }, by: string): Promise<{ draft: Draft; work: Promise<void> }> {
     if (running) throw new Error('Зараз уже записується інший каталог, зачекайте хвилину');
     const draft = await load(id);
-    if (!['draft', 'failed'].includes(draft.status)) throw new Error('Цей каталог уже записано');
+    if (!['draft', 'failed', 'done'].includes(draft.status)) throw new Error('Цей каталог уже записано');
     let release = () => {};
     running = new Promise((resolve) => { release = resolve; });
     try {
       const current = await plan(draft);
       if (current.digest !== digest) throw new Error('Сайт або каталог змінився після перевірки. Перевірте ще раз і покажіть користувачу.');
-      if (!current.changes.length && !current.fresh.length) throw new Error('Немає що записувати');
-      if (current.big && !bigChecked) throw new Error(`Цін, що змінюються більш ніж на 30%: ${current.big}. Покажіть їх користувачу й підтвердьте окремо.`);
+      if (!current.changes.length && !current.fresh.length && !current.hide.length && !current.show.length && !current.accessories.changes.length) throw new Error('Немає що записувати');
+      if (current.hide.length && !checked.hide) throw new Error(`Буде приховано варіантів: ${current.hide.length}. Покажіть їх користувачу й підтвердьте окремо.`);
+      if (current.big && !checked.big) throw new Error(`Різких змін ціни (зростання понад 30%, зниження понад 15%): ${current.big}. Покажіть їх користувачу й підтвердьте окремо.`);
       const at = new Date().toISOString(), earlier = draft.result;
+      draft.priced ||= draft.status === 'done';
       draft.status = 'running'; delete draft.error;
-      draft.result = { at, by, prices: [...earlier?.prices ?? []], products: [...earlier?.products ?? []], variations: [...earlier?.variations ?? []], notes: [] };
+      draft.result = { ...earlier, at, by, prices: [...earlier?.prices ?? []], products: [...earlier?.products ?? []], variations: [...earlier?.variations ?? []], notes: [] };
       await save(draft);
-      const work = write(draft, current).then(() => { draft.status = 'done'; }, (error) => {
+      const work = write(draft, current).then(() => learnInTurn(draft, true)).then(() => { draft.status = 'done'; }, (error) => {
         strapi.log.error(`Catalog ${draft.id}: ${error.stack ?? error.message}`);
         draft.status = 'failed'; draft.error = `Запис зупинився: ${error.message}. Уже записане лишилося; перевірте каталог ще раз і продовжіть.`;
       }).then(() => { delete draft.progress; return save(draft); }).finally(() => { running = null; release(); });
-      await Promise.race([work, new Promise((resolve) => setTimeout(resolve, wait).unref())]);
-      return draft;
+      return { draft, work };
     } catch (error) {
       if (draft.status !== 'running') { running = null; release(); }
       throw error;
     }
   }
+
+  const startInTurn = inTurn(start);
+  async function apply(id: string, digest: string, checked: { big?: boolean; hide?: boolean }, by: string, wait = 45_000): Promise<Draft> {
+    const { draft, work } = await startInTurn(id, digest, checked, by);
+    await Promise.race([work, new Promise((resolve) => setTimeout(resolve, wait).unref())]);
+    return draft;
+  }
+
+  const setActive = async (uid: string, ids: string[], active: boolean) => { for (let i = 0; i < ids.length; i += 200) await strapi.db.query(uid).updateMany({ where: { documentId: { $in: ids.slice(i, i + 200) } }, data: { active } }); };
+  const variationsOf = (product: string) => strapi.db.query(VARIATION).findMany({ where: { publishedAt: { $notNull: true }, products: { documentId: product } }, select: ['documentId', 'active'] });
+  const productsOf = async (keys: string[]) => {
+    const products = new Set<string>();
+    for (let i = 0; i < keys.length; i += 200) {
+      for (const row of await strapi.db.query(VARIATION).findMany({ where: { documentId: { $in: keys.slice(i, i + 200) } }, select: ['id'], populate: { products: { select: ['documentId'] } } })) for (const product of row.products) products.add(product.documentId);
+    }
+    return [...products];
+  };
+  const productActive = async (documentId: string) => (await strapi.db.query(PRODUCT).findOne({ where: { documentId, publishedAt: { $notNull: true } }, select: ['active'] }))?.active !== false;
+  // What is about to change is saved first: a write cut in the middle can still be undone.
+  const note = async (draft: Draft, field: 'hidden' | 'shown' | 'productsHidden' | 'productsShown', ids: string[]) => { draft.result![field] = [...new Set([...draft.result![field] ?? [], ...ids])]; await save(draft); };
+
+  /** Turns a hidden product on for `keys` only: its other variations were not seen by buyers and stay so. */
+  async function reveal(draft: Draft, product: string, keys: string[]) {
+    if (await productActive(product)) return;
+    const own = new Set([...keys, ...draft.result!.variations]), others = (await variationsOf(product)).filter((row: any) => row.active !== false && !own.has(row.documentId)).map((row: any) => row.documentId);
+    if (others.length) { await note(draft, 'hidden', others); await setActive(VARIATION, others, false); }
+    if (!draft.result!.products.includes(product)) await note(draft, 'productsShown', [product]);
+    await setActive(PRODUCT, [product], true);
+  }
+  async function show(draft: Draft, keys: string[]) {
+    for (const product of await productsOf(keys)) await reveal(draft, product, keys);
+    await note(draft, 'shown', keys);
+    await setActive(VARIATION, keys, true);
+    for (const product of await productsOf(keys)) await syncPrice(strapi, product);
+  }
+  /** A product without a single visible variation leaves the catalog too, not to stay there as an empty card. */
+  async function hide(draft: Draft, keys: string[]) {
+    await note(draft, 'hidden', keys);
+    await setActive(VARIATION, keys, false);
+    const products = await productsOf(keys), empty: string[] = [];
+    for (const product of products) if (!(await variationsOf(product)).some((row: any) => row.active !== false) && await productActive(product)) empty.push(product);
+    if (empty.length) { await note(draft, 'productsHidden', empty); await setActive(PRODUCT, empty, false); }
+    for (const product of products) await syncPrice(strapi, product);
+    await dropFilters(draft, keys);
+  }
+  /** A door model must not be found by a colour or a glass whose last variation is hidden. */
+  async function dropFilters(draft: Draft, keys: string[]) {
+    const gone = new Set(keys), goods = await site(), models = new Map<string, SiteRow[]>();
+    for (const row of goods) if (row.category.startsWith('dveri')) models.set(row.productId, [...models.get(row.productId) ?? [], row]);
+    const names = (rows: SiteRow[]) => new Set(rows.flatMap((row) => filterValues({ n: 0, productName: row.product, color: row.color, glass: row.glass, edge: row.edge, type: row.type }, row.category)).map(([group, name]) => `${group}|${name.toLowerCase()}`));
+    for (const [documentId, rows] of models) {
+      const hidden = rows.filter((row) => gone.has(row.key)), left = rows.filter((row) => row.active);
+      if (!hidden.length || !left.length) continue;
+      const stay = names(left), drop = new Set([...names(hidden)].filter((name) => !stay.has(name)));
+      if (!drop.size) continue;
+      const product = await strapi.db.query(PRODUCT).findOne({ where: { documentId, publishedAt: { $notNull: true } }, populate: { filter_values: { populate: { filter_group: true } } } });
+      const ids = product.filter_values.filter((value: any) => drop.has(`${value.filter_group?.slug}|${value.name.toLowerCase()}`)).map((value: any) => value.documentId);
+      if (!ids.length) continue;
+      draft.result!.filters = [...draft.result!.filters ?? [], { product: documentId, ids }];
+      await save(draft);
+      await strapi.documents(PRODUCT).update({ documentId, status: 'published', data: { filter_values: { disconnect: ids } } });
+    }
+  }
+
+  const setAccessories = (rows: { key: string; to: string }[]) => strapi.db.transaction(async () => { for (const { key, to } of rows) await strapi.db.query(ACCESSORY).updateMany({ where: { documentId: key }, data: { additionalCost: Number(to) } }); });
 
   async function setPrices(rows: { key: string; to: string }[]) {
     await strapi.db.transaction(async () => {
@@ -133,15 +356,31 @@ export function catalogService(strapi: any) {
   async function write(draft: Draft, current: Plan) {
     const result = draft.result!;
     if (current.changes.length) {
-      await setPrices(current.changes);
       result.prices.push(...current.changes.map(({ key, from, to }) => ({ key, from, to })));
       await save(draft);
+      await setPrices(current.changes);
     }
-    const find = dictionary(strapi), groups = new Map<string, NewRow[]>();
+    if (current.accessories.changes.length) {
+      result.accessories = [...result.accessories ?? [], ...current.accessories.changes.map(({ key, from, to }) => ({ key, from, to }))];
+      await save(draft);
+      await setAccessories(current.accessories.changes);
+    }
+    if (current.show.length) await show(draft, current.show.map((row) => row.key));
+    if (current.hide.length) await hide(draft, current.hide.map((row) => row.key));
+    draft.priced = true;
+    await save(draft);
+    const find = dictionary(strapi), images = new Map<string, Promise<Picture>>(), groups = new Map<string, NewRow[]>();
     for (const row of current.fresh) { const key = row.productId ?? `${row.brand}|${row.productName}`; groups.set(key, [...(groups.get(key) ?? []), row]); }
     let count = 0;
-    for (const rows of groups.values()) {
-      const [first] = rows;
+    for (const all of groups.values()) {
+      const [first] = all, ready = new Map<NewRow, Picture>();
+      for (const row of all) {
+        // One photo for several edges or sizes is downloaded once.
+        if (!images.has(row.photo!)) images.set(row.photo!, photo(strapi, row.photo!, `${first.productName} ${row.color}`));
+        try { ready.set(row, await images.get(row.photo!)!); } catch (error) { result.notes.push(`«${row.productName} ${row.color}» не додано, фото: ${(error as Error).message}`); }
+      }
+      const rows = [...ready.keys()];
+      if (!rows.length) continue;
       let productId = first.productId, categorySlug = CATEGORIES[first.category ?? '']?.slug ?? '';
       if (productId) {
         const product = await strapi.db.query(PRODUCT).findOne({ where: { documentId: productId, publishedAt: { $notNull: true } }, populate: { category: true } });
@@ -149,39 +388,43 @@ export function catalogService(strapi: any) {
       } else {
         const category = await strapi.db.query('api::category.category').findOne({ where: { slug: categorySlug, publishedAt: { $notNull: true } } });
         if (!category) throw new Error(`немає категорії ${categorySlug}`);
-        const product = await strapi.documents(PRODUCT).create({ status: 'published', data: { name: first.productName, category: category.documentId, brand: await find('api::brand.brand', first.brand!),
-          external_id: `chat-${hash(first.brand, first.productName)}`, active: false } });
+        const external_id = `chat-${hash(first.brand, first.productName)}`;
+        // Left without variations by a write that stopped: the same product goes on, a second one is not made.
+        const product = await strapi.db.query(PRODUCT).findOne({ where: { external_id, publishedAt: { $notNull: true } }, select: ['documentId'] })
+          ?? await strapi.documents(PRODUCT).create({ status: 'published', data: { name: first.productName, category: category.documentId, brand: await find('api::brand.brand', first.brand!), external_id, active: false } });
         productId = product.documentId as string;
         result.products.push(productId);
       }
-      let shown = false;
+      for (const { width, height } of new Set(ready.values())) if (width && height && Math.max(width, height) < SMALL_PHOTO) result.notes.push(`Фото «${first.productName}» мале (${width}×${height}), на сайті буде нечітким`);
+      const made: string[] = [];
       for (const row of rows) {
         draft.progress = `нових: ${count += 1} з ${current.fresh.length}`;
         const type = CATEGORIES[row.category ?? '']?.slug === categorySlug ? CATEGORIES[row.category!].type ?? row.type : row.type;
         const decor = type ? await find('api::decor.decor', type) : undefined;
-        const image = row.photo ? await photo(strapi, row.photo, `${first.productName} ${row.color}`).catch((error: Error) => { result.notes.push(`Фото «${row.productName} ${row.color}»: ${error.message}`); return undefined; }) : undefined;
         const number = (value?: string) => { const found = Number(value?.replace(',', '.').match(/\d+(\.\d+)?/)?.[0]); return found > 0 ? found : undefined; };
         const floor = categorySlug.startsWith('pidloha');
         const spec = (name: string, value?: string, unit?: string) => (value && yes(value) ? [{ name, value, ...(unit ? { unit } : {}) }] : []);
         const variation = await strapi.documents(VARIATION).create({ status: 'published', data: {
-          products: [productId], price: row.price, active: !!image, image, external_id: `chatv-${hash(productId, row.color, type, row.glass, row.edge, row.side, row.width, row.height, row.roll, row.board, row.sku)}`,
+          products: [productId], price: row.price, active: true, image: ready.get(row)!.id, external_id: `chatv-${hash(productId, row.color, type, row.glass, row.edge, row.side, row.width, row.height, row.roll, row.board, row.sku)}`,
           decor, decor_color: await find('api::decor-color.decor-color', row.color!, decor), sku: row.sku,
           ...(floor ? { packArea: number(row.pack), boardSize: row.board, rollWidths: row.roll?.match(/\d+(?:[.,]\d+)?/g)?.map((value) => Number(value.replace(',', '.'))).join(', '), rollLength: number(row.roll_length),
             characteristics: [...spec('Клас зносостійкості', row.class), ...spec('Товщина', row.thickness?.replace(/\s*мм$/i, ''), 'мм'), ...spec('Фаска', row.bevel), ...spec('Вологостійкий', yes(row.water) ? 'так' : '')] }
             : { decor_glass: row.glass && await find('api::decor-glass.decor-glass', row.glass), edge: row.edge && await find('api::edge.edge', row.edge), opening_side: row.side && await find('api::opening-side.opening-side', row.side),
               width: number(row.width), height: number(row.height) }),
         } });
-        result.variations.push(variation.documentId);
-        shown ||= !!image;
+        result.variations.push(variation.documentId); made.push(variation.documentId);
         if (count % 20 === 0) await save(draft);
       }
-      await finishProduct(productId, rows, categorySlug, shown);
+      await addFilters(productId, rows, categorySlug);
+      await save(draft);
+      await reveal(draft, productId, made);
+      await syncPrice(strapi, productId);
       await save(draft);
     }
   }
 
-  /** Filters of the new rows are added to the product's own; a product appears on the site with its first photo. */
-  async function finishProduct(documentId: string, rows: NewRow[], categorySlug: string, shown: boolean) {
+  /** Filters of the new rows are added to the product's own. */
+  async function addFilters(documentId: string, rows: NewRow[], categorySlug: string) {
     const values = new Map(rows.flatMap((row) => filterValues(row, categorySlug)).map(([group, name]) => [filterSlug(group, name), [group, name]]));
     const ids: string[] = [];
     for (const [slug, [groupSlug, name]] of values) {
@@ -192,11 +435,10 @@ export function catalogService(strapi: any) {
         ?? await strapi.documents('api::filter-code.filter-code').create({ status: 'published', data: { name, slug, filter_group: group.documentId } });
       ids.push(found.documentId);
     }
-    const product = await strapi.documents(PRODUCT).findOne({ documentId, status: 'published', fields: ['active'] });
-    await strapi.documents(PRODUCT).update({ documentId, status: 'published', data: { filter_values: { connect: ids }, ...(shown && product?.active === false ? { active: true } : {}) } });
+    if (ids.length) await strapi.documents(PRODUCT).update({ documentId, status: 'published', data: { filter_values: { connect: ids } } });
   }
 
-  /** Prices return where nobody has changed them since; goods it created are hidden, not deleted. */
+  /** Prices return where nobody has changed them since; goods it created are hidden, not deleted; goods it hid are back. */
   async function undo(id: string) {
     if (running) throw new Error('Зараз записується каталог, зачекайте');
     const draft = await load(id);
@@ -204,15 +446,23 @@ export function catalogService(strapi: any) {
     const now = new Map((await site()).map((row) => [row.key, row.price]));
     const back = draft.result.prices.filter((row) => Number(now.get(row.key)) === Number(row.to));
     await setPrices(back.map((row) => ({ key: row.key, to: row.from })));
-    for (const [uid, ids] of [[VARIATION, draft.result.variations], [PRODUCT, draft.result.products]] as const) {
-      for (let i = 0; i < ids.length; i += 200) await strapi.db.query(uid).updateMany({ where: { documentId: { $in: ids.slice(i, i + 200) } }, data: { active: false } });
-    }
+    const parts = draft.result.accessories ?? [], current = parts.length ? new Map((await accessories()).map((row) => [row.key, row.price])) : new Map<string, string>();
+    const partsBack = parts.filter((row) => Number(current.get(row.key)) === Number(row.to));
+    await setAccessories(partsBack.map((row) => ({ key: row.key, to: row.from })));
+    const { variations, products, hidden = [], shown = [], productsHidden = [], productsShown = [], filters = [] } = draft.result;
+    await setActive(VARIATION, [...variations, ...shown], false);
+    await setActive(PRODUCT, [...products, ...productsShown], false);
+    await setActive(VARIATION, hidden, true);
+    await setActive(PRODUCT, productsHidden, true);
+    for (const { product, ids } of filters) await strapi.documents(PRODUCT).update({ documentId: product, status: 'published', data: { filter_values: { connect: ids } } });
+    for (const product of await productsOf([...variations, ...shown, ...hidden])) await syncPrice(strapi, product);
+    await learn(draft, false);
     draft.status = 'undone';
     await save(draft);
-    return { prices: back.length, kept: draft.result.prices.length - back.length, hidden: draft.result.variations.length };
+    return { prices: back.length + partsBack.length, kept: draft.result.prices.length - back.length + parts.length - partsBack.length, hidden: draft.result.variations.length + shown.length, returned: hidden.length };
   }
 
-  return { heads, load, site, plan, add, decide, apply, undo };
+  return { heads, load, site, accessories, accessoryLines, plan, suppliers, recall, apply, undo: inTurn(undo), add: inTurn(add), decide: inTurn(decide), pick: inTurn(pick), mark: inTurn(mark), addPhotos: inTurn(addPhotos), remember: inTurn(remember) };
 }
 export type CatalogService = ReturnType<typeof catalogService>;
 
@@ -231,9 +481,14 @@ function dictionary(strapi: any) {
   };
 }
 
+/** A picture already in the media library. */
+const MEDIA = /^media:(\d+)$/;
 const PRIVATE = /^(0|10|127|169\.254|192\.168|172\.(1[6-9]|2\d|3[01])|100\.(6[4-9]|[7-9]\d|1[01]\d|12[0-7])|22[4-9]|2[3-5]\d)\./;
+type Picture = { id: number; width?: number; height?: number };
 /** A photo by its https link: public addresses only, no redirects to elsewhere, images up to 15 MB. */
-async function photo(strapi: any, link: string, name: string): Promise<number> {
+async function photo(strapi: any, link: string, name: string): Promise<Picture> {
+  const uploaded = link.match(MEDIA)?.[1];
+  if (uploaded) return strapi.db.query('plugin::upload.file').findOne({ where: { id: Number(uploaded) }, select: ['id', 'width', 'height'] });
   const url = new URL(link);
   if (url.protocol !== 'https:' || (url.port && url.port !== '443')) throw new Error('потрібне посилання https');
   const addresses = await lookup(url.hostname, { all: true });
@@ -247,8 +502,8 @@ async function photo(strapi: any, link: string, name: string): Promise<number> {
   const folder = await mkdtemp(path.join(tmpdir(), 'catalog-')), file = path.join(folder, `photo.${type}`);
   try {
     await writeFile(file, data);
-    const [uploaded] = await strapi.plugin('upload').service('upload').upload({ data: { fileInfo: { name: `${name}.${type}`, alternativeText: name } },
+    const [saved] = await strapi.plugin('upload').service('upload').upload({ data: { fileInfo: { name: `${name}.${type}`, alternativeText: name } },
       files: { filepath: file, originalFilename: `${name}.${type}`, mimetype: response.headers.get('content-type')!.split(';')[0], size: data.length } });
-    return uploaded.id;
+    return saved;
   } finally { await rm(folder, { recursive: true, force: true }); }
 }
