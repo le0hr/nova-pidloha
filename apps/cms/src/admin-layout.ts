@@ -37,7 +37,7 @@ const LAYOUTS: Record<string, string[]> = {
   'api::architrave-type.architrave-type': ['group/4 name/8', 'additionalCost/6 price/6', 'external_id/12'],
   'api::filter-group.filter-group': ['name/8 type/4', 'categories/12', 'filter_values/12', 'slug/6 external_id/6'],
   'api::filter-code.filter-code': ['name/6 filter_group/6', 'products/12', 'slug/6 external_id/6'],
-  'api::global.global': ['phone/6 email/6', 'shopLocations/12', 'heroEnabled/12', 'heroSlides/12', 'promoTicker/12', 'headerActions/12', 'leadOffer/12', 'homeCategories/12', 'homeProducts/12', 'homeAbout/12', 'catalogBanners/12', 'seo/12'],
+  'api::global.global': ['phone/6 email/6', 'viber/6 telegram/6', 'shopLocations/12', 'heroEnabled/12', 'heroSlides/12', 'promoTicker/12', 'headerActions/12', 'leadOffer/12', 'homeCategories/12', 'homeProducts/12', 'homeAbout/12', 'catalogBanners/12', 'seo/12'],
   'api::about-page.about-page': [
     'heroEyebrow/12', 'heroTitle/6 heroText/6', 'heroImage/6 heroImageAlt/6', 'heroNote/12', 'highlights/12',
     'approachEyebrow/6 approachLead/6', 'approachTitle/6 approachText/6', 'approachLink/12',

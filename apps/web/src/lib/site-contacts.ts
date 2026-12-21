@@ -23,10 +23,10 @@ export const getSiteContacts = cache(async (): Promise<SiteContacts> => {
   const [shops, global, messengers] = await Promise.all([
     getShopLocations(),
     graphqlFetch<{ global: { phone?: string | null; email?: string | null } | null }>(
-      `query SiteContacts { global(status: PUBLISHED) { phone email } }`, undefined, { revalidate: 300 },
+      `query SiteContacts { global(status: PUBLISHED) { phone email } }`, undefined, { revalidate: 60 },
     ).then(data => data.global).catch(() => null),
     graphqlFetch<{ global: { viber?: string | null; telegram?: string | null } | null }>(
-      `query Messengers { global(status: PUBLISHED) { viber telegram } }`, undefined, { revalidate: 300 },
+      `query Messengers { global(status: PUBLISHED) { viber telegram } }`, undefined, { revalidate: 60 },
     ).then(data => data.global).catch(() => null),
   ]);
   const phone = global?.phone?.trim() || shops.find(shop => shop.phone)?.phone;

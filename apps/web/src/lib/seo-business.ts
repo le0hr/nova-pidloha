@@ -10,7 +10,7 @@ export async function organizationLd(): Promise<object[]> {
   const [shops, contacts] = await Promise.all([
     getShopLocations(),
     graphqlFetch<{ global: { phone?: string | null; email?: string | null } | null }>(
-      `query SiteContacts { global(status: PUBLISHED) { phone email } }`, undefined, { revalidate: 300 },
+      `query SiteContacts { global(status: PUBLISHED) { phone email } }`, undefined, { revalidate: 60 },
     ).then(data => data.global).catch(() => null),
   ]);
   const url = siteUrl();
