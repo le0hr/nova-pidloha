@@ -484,7 +484,7 @@ export interface ShopsLocation extends Struct.ComponentSchema {
     description: Schema.Attribute.Text;
     hours: Schema.Attribute.String;
     image: Schema.Attribute.Media<'images'>;
-    lat: Schema.Attribute.Decimal &
+    lat: Schema.Attribute.Float &
       Schema.Attribute.Required &
       Schema.Attribute.SetMinMax<
         {
@@ -493,7 +493,7 @@ export interface ShopsLocation extends Struct.ComponentSchema {
         },
         number
       >;
-    lng: Schema.Attribute.Decimal &
+    lng: Schema.Attribute.Float &
       Schema.Attribute.Required &
       Schema.Attribute.SetMinMax<
         {
