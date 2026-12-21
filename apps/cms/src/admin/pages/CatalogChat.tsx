@@ -6,14 +6,19 @@ import { Layouts, Page, useFetchClient } from '@strapi/strapi/admin';
 /** «Каталоги з чату»: supplier catalogs that Claude's chat prepared, with every change listed; how to connect the chat. Server: src/catalog-chat. */
 type Status = 'draft' | 'running' | 'done' | 'failed' | 'undone';
 type Similar = { key: string; name: string; price: string };
+type NewGoods = { n: number; productName: string; color?: string; glass?: string; edge?: string; price?: string; productId?: string };
+type Goods = { key: string; product: string; name: string; price: string };
 type Plan = {
+  warnings: string[]; remembered: { text: string; rows: number }[]; hide: Goods[]; show: Goods[]; kept: number;
+  accessories: { changes: { key: string; name: string; from: string; to: string }[]; same: number; kept: number; ask: { id: string; kind: string; name: string; price: string; reason: 'line' | 'prices'; options: { line: string; label: string; price: string }[] }[]; missing: { n: number; name: string; price: string; reason: string }[]; errors: { n: number; text: string }[] };
   changes: { key: string; name: string; from: string; to: string }[]; same: number; skipped: number; big: number; digest: string;
-  fresh: { n: number; productName: string; color?: string; price?: string; photo?: string; productId?: string }[];
+  fresh: NewGoods[]; waiting: NewGoods[]; skippedBy: { product: string; reason: string; rows: number }[];
+  askDetails: { id: string; field: string; value: string; products: string[]; rows: number; price: string; options: { value: string; price: string }[] }[];
   askProducts: { product: string; rows: number; similar: string[] }[]; askRows: { n: number; name: string; price: string; reason: string; similar: Similar[] }[];
   errors: { n: number; text: string }[]; untouched: { count: number; names: string[] };
 };
-type Catalog = { id: string; title: string; by: string; at: string; status: Status; rows: number; error?: string; progress?: string; plan: Plan | null; result?: { at: string; by: string; prices: number; goods: number; notes: string[] } };
-type Overview = { url: string; connected: { id: number; name: string }[]; drafts: Omit<Catalog, 'plan'>[] };
+type Catalog = { id: string; title: string; by: string; at: string; status: Status; rows: number; error?: string; progress?: string; plan: Plan | null; result?: { at: string; by: string; prices: number; accessories: number; goods: number; hidden: number; shown: number; notes: string[] } };
+type Overview = { url: string; connected: { id: number; name: string }[]; drafts: Omit<Catalog, 'plan'>[]; suppliers: { brand: string; entries: { id: string; text: string }[] }[] };
 type Answer<T> = Partial<T> & { error?: string | { message?: string } };
 
 const STATUS: Record<Status, string> = { draft: 'чекає на рішення', running: 'записується', done: 'записано', failed: 'зупинився', undone: 'скасовано' };
@@ -21,6 +26,8 @@ const SHOWN = 300;
 const always = { validateStatus: () => true };
 const date = (value: string) => new Date(value).toLocaleString('uk-UA', { dateStyle: 'short', timeStyle: 'short' });
 const percent = ({ from, to }: { from: string; to: string }) => (Number(from) > 0 ? Math.round((Number(to) / Number(from) - 1) * 100) : 100);
+/** The same limits as in src/catalog-chat/match.ts. */
+const sharp = (row: { from: string; to: string }) => !(Number(row.from) > 0) || Number(row.to) / Number(row.from) - 1 > 0.3 || 1 - Number(row.to) / Number(row.from) > 0.15;
 const cell = { padding: '6px 16px 6px 0', textAlign: 'left' as const, verticalAlign: 'top' as const };
 
 function Table({ head, rows }: { head: string[]; rows: React.ReactNode[][] }) {
@@ -76,24 +83,44 @@ export default function CatalogChat() {
   }, [id, status, ask, loadAll]);
 
   const act = async (work: () => Promise<void>) => { setBusy(true); setError(''); setDone(''); try { await work(); } finally { setBusy(false); } };
-  const apply = () => act(async () => { const data = await ask<Catalog>('post', `/${id}/apply`, { digest: catalog!.plan!.digest, big: sure }); if (data) setCatalog(data); loadAll(); });
+  const apply = () => act(async () => { const data = await ask<Catalog>('post', `/${id}/apply`, { digest: catalog!.plan!.digest, big: sure, hide: sure }); if (data) setCatalog(data); loadAll(); });
   const undo = () => act(async () => {
-    if (!window.confirm('Повернути попередні ціни й приховати товари, додані цим каталогом?')) return;
-    const data = await ask<Catalog & { undone: { prices: number; kept: number; hidden: number } }>('post', `/${id}/undo`);
+    if (!window.confirm('Повернути попередні ціни, приховати додані цим каталогом товари й повернути ті, які він приховав?')) return;
+    const data = await ask<Catalog & { undone: { prices: number; kept: number; hidden: number; returned: number } }>('post', `/${id}/undo`);
     if (!data) return;
     setCatalog(data); loadAll();
-    setDone(`Повернуто цін: ${data.undone.prices}, приховано товарів: ${data.undone.hidden}.${data.undone.kept ? ` Не чіпали ${data.undone.kept}: їх потім змінили вручну.` : ''}`);
+    setDone(`Повернуто цін: ${data.undone.prices}, приховано товарів: ${data.undone.hidden}, повернуто на сайт: ${data.undone.returned}.${data.undone.kept ? ` Не чіпали ${data.undone.kept}: їх потім змінили вручну.` : ''}`);
   });
   const disconnect = (user: { id: number; name: string }) => act(async () => { if (window.confirm(`Відключити чат користувача ${user.name}?`)) { await ask('post', `/disconnect/${user.id}`); await loadAll(); } });
 
+  const forget = (brand: string, entry: { id: string; text: string }) => act(async () => { if (window.confirm(`Забути «${entry.text}»? Наступний каталог спитає про це знову.`)) { await ask('post', '/forget', { brand, id: entry.id }); await loadAll(); } });
+  const addPhoto = (rows: number[], file: File) => act(async () => {
+    const form = new FormData();
+    form.append('files', file);
+    const { data } = await api.current.post<{ id: number }[]>('/upload', form, always).catch(() => ({ data: null }));
+    if (!Array.isArray(data) || !data[0]) { setError('Фото не завантажилося. Потрібен файл jpg, png або webp.'); return; }
+    const next = await ask<Catalog>('post', `/${id}/photo`, { rows, file: data[0].id });
+    if (next) setCatalog(next);
+  });
+
   const plan = catalog?.plan;
+  const written = catalog?.status === 'done';
+  // Edges and sizes of one colour look the same: one photo for all of them.
+  const waiting = [...(plan?.waiting ?? []).reduce((groups, row) => {
+    const name = [row.productName, row.color, row.glass].filter(Boolean).join(' · ');
+    return groups.set(name, [...(groups.get(name) ?? []), row]);
+  }, new Map<string, NewGoods[]>())];
   const changes = plan ? [...plan.changes].sort((a, b) => Math.abs(percent(b)) - Math.abs(percent(a))) : [];
-  const count = plan ? changes.length + plan.fresh.length : 0;
+  const parts = plan ? [...plan.accessories.changes].sort((a, b) => Math.abs(percent(b)) - Math.abs(percent(a))) : [];
+  const errors = plan ? [...plan.errors, ...plan.accessories.errors] : [];
+  const priceTable = (rows: { name: string; from: string; to: string }[]) => <Table head={['Товар', 'Зараз', 'Буде', 'Зміна']} rows={rows.map((row) => [row.name, row.from, <b key="to">{row.to}</b>,
+    <Typography key="percent" textColor={sharp(row) ? 'danger600' : 'neutral800'}>{percent(row) > 0 ? '+' : ''}{percent(row)}%</Typography>])} />;
+  const count = plan ? changes.length + parts.length + plan.fresh.length + plan.hide.length + plan.show.length : 0;
 
   return (
     <Page.Main>
       <Page.Title>Каталоги з чату</Page.Title>
-      <Layouts.Header title={catalog?.title ?? 'Каталоги з чату'} subtitle={catalog ? `${date(catalog.at)}, ${catalog.by}: ${STATUS[catalog.status]}` : 'Киньте прайс у чат Claude, а тут перевірте, що зміниться'}
+      <Layouts.Header title={catalog?.title ?? 'Каталоги з чату'} subtitle={catalog ? `${date(catalog.at)}, ${catalog.by}: ${STATUS[catalog.status]}` : 'Киньте прайс у чат Claude або скажіть, що приховати, а тут перевірте, що зміниться'}
         navigationAction={id ? <Button variant="ghost" onClick={() => setParams({})}>← Усі каталоги</Button> : undefined} />
       <Layouts.Content>
         <Flex direction="column" alignItems="stretch" gap={4}>
@@ -108,6 +135,11 @@ export default function CatalogChat() {
                 {overview.drafts.length > 0 && <Table head={['Каталог', 'Коли', 'Хто', 'Рядків', 'Стан']} rows={overview.drafts.map((item) => [
                   <Button key="open" variant="ghost" onClick={() => setParams({ id: item.id })}>{item.title}</Button>, date(item.at), item.by, item.rows, STATUS[item.status]])} />}
               </Card>
+              {overview.suppliers.length > 0 && <Card>
+                <Title>Що запам&apos;ятали про постачальників</Title>
+                {overview.suppliers.map(({ brand, entries }) => <Box key={brand}><Typography fontWeight="bold">{brand}</Typography>
+                  {entries.map((entry) => <Flex key={entry.id} gap={2} justifyContent="space-between"><Typography textColor="neutral600">{entry.text}</Typography><Button variant="ghost" onClick={() => forget(brand, entry)} disabled={busy}>Забути</Button></Flex>)}</Box>)}
+              </Card>}
               <Card>
                 <Title>Підключити чат</Title>
                 <Typography>Один раз у claude.ai: Customize → Connectors → «+» → Add custom connector. Вставте адресу, натисніть Connect і введіть email та пароль від цієї адмінки.</Typography>
@@ -122,35 +154,53 @@ export default function CatalogChat() {
           {catalog?.error && <Box background="danger100" padding={4} hasRadius><Typography textColor="danger700">{catalog.error}</Typography></Box>}
           {catalog?.result && catalog.status !== 'running' && (
             <Card>
-              <Typography>{date(catalog.result.at)}, {catalog.result.by}: змінено цін — <b>{catalog.result.prices}</b>, додано товарів — <b>{catalog.result.goods}</b>.</Typography>
+              <Typography>{date(catalog.result.at)}, {catalog.result.by}: змінено цін — <b>{catalog.result.prices}</b>, комплектації — <b>{catalog.result.accessories}</b>, додано товарів — <b>{catalog.result.goods}</b>, приховано — <b>{catalog.result.hidden}</b>, повернуто на сайт — <b>{catalog.result.shown}</b>.</Typography>
               {catalog.result.notes.length > 0 && <ul>{catalog.result.notes.map((note) => <li key={note}><Typography textColor="warning700">{note}</Typography></li>)}</ul>}
               {catalog.status !== 'undone' && <Box><Button variant="danger-light" onClick={undo} loading={busy}>Скасувати цей каталог</Button></Box>}
             </Card>
           )}
 
-          {plan && (
+          {plan && (!written || count > 0 || waiting.length > 0) && (
             <>
               <Card>
-                <Typography>Зміниться цін: <b>{changes.length}</b>. Нових товарів: <b>{plan.fresh.length}</b>. Ціна вже правильна: {plan.same}. Пропущено: {plan.skipped}.</Typography>
-                {plan.untouched.count > 0 && <Typography textColor="neutral600">Є на сайті, але немає в каталозі: {plan.untouched.count} ({plan.untouched.names.join(', ')}). Вони лишаться як є.</Typography>}
-                {(plan.askProducts.length > 0 || plan.askRows.length > 0) && (
+                {written ? <Typography>Ціни вже записано. Нових товарів із фото: <b>{plan.fresh.length}</b>, чекають на фото: <b>{plan.waiting.length}</b>.</Typography>
+                  : <Typography>Зміниться цін: <b>{changes.length}</b>. Нових товарів із фото: <b>{plan.fresh.length}</b>, чекають на фото: <b>{plan.waiting.length}</b>. Ціна вже правильна: {plan.same}. Пропущено: {plan.skipped + plan.kept + plan.accessories.kept}.</Typography>}
+                {parts.length + plan.accessories.same > 0 && <Typography>Комплектація: зміниться цін <b>{parts.length}</b>, уже правильних {plan.accessories.same}.</Typography>}
+                {plan.hide.length + plan.show.length > 0 && <Typography>Буде приховано варіантів: <b>{plan.hide.length}</b>. Повернеться на сайт: <b>{plan.show.length}</b>.</Typography>}
+                {plan.warnings.length > 0 && <Box background="warning100" padding={4} hasRadius><Typography textColor="warning700" fontWeight="bold">Зверніть увагу:</Typography>
+                  <ul style={{ listStyle: 'disc', paddingLeft: 20 }}>{plan.warnings.map((item) => <li key={item}><Typography textColor="warning700">{item}</Typography></li>)}</ul></Box>}
+                {plan.remembered.length > 0 && <Box><Typography textColor="neutral600">За відповідями з минулих каталогів:</Typography>
+                  <ul style={{ listStyle: 'disc', paddingLeft: 20 }}>{plan.remembered.map((item) => <li key={item.text}><Typography textColor="neutral600">{item.text} (рядків: {item.rows})</Typography></li>)}</ul></Box>}
+                {plan.skippedBy.map((item) => <Typography key={item.product} textColor="neutral600">Пропускаємо {item.product} (рядків: {item.rows}): {item.reason}</Typography>)}
+                {!written && plan.untouched.count > 0 && <Typography textColor="neutral600">Є на сайті, але немає в каталозі: {plan.untouched.count} ({plan.untouched.names.join(', ')}). Вони лишаться як є.</Typography>}
+                {(plan.askProducts.length > 0 || plan.askRows.length > 0 || plan.askDetails.length > 0 || plan.accessories.ask.length > 0) && (
                   <Box background="warning100" padding={4} hasRadius>
                     <Typography textColor="warning700" fontWeight="bold">Схоже на те, що вже є на сайті. Дайте відповідь у чаті, інакше це не запишеться:</Typography>
                     <ul>
+                      {plan.accessories.ask.map((item) => <li key={item.id}><Typography textColor="warning700">{item.reason === 'prices' ? `${item.kind} «${item.name}», ${item.price} грн: зараз кольори коштують по-різному (${item.options.map((one) => one.price).join(', ')}). Одна ціна для всіх?` : `${item.kind} «${item.name}», ${item.price} грн — це ${item.options.map((one) => `«${one.label}» (${one.price})`).join(' чи ')}?`}</Typography></li>)}
+                      {plan.askDetails.map((item) => <li key={item.id}><Typography textColor="warning700">{item.products.join(', ')}: {item.field} «{item.value}», {item.price} грн (рядків: {item.rows}) — це {item.options.map((one) => `«${one.value}» (${one.price})`).join(' чи ')}, чи окремий варіант?</Typography></li>)}
                       {plan.askProducts.map((item) => <li key={item.product}><Typography textColor="warning700">«{item.product}» (рядків: {item.rows}) — це {item.similar.map((name) => `«${name}»`).join(' чи ')}?</Typography></li>)}
                       {plan.askRows.slice(0, 50).map((item) => <li key={item.n}><Typography textColor="warning700">{item.name}, {item.price} грн: {item.reason} — {item.similar.map((one) => `${one.name} (${one.price})`).join('; ')}</Typography></li>)}
                     </ul>
                   </Box>
                 )}
-                {plan.errors.length > 0 && <Box background="danger100" padding={4} hasRadius><Typography textColor="danger700" fontWeight="bold">Не запишеться:</Typography><ul>{plan.errors.slice(0, 50).map((item) => <li key={item.n}><Typography textColor="danger700">{item.text}</Typography></li>)}</ul></Box>}
-                {plan.big > 0 && <label style={{ display: 'flex', gap: 8, alignItems: 'center' }}><input type="checkbox" checked={sure} onChange={(event) => setSure(event.target.checked)} />
-                  <Typography textColor="danger600">{`Цін, що змінюються більш ніж на 30%: ${plan.big}. Перевірено, усе правильно`}</Typography></label>}
-                {count > 0 ? <Box><Button onClick={apply} loading={busy} disabled={plan.big > 0 && !sure}>{`Записати на сайт (${count})`}</Button></Box> : <Typography>Записувати нічого.</Typography>}
+                {errors.length > 0 && <Box background="danger100" padding={4} hasRadius><Typography textColor="danger700" fontWeight="bold">Не запишеться:</Typography><ul>{errors.slice(0, 50).map((item) => <li key={item.n}><Typography textColor="danger700">{item.text}</Typography></li>)}</ul></Box>}
+                {plan.big + plan.hide.length > 0 && <label style={{ display: 'flex', gap: 8, alignItems: 'center' }}><input type="checkbox" checked={sure} onChange={(event) => setSure(event.target.checked)} />
+                  <Typography textColor="danger600">{[plan.big > 0 && `Різких змін ціни (зростання понад 30%, зниження понад 15%): ${plan.big}.`, plan.hide.length > 0 && `Зникне з сайту варіантів: ${plan.hide.length}.`, 'Перевірено, усе правильно'].filter(Boolean).join(' ')}</Typography></label>}
+                {count > 0 ? <Box><Button onClick={apply} loading={busy} disabled={plan.big + plan.hide.length > 0 && !sure}>{`Записати на сайт (${count})`}</Button></Box> : <Typography>Записувати нічого.</Typography>}
               </Card>
-              {changes.length > 0 && <Card><Title>Ціни</Title><Table head={['Товар', 'Зараз', 'Буде', 'Зміна']} rows={changes.map((row) => [row.name, row.from, <b key="to">{row.to}</b>,
-                <Typography key="percent" textColor={Math.abs(percent(row)) > 30 ? 'danger600' : 'neutral800'}>{percent(row) > 0 ? '+' : ''}{percent(row)}%</Typography>])} /></Card>}
-              {plan.fresh.length > 0 && <Card><Title>Нові товари</Title><Typography textColor="neutral600">Без фото товар додасться прихованим.</Typography>
-                <Table head={['Товар', 'Колір', 'Ціна', 'Фото', 'Куди']} rows={plan.fresh.map((row) => [row.productName, row.color, row.price, row.photo ? 'є' : 'немає', row.productId ? 'до наявного товару' : 'новий товар'])} /></Card>}
+              {changes.length > 0 && <Card><Title>Ціни</Title>{priceTable(changes)}</Card>}
+              {parts.length > 0 && <Card><Title>Ціни на комплектацію</Title>{priceTable(parts)}</Card>}
+              {plan.accessories.missing.length > 0 && <Card><Title>Комплектація, якої немає на сайті</Title><Typography textColor="neutral600">Конектор її не додає, лише показує.</Typography>
+                <Table head={['Позиція', 'Ціна', 'Чому']} rows={plan.accessories.missing.map((row) => [row.name, row.price, row.reason])} /></Card>}
+              {plan.hide.length > 0 && <Card><Title>Приховати</Title><Table head={['Товар', 'Ціна']} rows={plan.hide.map((row) => [row.name, row.price])} /></Card>}
+              {plan.show.length > 0 && <Card><Title>Повернути на сайт</Title><Table head={['Товар', 'Ціна']} rows={plan.show.map((row) => [row.name, row.price])} /></Card>}
+              {plan.fresh.length > 0 && <Card><Title>Нові товари</Title>
+                <Table head={['Товар', 'Колір', 'Скло', 'Кромка', 'Ціна', 'Куди']} rows={plan.fresh.map((row) => [row.productName, row.color, row.glass, row.edge, row.price, row.productId ? 'до наявного товару' : 'новий товар'])} /></Card>}
+              {waiting.length > 0 && <Card><Title>Чекають на фото</Title><Typography textColor="neutral600">Без фото товар не створюється. Додайте фото саме цього кольору, потім натисніть «Записати на сайт».</Typography>
+                <Table head={['Товар', 'Варіантів', 'Ціна', 'Фото']} rows={waiting.map(([name, rows]) => [name, rows.length, [...new Set(rows.map((row) => row.price))].join(', '),
+                  <input key="photo" type="file" accept="image/jpeg,image/png,image/webp" aria-label={`Фото: ${name}`} disabled={busy}
+                    onChange={(event) => { const file = event.target.files?.[0]; event.target.value = ''; if (file) addPhoto(rows.map((row) => row.n), file); }} />])} /></Card>}
             </>
           )}
         </Flex>
