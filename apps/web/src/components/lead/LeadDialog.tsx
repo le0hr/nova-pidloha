@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
-import { trackEvent } from "@/lib/analytics";
+import { trackEvent, trackLeadForm } from "@/lib/analytics";
 import { POUR_OUT_MS } from "@/lib/pour";
 import { LEAD_KINDS, normalizePhone, sendLead, type LeadKind } from "@/lib/lead";
 import { markOfferDone, useLeadStore } from "@/store/lead-store";
@@ -93,6 +93,7 @@ export default function LeadDialog() {
     const website = String(new FormData(event.currentTarget).get("website") ?? "");
     try {
       await sendLead({ kind, phone, name, comment, productName: request.productName, page: pathname, source: request.source, website });
+      trackLeadForm(kind);
       trackEvent("generate_lead", { method: "form", lead_kind: kind, source: request.source, page: pathname });
       markOfferDone();
       setSent(true); setComment("");

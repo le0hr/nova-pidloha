@@ -12,6 +12,12 @@ export function trackEvent(name: string, params: Params = {}) {
   window.gtag("event", name, params);
 }
 
+/** Google Tag Manager event of a request the server has accepted: the ads conversion. The names are agreed with the ads specialist. */
+export function trackLeadForm(kind: "measure" | "consultation") {
+  window.dataLayer = window.dataLayer || [];
+  window.dataLayer.push({ event: "lead_form", form_name: kind === "measure" ? "zamir" : "konsultatsiya" });
+}
+
 export type AnalyticsItem = { item_id: string; item_name: string; item_brand?: string; item_category?: string; item_variant?: string; price?: number; quantity?: number };
 
 export const trackViewItem = (item: AnalyticsItem) =>
