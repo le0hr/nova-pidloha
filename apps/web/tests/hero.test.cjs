@@ -2,13 +2,15 @@ const assert=require('node:assert/strict');
 const {loader}=require('./load-ts.cjs');
 const root=require('node:path').join(__dirname,'../src/');
 const {normalizeHero}=loader()(root+'lib/catalog/hero.ts');
-assert.equal(normalizeHero(null)[0].kind,'map');
-assert.equal(normalizeHero(null)[0].title,'Наші магазини');
-assert.equal(normalizeHero({heroSlides:[]}).length,1);
-assert.equal(normalizeHero(null).length,1);
-assert.equal(normalizeHero({heroSlides:[{kind:'map',title:'We on map'}]}).length,1);
-assert.equal(normalizeHero({heroEnabled:false}).length,1);
-const slides=normalizeHero({heroSlides:[{kind:'promotion',title:'Sale',badge:'−20%',body:[{type:'paragraph',children:[{type:'text',text:'Sale',bold:true}]}]},{kind:'map',title:'Map'}]});
+const map={kind:'map',title:'Наші магазини',secondaryButtonLabel:'Безкоштовний замір',secondaryButtonUrl:'#zamir'};
+const sale={kind:'promotion',title:'Sale',badge:'−20%',body:[{type:'paragraph',children:[{type:'text',text:'Sale',bold:true}]}]};
+// every slide comes from the CMS, the map too, in the CMS order
+assert.deepEqual(normalizeHero(null),[]);
+assert.deepEqual(normalizeHero({heroSlides:[]}),[]);
+assert.deepEqual(normalizeHero({heroEnabled:false,heroSlides:[map,sale]}),[]);
+assert.deepEqual(normalizeHero({heroSlides:[sale,map]}).map(s=>s.kind),['promotion','map']);
+assert.deepEqual(normalizeHero({heroSlides:[{...map,enabled:false},sale]}).map(s=>s.title),['Sale']);
+const slides=normalizeHero({heroSlides:[map,sale]});
 assert.equal(slides.length,2);assert.equal(slides[1].badge,'−20%');assert.equal(slides[1].body[0].children[0].bold,true);
 const {SHOP_LOCATIONS}=loader()(root+'lib/catalog/shop-locations.ts');
 assert.deepEqual(SHOP_LOCATIONS.map(s=>[s.lat,s.lng]),[[49.438958423807314,32.05061177492442],[49.42909246799387,32.00709050070083]]);
@@ -51,4 +53,4 @@ assert.equal(button(tree,'Призупинити автоматичне горт
 tree.props.onTouchStart({touches:[{clientX:200,clientY:20}]});tree.props.onTouchEnd({changedTouches:[{clientX:100,clientY:25}]});tree=render();assert.equal(title(tree),'Sale');
 tree.props.onKeyDown({target:{closest:()=>null},key:'ArrowLeft',preventDefault(){}});tree=render();assert.equal(title(tree),'Наші магазини');
 nodes(tree).find(n=>n.type==='button'&&React.Children.toArray(n.props.children)[0]==='Знайти магазини').props.onClick();tree=render();assert.equal(timers.size,0);
-console.log('PASS: permanent map, exact shop coordinates, rich CMS banners, autoplay, hover/pause, wrapping, swipe, keyboard, map interaction pause');
+console.log('PASS: map slide from the CMS, exact shop coordinates, rich CMS banners, autoplay, hover/pause, wrapping, swipe, keyboard, map interaction pause');

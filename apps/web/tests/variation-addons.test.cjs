@@ -35,7 +35,7 @@ test('page displays selected variation add-ons and clears selection on gallery a
   const a = {id: 'a', name: 'Oak frame', group: 'Frame', price: 10};
   const b = {id: 'b', name: 'White frame', group: 'Frame', price: 20};
   const variation = (slug, color, addons) => ({slug, price: 100, image: '', decor: {name: 'PP'}, decor_color: {name: color}, decor_glass: null, addons});
-  const product = {name: 'Door', category: {slug: 'doors'}, variations: [variation('v1', 'Oak', [a]), variation('v2', 'White', [b]), variation('v3', 'Grey', [])]};
+  const product = {name: 'Door', category: {slug: 'dveri-mizhkimnatni'}, characteristics: [], sizeNotes: [], variations: [variation('v1', 'Oak', [a]), variation('v2', 'White', [b]), variation('v3', 'Grey', [])]};
   const {addonGroup} = loader()(path.join(root, 'lib/catalog/addons.ts'));
   function render() {
     cursor = 0;
@@ -52,7 +52,7 @@ test('page displays selected variation add-ons and clears selection on gallery a
   let view = render();
   assert.deepEqual(view.AccesoriesSelector.addons, [a]);
   view.AccesoriesSelector.onChange({[addonGroup(a)]: 'a'});
-  assert.deepEqual(render().AddToCartButton.addons, [a]);
+  assert.deepEqual(render().AddToCartButton.addons, [{...a, qty: 1}]);
   view.ProductGallery.onSelectVariation(product.variations[1]);
   view = render();
   assert.deepEqual(view.AccesoriesSelector.addons, [b]);
@@ -60,7 +60,7 @@ test('page displays selected variation add-ons and clears selection on gallery a
   assert.deepEqual(view.AddToCartButton.addons, []);
   view.AccesoriesSelector.onChange({[addonGroup(b)]: 'b'});
   view = render();
-  assert.deepEqual(view.AddToCartButton.addons, [b]);
+  assert.deepEqual(view.AddToCartButton.addons, [{...b, qty: 1}]);
   view.DoorVariationSelector.onChange({decor_color: 'Grey'});
   view = render();
   assert.deepEqual(view.AccesoriesSelector.addons, []);

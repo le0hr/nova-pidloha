@@ -20,7 +20,7 @@ test('one option per group, independent ungrouped options, distinct cart configu
 });
 test('product service fetches and normalizes CMS add-ons', async () => {
  const service=loader({'@/lib/catalog/addons':{normalizeAddon},'@/lib/client':{graphqlFetch:async(query)=>{
-  assert.match(query,/addons\s*\{/); assert.match(query,/additionalCost/);
+  assert.match(query,/addons\(pagination: \{limit: 100\}/); assert.match(query,/additionalCost/);
   return {products:[{name:'Door',addons:[{documentId:'box',name:'Box',group:'Frame',additionalCost:'1020'}],product_variations:[]}]};
  }}})(base+'lib/services/product.service.tsx');
  const product=await service.getProductBySlug('door');
