@@ -11,7 +11,7 @@ const productsOf = async (strapi: any, documentId?: string): Promise<string[]> =
     .flatMap((row: any) => row.products.map((product: any) => product.documentId))
   : []);
 
-async function syncPrice(strapi: any, documentId: string) {
+export async function syncPrice(strapi: any, documentId: string) {
   for (const publishedAt of [{ $null: true }, { $notNull: true }]) {
     const product = await strapi.db.query(PRODUCT).findOne({ select: ['id', 'price'], where: { documentId, publishedAt } });
     if (!product) continue;

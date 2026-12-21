@@ -3,6 +3,7 @@ import extra from './translations/uk-extra.json';
 import code from './translations/uk-code.json';
 import seo from './translations/uk-seo.json';
 import logo from './extensions/logo.png';
+import { FileCsv } from '@strapi/icons';
 
 /**
  * Admin in Ukrainian: Strapi's own Ukrainian plus the strings it lacks (uk-extra.json: newer admin screens, media
@@ -46,6 +47,14 @@ export default {
     },
     tutorials: false,
     notifications: { releases: false },
+  },
+  register(app: StrapiApp) {
+    // Supplier catalogs sent by Claude's chat: check, write, undo; how to connect the chat (src/catalog-chat).
+    app.addMenuLink({
+      to: 'catalogs', icon: FileCsv, permissions: [], position: 3,
+      intlLabel: { id: 'catalogs.menu', defaultMessage: 'Каталоги з чату' },
+      Component: () => import('./pages/CatalogChat'),
+    });
   },
   bootstrap(_app: StrapiApp) {},
 };
