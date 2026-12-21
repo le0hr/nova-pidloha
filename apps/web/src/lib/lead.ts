@@ -22,7 +22,11 @@ export const LEAD_KINDS: Record<LeadKind, { tab: string; title: string; text: st
 
 /** Sections with a pop-up text of their own; every other page shows the general one. */
 export type OfferPage = "laminate" | "roll" | "doors";
-export type OfferText = { title: string; text: string; buttonLabel: string; kind: LeadKind };
+export type OfferText = { title: string; text: string; buttonLabel: string; kind: LeadKind;
+  /** Put into the form; none = «Цікавить пропозиція: <title>». */
+  comment?: string;
+  /** Ready answers from the CMS; none = offerReplies. */
+  replies?: LeadAction[] };
 /** Contact button settings from CMS Global → "Кнопка зв'язку"; empty fields fall back to the texts below. */
 export type LeadOffer = OfferText & {
   enabled: boolean;
@@ -36,7 +40,7 @@ export const DEFAULT_LEAD_OFFER: LeadOffer = {
   text: "Приїдемо, виміряємо й порахуємо вартість. Залиште номер — домовимось про зручний час.",
   buttonLabel: "Записатися на замір",
   kind: "measure",
-  delaySeconds: 20,
+  delaySeconds: 10,
   pages: {
     laminate: { title: "Безкоштовна укладка ламінату", text: "Купуєте ламінат у нас — укладка за наш рахунок. Залиште номер, розкажемо умови й порахуємо матеріал.",
       buttonLabel: "Хочу безкоштовну укладку", kind: "consultation" },
@@ -46,6 +50,34 @@ export const DEFAULT_LEAD_OFFER: LeadOffer = {
       buttonLabel: "Записатися на замір", kind: "measure" },
   },
 };
+/** More offers that take turns in the message after the main one of the section (CMS); each names what the customer gets. */
+const MEASURE: OfferText = { title: "Безкоштовний замір", text: "Майстер приїде, виміряє й допоможе порахувати матеріал.", buttonLabel: "Записатися на замір", kind: "measure" };
+const SHOWROOM: OfferText = { title: "Подивіться наживо", text: "Зразки підлоги та двері — у двох виставкових залах у Черкасах.", buttonLabel: "Домовитися про візит", kind: "consultation",
+  comment: "Хочу подивитися зразки в магазині" };
+const MORE_OFFERS: Record<OfferPage | "other", OfferText[]> = {
+  laminate: [
+    { title: "Підоснова в подарунок", text: "До ламінату з позначкою «Підоснова в подарунок» — підоснова безкоштовно.", buttonLabel: "Дізнатися деталі", kind: "consultation" },
+    MEASURE, SHOWROOM,
+  ],
+  roll: [MEASURE, { ...SHOWROOM, text: "Лінолеум і ковролін можна подивитися й помацати у виставкових залах у Черкасах." }],
+  doors: [
+    { title: "Двері під ключ", text: "Порахуємо коробку, лиштву, добірні дошки й фурнітуру під ваш проріз.", buttonLabel: "Порахувати комплект", kind: "consultation",
+      comment: "Порахуйте двері з коробкою, лиштвою та фурнітурою" },
+    { ...SHOWROOM, text: "Понад сотню дверей можна подивитися й відчинити у виставкових залах у Черкасах." },
+  ],
+  other: [
+    { title: "Безкоштовна укладка ламінату", text: "Купуєте ламінат у нас — укладемо безкоштовно.", buttonLabel: "Хочу безкоштовну укладку", kind: "consultation" },
+    SHOWROOM,
+  ],
+};
+const IN_STOCK_OFFER: OfferText = { title: "Уточнимо наявність", text: "Перевіримо залишок і строк доставки саме цього товару.", buttonLabel: "Уточнити", kind: "consultation",
+  comment: "Цікавить наявність цього товару" };
+/** The section's own offer first, on a product page its availability second, then the rest; no title twice. */
+export function offerVariants(main: OfferText, section: OfferPage | undefined, product: boolean): OfferText[] {
+  const list = [main, ...(product ? [IN_STOCK_OFFER] : []), ...MORE_OFFERS[section ?? "other"]];
+  return list.filter((item, index) => list.findIndex(other => other.title === item.title) === index);
+}
+
 /** Section of a category address ("pidloha-laminat"); undefined = the general text. */
 export function offerPage(categorySlug: string | null | undefined): OfferPage | undefined {
   const slug = categorySlug ?? "";
@@ -64,6 +96,33 @@ export async function sendLead(lead: { kind: LeadKind; phone: string; source: Le
 /** One phrase of the header button (CMS Global → "Кнопка в шапці"): the form it opens and the comment already filled in. */
 export type LeadAction = { label: string; kind: LeadKind; comment?: string };
 export const DEFAULT_LEAD_ACTIONS: LeadAction[] = [{ label: "Безкоштовний замір", kind: "measure" }];
+
+/** Ready answers in the message of the contact button; the comment goes into the form as the customer's own words. */
+const CALL_ME: LeadAction = { label: "Передзвоніть мені", kind: "consultation", comment: "Передзвоніть мені, будь ласка" };
+const IN_STOCK: LeadAction = { label: "Чи є в наявності?", kind: "consultation", comment: "Цікавить наявність цього товару" };
+const REPLIES: Record<OfferPage | "other", LeadAction[]> = {
+  laminate: [
+    { label: "Хочу безкоштовну укладку", kind: "consultation", comment: "Хочу ламінат із безкоштовною укладкою" },
+    { label: "Порахуйте на мою кімнату", kind: "consultation", comment: "Порахуйте ламінат на мою кімнату. Площа, м²: " },
+  ],
+  roll: [
+    { label: "Порахуйте на мою кімнату", kind: "consultation", comment: "Порахуйте відріз. Розміри кімнати, м: " },
+    { label: "Хочу безкоштовний замір", kind: "measure", comment: "Хочу безкоштовний замір кімнати" },
+  ],
+  doors: [
+    { label: "Хочу безкоштовний замір", kind: "measure", comment: "Хочу безкоштовний замір дверей" },
+    { label: "Порахуйте двері в комплекті", kind: "consultation", comment: "Порахуйте двері з коробкою та лиштвою. Кількість дверей: " },
+  ],
+  other: [
+    { label: "Хочу безкоштовний замір", kind: "measure", comment: "Хочу безкоштовний замір" },
+    { label: "Хочу оформити замовлення", kind: "consultation", comment: "Хочу оформити замовлення" },
+  ],
+};
+/** Three answers: the section's own, on a product page the second asks about its availability, the last is a call back. */
+export function offerReplies(section: OfferPage | undefined, product: boolean): LeadAction[] {
+  const [first, second] = REPLIES[section ?? "other"];
+  return [first, product ? IN_STOCK : second, CALL_ME];
+}
 
 /** +380XXXXXXXXX from what a person types ("067 123 45 67", "+38 (067) 123-45-67"); "" when it is not a Ukrainian number. */
 export function normalizePhone(value: string) {

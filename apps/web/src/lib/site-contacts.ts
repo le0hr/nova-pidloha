@@ -57,26 +57,38 @@ export const getLeadOffer = cache(async (): Promise<LeadOffer> => {
   const raw = await graphqlFetch<{ global: { leadOffer?: Raw | null } | null }>(
     `query LeadOffer { global(status: PUBLISHED) { leadOffer { enabled title text buttonLabel delaySeconds pages { page title text buttonLabel } } } }`, undefined, { revalidate: 60 },
   ).then(data => data.global?.leadOffer).catch(() => null);
+  // Separate too: a CMS without the answers yet must not hide the texts above.
+  type RawReplies = { replies?: RawAction[] | null };
+  const own = await graphqlFetch<{ global: { leadOffer?: (RawReplies & { pages?: (RawReplies & { page?: string | null })[] | null }) | null } | null }>(
+    `query LeadReplies { global(status: PUBLISHED) { leadOffer { replies { label preset comment } pages { page replies { label preset comment } } } } }`, undefined, { revalidate: 60 },
+  ).then(data => data.global?.leadOffer).catch(() => null);
+  const replies = (raw?: RawAction[] | null) => { const list = toActions(raw); return list.length ? list : undefined; };
   const merge = (base: OfferText, own?: RawText | null): OfferText => ({
     title: own?.title?.trim() || base.title, text: own?.text?.trim() || base.text, buttonLabel: own?.buttonLabel?.trim() || base.buttonLabel, kind: base.kind,
   });
-  const page = (name: OfferPage) => merge(DEFAULT_LEAD_OFFER.pages[name], raw?.pages?.find(item => item.page === name));
+  const page = (name: OfferPage) => ({
+    ...merge(DEFAULT_LEAD_OFFER.pages[name], raw?.pages?.find(item => item.page === name)),
+    replies: replies(own?.pages?.find(item => item.page === name)?.replies),
+  });
   return {
     ...merge(DEFAULT_LEAD_OFFER, raw),
+    replies: replies(own?.replies),
     enabled: raw?.enabled ?? DEFAULT_LEAD_OFFER.enabled,
     delaySeconds: Math.min(600, Math.max(3, raw?.delaySeconds ?? DEFAULT_LEAD_OFFER.delaySeconds)),
     pages: { laminate: page("laminate"), roll: page("roll"), doors: page("doors") },
   };
 });
 
+type RawAction = { label?: string | null; preset?: string | null; comment?: string | null };
+const toActions = (raw?: RawAction[] | null) => (raw ?? []).filter(item => item.label?.trim()).map((item): LeadAction => ({
+  label: item.label!.trim(), kind: item.preset === "measure" ? "measure" : "consultation", comment: item.comment?.trim() || undefined,
+}));
+
 /** Phrases of the header button from CMS Global → "Кнопка в шапці"; none → "Безкоштовний замір". */
 export const getLeadActions = cache(async (): Promise<LeadAction[]> => {
-  type Raw = { label?: string | null; preset?: string | null; comment?: string | null };
-  const raw = await graphqlFetch<{ global: { headerActions?: Raw[] | null } | null }>(
+  const raw = await graphqlFetch<{ global: { headerActions?: RawAction[] | null } | null }>(
     `query LeadActions { global(status: PUBLISHED) { headerActions { label preset comment } } }`, undefined, { revalidate: 60 },
   ).then(data => data.global?.headerActions ?? []).catch(() => []);
-  const actions = raw.filter(item => item.label?.trim()).map((item): LeadAction => ({
-    label: item.label!.trim(), kind: item.preset === "measure" ? "measure" : "consultation", comment: item.comment?.trim() || undefined,
-  }));
+  const actions = toActions(raw);
   return actions.length ? actions : DEFAULT_LEAD_ACTIONS;
 });

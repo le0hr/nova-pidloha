@@ -26,6 +26,12 @@
     "buttonLabel": {
       "type": "string",
       "maxLength": 30
+    },
+    "replies": {
+      "type": "component",
+      "repeatable": true,
+      "component": "home.lead-action",
+      "max": 3
     }
   }
 }

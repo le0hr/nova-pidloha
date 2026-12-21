@@ -60,8 +60,8 @@ const LAYOUTS: Record<string, string[]> = {
   'home.stat': ['value/4 label/8'],
   'home.catalog-banner': ['title/8 enabled/4', 'text/12', 'image/12', 'buttonLabel/6 buttonUrl/6', 'comment/12', 'categories/12'],
   'home.lead-action': ['label/8 preset/4', 'comment/12'],
-  'home.lead-offer': ['enabled/6 delaySeconds/6', 'title/12', 'text/12', 'buttonLabel/6 note/6', 'pages/12'],
-  'home.lead-offer-page': ['page/6 buttonLabel/6', 'title/12', 'text/12'],
+  'home.lead-offer': ['enabled/6 delaySeconds/6', 'title/12', 'text/12', 'buttonLabel/6', 'replies/12', 'pages/12'],
+  'home.lead-offer-page': ['page/6 buttonLabel/6', 'title/12', 'text/12', 'replies/12'],
   'api::payment-attempt.payment-attempt': [
     'order/6 providerOrderId/6', 'status/6 providerStatus/6', 'amount/4 currency/4 testMode/4', 'provider/6 action/6',
     'heldAt/4 holdReviewAt/4 paidAt/4', 'checkoutExpiresAt/4 lastCheckedAt/4 reminderSentAt/4', 'errorCode/12',

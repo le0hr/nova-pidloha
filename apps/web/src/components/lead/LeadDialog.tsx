@@ -5,7 +5,7 @@ import { usePathname } from "next/navigation";
 import { trackEvent, trackLeadForm } from "@/lib/analytics";
 import { POUR_OUT_MS } from "@/lib/pour";
 import { LEAD_KINDS, normalizePhone, sendLead, type LeadKind } from "@/lib/lead";
-import { markOfferDone, useLeadStore } from "@/store/lead-store";
+import { OFFER_PAUSE, pauseOffer, useLeadStore } from "@/store/lead-store";
 
 const TABS: LeadKind[] = ["measure", "consultation"];
 const input = "h-11 w-full border border-[#e0e0e0] bg-white px-3 text-fs14 outline-none transition-colors focus:border-[#e53935]";
@@ -95,7 +95,7 @@ export default function LeadDialog() {
       await sendLead({ kind, phone, name, comment, productName: request.productName, page: pathname, source: request.source, website });
       trackLeadForm(kind);
       trackEvent("generate_lead", { method: "form", lead_kind: kind, source: request.source, page: pathname });
-      markOfferDone();
+      pauseOffer(OFFER_PAUSE.done);
       setSent(true); setComment("");
     } catch (failure) {
       setError((failure as Error).message);

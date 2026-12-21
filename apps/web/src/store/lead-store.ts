@@ -28,13 +28,17 @@ export const useLeadStore = create<LeadState>((set) => ({
 }));
 
 /**
- * When the contact button (LeadOffer) may unfold with an offer again: a day after an offer was folded or the buttons
- * opened, 30 days after a request or an order. The button itself always stays.
+ * When the message next to the contact button (LeadOffer) may come again: an hour after the form was opened but not sent,
+ * two hours after it was closed, a day after a messenger or the phone was opened, 30 days after a request or an order. The button always stays.
  */
-const CLOSED_KEY = "np_offer_closed", DONE_KEY = "np_offer_done";
-const DAY = 24 * 60 * 60 * 1000;
-const within = (key: string, time: number) => { try { return Date.now() - Number(localStorage.getItem(key) || 0) < time; } catch { return false; } };
-const mark = (key: string) => { try { localStorage.setItem(key, String(Date.now())); } catch {} };
-export const offerState = (): "open" | "button" | "hidden" => within(DONE_KEY, 30 * DAY) ? "hidden" : within(CLOSED_KEY, DAY) ? "button" : "open";
-export const markOfferClosed = () => mark(CLOSED_KEY);
-export const markOfferDone = () => mark(DONE_KEY);
+const QUIET_KEY = "np_bubble_quiet_until";
+const HOUR = 60 * 60 * 1000;
+export const OFFER_PAUSE = { formOpened: HOUR, closed: 2 * HOUR, contacted: 24 * HOUR, done: 30 * 24 * HOUR };
+/** `next dev`: a minute at most, so the message can be tried again. */
+const DEV_PAUSE = process.env.NODE_ENV === "development" ? 60 * 1000 : Infinity;
+const quietUntil = () => { try { return Number(localStorage.getItem(QUIET_KEY)) || 0; } catch { return 0; } };
+export const offerAllowed = () => Date.now() >= quietUntil();
+/** A shorter pause never cuts a longer one. */
+export function pauseOffer(time: number) {
+  try { localStorage.setItem(QUIET_KEY, String(Math.max(quietUntil(), Date.now() + Math.min(time, DEV_PAUSE)))); } catch {}
+}

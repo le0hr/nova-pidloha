@@ -2,7 +2,7 @@
   "collectionName": "components_home_lead_offers",
   "info": {
     "displayName": "Кнопка зв'язку",
-    "description": "Кругла кнопка в кутку сайту, що розкривається з пропозицією. Порожні поля — стандартний текст."
+    "description": "Кругла кнопка в кутку сайту й хмарка з пропозицією поруч. Порожні поля — стандартний текст."
   },
   "options": {},
   "attributes": {
@@ -24,9 +24,15 @@
     },
     "delaySeconds": {
       "type": "integer",
-      "default": 20,
+      "default": 10,
       "min": 3,
       "max": 600
+    },
+    "replies": {
+      "type": "component",
+      "repeatable": true,
+      "component": "home.lead-action",
+      "max": 3
     },
     "pages": {
       "type": "component",

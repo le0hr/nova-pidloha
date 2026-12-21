@@ -674,13 +674,17 @@ html { scroll-padding-top: 80px; }
 @keyframes lead-phrase-in { from { opacity: 0; transform: translateX(100%); } }
 @keyframes lead-phrase-out { from { visibility: visible; } to { visibility: hidden; opacity: 0; transform: translateX(-100%); } }
 
-/* Contact button (LeadOffer): round buttons rise from it one by one (--i counts from the bottom) and fold back together;
-   the button of an offer pulses. */
+/* Contact button (LeadOffer): round buttons rise from it one by one (--i counts from the bottom) and fold back together.
+   The message next to it (OfferBubble): its two halves slide in turn. */
+.lead-bubble-slide[data-side="left"] { visibility: hidden; transform: translateX(-100%); }
+.lead-bubble-slide[data-side="right"] { visibility: hidden; transform: translateX(100%); }
 .lead-dial-item { visibility: hidden; opacity: 0; }
 .lead-dial[data-open="true"] .lead-dial-item { visibility: visible; opacity: 1; }
 @media (prefers-reduced-motion: no-preference) {
   .lead-offer-tab { animation: lead-offer-in 225ms ease-out both; }
-  .lead-offer-cta { animation: lead-offer-pulse 2s ease-out 600ms infinite; }
+  .lead-bubble { animation: lead-bubble-in 380ms cubic-bezier(.2,1.4,.4,1) both; transform-origin: right bottom; }
+  .lead-bubble-slide { transition: transform 700ms cubic-bezier(.4,0,.2,1), visibility 0s; }
+  .lead-bubble-slide:not([data-side="in"]) { transition-delay: 0s, 700ms; }
   .lead-dial-item { transform: translateY(16px) scale(.85); transform-origin: right center; transition: opacity 160ms ease, transform 160ms ease, visibility 0s 160ms; }
   .lead-dial[data-open="true"] .lead-dial-item {
     transform: none; transition: opacity 200ms ease, transform 380ms cubic-bezier(.2,1.4,.4,1), visibility 0s; transition-delay: calc(var(--i) * 70ms);
@@ -688,7 +692,7 @@ html { scroll-padding-top: 80px; }
   @starting-style { .lead-dial[data-open="true"] .lead-dial-item { opacity: 0; transform: translateY(16px) scale(.85); } }
 }
 @keyframes lead-offer-in { from { opacity: 0; transform: translateY(12px); } }
-@keyframes lead-offer-pulse { 0% { box-shadow: 0 0 0 0 #e53935b3; } 70%, 100% { box-shadow: 0 0 0 12px #e5393500; } }
+@keyframes lead-bubble-in { from { opacity: 0; transform: scale(.6); } }
 
 .logo-title {
   font-family: var(--font-logo), "Arial Black", Arial, sans-serif;

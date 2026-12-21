@@ -14,7 +14,7 @@
       "name": "Apache 2.0",
       "url": "https://www.apache.org/licenses/LICENSE-2.0.html"
     },
-    "x-generation-date": "2026-12-21T06:24:10.974Z"
+    "x-generation-date": "2026-12-21T20:47:50.157Z"
   },
   "x-strapi-config": {
     "plugins": [
@@ -53175,6 +53175,12 @@
           },
           "buttonLabel": {
             "type": "string"
+          },
+          "replies": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/HomeLeadActionComponent"
+            }
           }
         }
       },
@@ -53205,6 +53211,12 @@
           },
           "delaySeconds": {
             "type": "integer"
+          },
+          "replies": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/HomeLeadActionComponent"
+            }
           },
           "pages": {
             "type": "array",
