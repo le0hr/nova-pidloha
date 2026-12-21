@@ -12,15 +12,9 @@ type TabId = (typeof TABS)[number]["id"];
 export default function ProductTabsClient({
   description,
   characteristics,
-  documents,
-  reviews,
-  reviewsCount = 0,
 }: {
   description: React.ReactNode;
   characteristics: React.ReactNode;
-  documents: React.ReactNode;
-  reviews: React.ReactNode;
-  reviewsCount?: number;
 }) {
   // Empty tabs are not shown (many products have no description yet).
   const present = (node: React.ReactNode) => node !== null && node !== undefined && node !== false && node !== "";

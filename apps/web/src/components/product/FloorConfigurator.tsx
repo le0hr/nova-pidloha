@@ -23,9 +23,7 @@ interface FloorConfiguratorProps {
   unit: "m2" | "pack";
   onUnitChange: (u: "m2" | "pack") => void;
   packArea: number;
-  stockM2: number;
   pricePerM2: number;
-  totalPrice: number;
   packsApprox: number;
   /** False for items sold by piece/roll (no pack area): only a piece counter is shown. */
   byPack?: boolean;
@@ -44,9 +42,7 @@ export default function FloorConfigurator({
   unit: unitProp,
   onUnitChange,
   packArea,
-  stockM2,
   pricePerM2,
-  totalPrice,
   packsApprox,
   byPack = true,
   boardSize,

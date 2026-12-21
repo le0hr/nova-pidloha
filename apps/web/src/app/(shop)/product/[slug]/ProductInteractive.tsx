@@ -232,11 +232,8 @@ export default function DynamicField({ product, config }: { product: ProductRetu
   const [floorPacks, setFloorPacks] = useState(linked && config?.packs || 1);
   const floorQtyM2 = floorPacks * PACK_AREA;
   const [floorUnit, setFloorUnit] = useState<"m2" | "pack">("m2");
-  const STOCK_M2 = 0;
   const PRICE_PER_M2 = selectedVariation.price;
   const packsApprox = floorPacks;
-  const packPrice = Math.round(PRICE_PER_M2 * PACK_AREA * 100) / 100;
-  const totalPrice = Math.round(packsApprox * packPrice);
   // Another colour keeps the cut when it has that width.
   const rollMax = maxLength(selectedVariation);
   const cut = widths.length ? { width: cutWidth, length: snapLength(rollCut.length, rollMax) } : undefined;
@@ -284,12 +281,10 @@ export default function DynamicField({ product, config }: { product: ProductRetu
             unit={floorUnit}
             onUnitChange={setFloorUnit}
             packArea={PACK_AREA}
-            stockM2={STOCK_M2}
             pricePerM2={PRICE_PER_M2}
             byPack={floorPackArea !== null}
             boardSize={boardSize(selectedVariation)}
             roll={cut ? { widths, ...cut, max: rollMax, onChange: (next) => setRollCut({ width: next.width ?? cut.width, length: next.length !== undefined ? snapLength(next.length, rollMax) : cut.length }) } : undefined}
-            totalPrice={totalPrice}
             packsApprox={packsApprox}
           />
         )}

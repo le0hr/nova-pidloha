@@ -157,9 +157,6 @@ export default async function ProductPage({ params, searchParams }: ProductPageP
           <ProductTabsClient
             description={product.description ? <div className="whitespace-pre-line">{product.description}</div> : null}
             characteristics={characteristics.length ? <CharacteristicsTable data={characteristics} /> : null}
-            documents={null}
-            reviews={null}
-            reviewsCount={8}
           />
         </div>
       </main>

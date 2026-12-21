@@ -81,23 +81,6 @@ body {
   color: #1a1a1a;
 }
 
-.topbar {
-  height: 23px;
-  background: var(--color-ink);
-  color: #bdbdbd;
-  padding: 0 calc((100% - 1260px) / 2);
-  display: flex;
-  align-items: center;
-  gap: 18px;
-  font-size: 13px;
-}
-.topbar span:last-child {
-  margin-left: auto;
-}
-.topbar b {
-  color: #fff;
-  font-size: 13px;
-}
 .site-footer {
   background: var(--color-ink);
   color: white;
@@ -154,9 +137,6 @@ body {
 }
 
 @media (max-width: 800px) {
-  .topbar {
-    display: none;
-  }
   .site-footer {
     margin-top: 0;
   }
@@ -205,10 +185,6 @@ select {
     --page-vertical-gutter: clamp(24px, 1.6vw, 32px);
   }
 
-  .desktop-page-gutter {
-    padding-inline: var(--desktop-page-gutter) !important;
-  }
-
   .page-gutter {
     padding-inline: var(--desktop-page-gutter);
     padding-block: var(--page-vertical-gutter);
@@ -246,10 +222,6 @@ select {
 
   .desktop-header .logo-title {
     font-size: clamp(18px, 1.18vw, 23px);
-  }
-
-  .desktop-header .logo-subtitle {
-    font-size: clamp(13px, calc(0.72vw + 2px), 16px);
   }
 
   .desktop-nav nav a {
@@ -324,31 +296,6 @@ select {
   .product-option-btn {
     font-size: clamp(15px, calc(0.85vw + 2px), 18px);
   }
-  .product-price {
-    font-size: clamp(28px, 1.8vw, 36px);
-  }
-  .product-old-price {
-    font-size: clamp(16px, calc(0.9vw + 2px), 19px);
-  }
-  .product-add-btn {
-    font-size: clamp(17px, calc(0.95vw + 2px), 20px);
-    padding-block: clamp(14px, 0.9vw, 18px);
-  }
-  .product-accessory-name {
-    font-size: clamp(15px, calc(0.85vw + 2px), 18px);
-  }
-  .product-accessory-spec {
-    font-size: clamp(14px, calc(0.78vw + 2px), 16px);
-  }
-  .product-accessory-price {
-    font-size: clamp(15px, calc(0.85vw + 2px), 18px);
-  }
-  .product-section-title {
-    font-size: clamp(17px, calc(0.95vw + 2px), 20px);
-  }
-  .product-section-note {
-    font-size: clamp(14px, calc(0.8vw + 2px), 17px);
-  }
 
 }
 @keyframes fade-up {
@@ -371,24 +318,9 @@ select {
   to   { transform: translateX(0);    opacity: 1; }
 }
 
-@keyframes scale-in {
-  from { transform: scale(0.88); opacity: 0; }
-  to   { transform: scale(1);    opacity: 1; }
-}
-
 @keyframes chip-in {
   from { transform: scale(0.75); opacity: 0; }
   to   { transform: scale(1);    opacity: 1; }
-}
-
-@keyframes pulse-red {
-  0%, 100% { box-shadow: 0 0 0 0 rgba(229, 57, 53, 0); }
-  50%       { box-shadow: 0 0 0 8px rgba(229, 57, 53, 0.18); }
-}
-
-@keyframes bar-enter {
-  from { transform: translateY(100%); opacity: 0; }
-  to   { transform: translateY(0);    opacity: 1; }
 }
 
 @keyframes shimmer {
@@ -396,22 +328,12 @@ select {
   to   { background-position:  200% center; }
 }
 
-@keyframes badge-pop {
-  0%   { transform: scale(0); opacity: 0; }
-  70%  { transform: scale(1.15); }
-  100% { transform: scale(1); opacity: 1; }
-}
-
 
 .animate-fade-up    { animation: fade-up    0.38s cubic-bezier(0.22, 1, 0.36, 1) both; }
 .animate-fade-in    { animation: fade-in    0.28s ease both; }
 .animate-slide-left { animation: slide-in-left 0.32s cubic-bezier(0.22, 1, 0.36, 1) both; }
 .animate-slide-right{ animation: slide-in-right 0.36s cubic-bezier(0.22, 1, 0.36, 1) both; }
-.animate-scale-in   { animation: scale-in   0.24s cubic-bezier(0.34, 1.4, 0.64, 1) both; }
 .animate-chip-in    { animation: chip-in    0.22s cubic-bezier(0.34, 1.4, 0.64, 1) both; }
-.animate-bar-enter  { animation: bar-enter  0.34s cubic-bezier(0.22, 1, 0.36, 1) both; }
-.animate-badge-pop  { animation: badge-pop  0.3s  cubic-bezier(0.34, 1.4, 0.64, 1) both; }
-.animate-pulse-red  { animation: pulse-red  0.7s  ease both; }
 
 .content-container {
   width: min(100%, 1760px);
