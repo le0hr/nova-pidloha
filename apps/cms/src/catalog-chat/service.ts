@@ -50,7 +50,7 @@ export function catalogService(strapi: any) {
     await store(`draft-${draft.id}`).set({ value: draft });
     const { id, title, by, at, status } = draft, head = { id, title, by, at, status, rows: draft.rows.length, brands: [...new Set(draft.rows.map((row) => plain(row.brand)))].filter(Boolean) };
     const all = [head, ...(await heads()).filter((item) => item.id !== id)].sort((a, b) => b.at.localeCompare(a.at));
-    for (const old of all.slice(KEEP)) await store(`draft-${old.id}`).delete();
+    for (const old of all.slice(KEEP)) { await store(`draft-${old.id}`).delete(); await store(`photos-${old.id}`).delete(); }
     await store('drafts').set({ value: all.slice(0, KEEP) });
   }
   async function load(id: string): Promise<Draft> {
@@ -154,9 +154,9 @@ export function catalogService(strapi: any) {
     if (!['draft', 'done', 'failed'].includes(draft.status)) throw new Error('До цього каталогу фото вже не додати');
     const rows = new Map(draft.rows.map((row) => [row.n, row]));
     for (const { rows: numbers, photo: source } of photos) {
-      const file = source.match(MEDIA)?.[1];
-      if (file ? !(await strapi.db.query('plugin::upload.file').findOne({ where: { id: Number(file) } }))?.mime?.startsWith('image/') : !/^https:\/\//i.test(source)) throw new Error('Потрібне посилання https на фото');
-      for (const n of numbers) { const row = rows.get(n); if (!row) throw new Error(`Немає рядка ${n}`); row.photo = source.slice(0, 500); }
+      const file = source.match(MEDIA)?.[1], none = source === 'none';
+      if (none ? false : file ? !(await strapi.db.query('plugin::upload.file').findOne({ where: { id: Number(file) } }))?.mime?.startsWith('image/') : !/^https:\/\//i.test(source)) throw new Error('Потрібне посилання https на фото');
+      for (const n of numbers) { const row = rows.get(n); if (!row) throw new Error(`Немає рядка ${n}`); if (none) delete row.photo; else row.photo = source.slice(0, 500); }
     }
     await save(draft);
     return draft;

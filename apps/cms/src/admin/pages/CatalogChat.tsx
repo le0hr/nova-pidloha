@@ -2,11 +2,12 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { Box, Button, Flex, Typography } from '@strapi/design-system';
 import { Layouts, Page, useFetchClient } from '@strapi/strapi/admin';
+import { unzip, type Entry } from './unzip';
 
 /** «Каталоги з чату»: supplier catalogs that Claude's chat prepared, with every change listed; how to connect the chat. Server: src/catalog-chat. */
 type Status = 'draft' | 'running' | 'done' | 'failed' | 'undone';
 type Similar = { key: string; name: string; price: string };
-type NewGoods = { n: number; productName: string; color?: string; glass?: string; edge?: string; price?: string; productId?: string };
+type NewGoods = { n: number; productName: string; color?: string; glass?: string; edge?: string; price?: string; photo?: string; productId?: string };
 type Goods = { key: string; product: string; name: string; price: string };
 type Plan = {
   warnings: string[]; remembered: { text: string; rows: number }[]; hide: Goods[]; show: Goods[]; kept: number;
@@ -17,7 +18,7 @@ type Plan = {
   askProducts: { product: string; rows: number; similar: string[] }[]; askRows: { n: number; name: string; price: string; reason: string; similar: Similar[] }[];
   errors: { n: number; text: string }[]; untouched: { count: number; names: string[] };
 };
-type Catalog = { id: string; title: string; by: string; at: string; status: Status; rows: number; error?: string; progress?: string; plan: Plan | null; result?: { at: string; by: string; prices: number; accessories: number; goods: number; hidden: number; shown: number; notes: string[] } };
+type Catalog = { id: string; title: string; by: string; at: string; status: Status; rows: number; error?: string; progress?: string; plan: Plan | null; pictures?: Record<string, string>; received?: number; result?: { at: string; by: string; prices: number; accessories: number; goods: number; hidden: number; shown: number; notes: string[] } };
 type Overview = { url: string; connected: { id: number; name: string }[]; drafts: Omit<Catalog, 'plan'>[]; suppliers: { brand: string; entries: { id: string; text: string }[] }[] };
 type Answer<T> = Partial<T> & { error?: string | { message?: string } };
 
@@ -56,6 +57,8 @@ export default function CatalogChat() {
   const [done, setDone] = useState('');
   const [sure, setSure] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [sending, setSending] = useState('');
+  const [unsent, setUnsent] = useState<string[]>([]);
 
   // The admin client gives no status for JSON answers: a failed one has `error`.
   const ask = useCallback(async <T,>(method: 'get' | 'post', path: string, body?: object): Promise<T | null> => {
@@ -69,7 +72,7 @@ export default function CatalogChat() {
 
   useEffect(() => { loadAll(); }, [loadAll]);
   useEffect(() => {
-    setCatalog(null); setSure(false); setError(''); setDone('');
+    setCatalog(null); setSure(false); setError(''); setDone(''); setUnsent([]);
     if (!id) return undefined;
     let current = true;
     ask<Catalog>('get', `/${id}`).then((data) => { if (current && data) setCatalog(data); });
@@ -100,6 +103,36 @@ export default function CatalogChat() {
     const { data } = await api.current.post<{ id: number }[]>('/upload', form, always).catch(() => ({ data: null }));
     if (!Array.isArray(data) || !data[0]) { setError('Фото не завантажилося. Потрібен файл jpg, png або webp.'); return; }
     const next = await ask<Catalog>('post', `/${id}/photo`, { rows, file: data[0].id });
+    if (next) setCatalog(next);
+  });
+
+  /** An archive or many pictures: they only wait here, Claude's chat finds the goods for them. */
+  const addMany = (files: File[]) => act(async () => {
+    const list: Entry[] = [], problems: string[] = [];
+    setUnsent([]); setSending('Відкриваю…');
+    for (const file of files) {
+      if (/\.zip$/i.test(file.name)) await unzip(file).then((found) => list.push(...found), (problem: Error) => problems.push(`${file.name}: ${problem.message}`));
+      else if (/\.(rar|7z)$/i.test(file.name)) problems.push(`${file.name}: такий архів не відкривається, збережіть його як zip`);
+      else list.push({ name: file.name, read: async () => file });
+    }
+    const photos = list.filter((entry) => /\.(jpe?g|png|webp|avif|gif|tiff?)$/i.test(entry.name)), total = photos.length, others = list.length - total;
+    let ready = 0, added = 0, repeated = 0;
+    const work = async () => {
+      for (let entry = photos.shift(); entry; entry = photos.shift()) {
+        const { name } = entry;
+        try {
+          const form = new FormData();
+          form.append('name', name); form.append('files', await entry.read(), 'photo');
+          const { data } = await api.current.post<{ state?: string; error?: string }>(`/catalog-chat/${id}/inbox`, form, always).catch(() => ({ data: { error: 'не завантажилося, спробуйте ще раз' } as { state?: string; error?: string } }));
+          if (data.state === 'new') added += 1; else if (data.state) repeated += 1; else problems.push(`${name}: ${typeof data.error === 'string' ? data.error : 'не завантажилося'}`);
+        } catch (problem) { problems.push(`${name}: ${(problem as Error).message}`); }
+        ready += 1; setSending(`Завантажено ${ready} з ${total}…`);
+      }
+    };
+    await Promise.all([work(), work(), work()]);
+    setSending(''); setUnsent(problems);
+    setDone(`Нових фото: ${added}${repeated ? `, уже були: ${repeated}` : ''}${others ? `, пропущено інших файлів: ${others}` : ''}.${added || repeated ? ' Тепер напишіть у чаті Claude: «Фото завантажив, розклади їх по товарах».' : ''}`);
+    const next = await ask<Catalog>('get', `/${id}`);
     if (next) setCatalog(next);
   });
 
@@ -160,7 +193,7 @@ export default function CatalogChat() {
             </Card>
           )}
 
-          {plan && (!written || count > 0 || waiting.length > 0) && (
+          {plan && (!written || count > 0 || waiting.length > 0 || !!catalog?.received) && (
             <>
               <Card>
                 {written ? <Typography>Ціни вже записано. Нових товарів із фото: <b>{plan.fresh.length}</b>, чекають на фото: <b>{plan.waiting.length}</b>.</Typography>
@@ -196,7 +229,19 @@ export default function CatalogChat() {
               {plan.hide.length > 0 && <Card><Title>Приховати</Title><Table head={['Товар', 'Ціна']} rows={plan.hide.map((row) => [row.name, row.price])} /></Card>}
               {plan.show.length > 0 && <Card><Title>Повернути на сайт</Title><Table head={['Товар', 'Ціна']} rows={plan.show.map((row) => [row.name, row.price])} /></Card>}
               {plan.fresh.length > 0 && <Card><Title>Нові товари</Title>
-                <Table head={['Товар', 'Колір', 'Скло', 'Кромка', 'Ціна', 'Куди']} rows={plan.fresh.map((row) => [row.productName, row.color, row.glass, row.edge, row.price, row.productId ? 'до наявного товару' : 'новий товар'])} /></Card>}
+                <Table head={['Фото', 'Товар', 'Колір', 'Скло', 'Кромка', 'Ціна', 'Куди']} rows={plan.fresh.map((row) => [
+                  catalog?.pictures?.[row.photo ?? ''] ? <img key="photo" src={catalog.pictures[row.photo!]} alt="" loading="lazy" style={{ width: 72, height: 96, objectFit: 'contain' }} /> : <a key="photo" href={row.photo} target="_blank" rel="noreferrer">посилання</a>, row.productName, row.color, row.glass, row.edge, row.price, row.productId ? 'до наявного товару' : 'новий товар'])} /></Card>}
+              {(waiting.length > 0 || !!catalog?.received) && <Card><Title>Фото архівом</Title>
+                <Typography textColor="neutral600">Киньте сюди архів zip або багато фото одразу. Назви можуть бути неточні: Claude у чаті перегляне знімки, знайде для них товари й покаже вам на згоду.</Typography>
+                <label onDragOver={(event) => event.preventDefault()} onDrop={(event) => { event.preventDefault(); if (!busy) addMany([...event.dataTransfer.files]); }}
+                  style={{ display: 'block', padding: 24, border: '2px dashed currentColor', opacity: busy ? 0.5 : 0.8, textAlign: 'center', cursor: 'pointer' }}>
+                  <Typography>{sending || 'Вибрати файли або перетягнути сюди'}</Typography>
+                  <input type="file" multiple accept=".zip,image/jpeg,image/png,image/webp,image/avif,image/gif,image/tiff" disabled={busy} aria-label="Фото архівом" style={{ display: 'block', margin: '12px auto 0' }}
+                    onChange={(event) => { const files = [...event.target.files ?? []]; event.target.value = ''; if (files.length) addMany(files); }} />
+                </label>
+                {!!catalog?.received && <Typography>Отримано фото: {catalog.received}.</Typography>}
+                {unsent.length > 0 && <ul>{unsent.slice(0, 50).map((text) => <li key={text}><Typography textColor="danger700">{text}</Typography></li>)}</ul>}
+              </Card>}
               {waiting.length > 0 && <Card><Title>Чекають на фото</Title><Typography textColor="neutral600">Без фото товар не створюється. Додайте фото саме цього кольору, потім натисніть «Записати на сайт».</Typography>
                 <Table head={['Товар', 'Варіантів', 'Ціна', 'Фото']} rows={waiting.map(([name, rows]) => [name, rows.length, [...new Set(rows.map((row) => row.price))].join(', '),
                   <input key="photo" type="file" accept="image/jpeg,image/png,image/webp" aria-label={`Фото: ${name}`} disabled={busy}

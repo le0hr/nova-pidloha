@@ -3,6 +3,7 @@ import { CATEGORIES, FIELDS, isBig, siteName, type Goods, type Plan } from './ma
 import { tokens } from './text';
 import { ROLES, catalogService, personName, type Draft } from './service';
 import { connect } from './connect';
+import { photoBox } from './photos';
 
 /**
  * Connector for Claude's chat (MCP over HTTP, one JSON answer per request): a person drops a supplier catalog into the
@@ -36,7 +37,15 @@ A price list or a catalog:
    Then ask what to write: everything, everything except some goods, or only some goods.
 6. The person decides for each of the goods. "Without AL-05", "only DLP", "do not add Графіт", "doors only" → choose_goods, then show the new totals. Nothing they refused or did not see may be written. Refused forever → also remember_supplier.
 7. Call apply_catalog only after a clear yes to the last summary shown. Confirm separately: sharp changes (a rise over 30% or a fall over 15%: usually a wrong column, unit or model) and everything that will be hidden. What is not confirmed, remove with choose_goods.
-8. Tell the result with its notes and suggest opening two or three goods on the site. New goods without a photo are not created, they wait in this catalog. Advise asking the supplier for a photo archive: files are uploaded on the review_url page, https links go to add_photos, then check_catalog and apply_catalog again. Never use a photo of a similar but different colour. If something went wrong, offer undo_catalog.
+8. Tell the result with its notes and suggest opening two or three goods on the site. New goods without a photo are not created, they wait in this catalog. Offer to add photos, see below. If something went wrong, offer undo_catalog.
+
+Photos for goods that wait for one:
+- Files from this chat cannot reach the site. The person drops a zip archive or pictures on the catalog page in the admin (review_url, the card «Фото архівом») and comes back; you do the matching. If they attached an archive here, explain this in one sentence and give review_url. An archive from the supplier is the best source; suggest asking for it.
+- Then list_photos: file names with folders, and the goods still without a photo. Names are often inexact: Latin letters or transliteration (alaska, grafit, chornyi), Russian, abbreviations, typos, only a number. Match the model code first, then the colour, then glass or moulding; edges and sizes of one colour share a photo.
+- Look with view_photos (up to 6 at a time) at every photo whose name does not settle it, and at a few of the "sure" ones: the picture must show that model and that colour. If the name and the picture disagree, it is doubtful. Interiors, details, logos and price tables are not product photos.
+- Show the person three lists: sure (photo → goods), doubtful with your guess and the reason, goods left without a photo. Ask about the doubtful ones. Two similar decors that cannot be told apart by eye are always a question.
+- Pass the agreed ones to add_photos, then check_catalog, the summary with review_url (it shows every photo next to its goods) and, after a yes, apply_catalog.
+- No archive: you may search the web, the manufacturer's site first, then official dealers. Show the page links and say where each photo is from; take only what the person approved, by a direct https link. Never use a photo of a similar but different colour or model: no photo is better than a wrong one.
 
 Hide or show goods, change a single price:
 - Discontinued or unwanted goods: hide_goods with action hide. Nothing can be deleted; hidden goods keep their price and photo and can return. To bring goods back: action show. List the models, colours and number of variants, and call apply_catalog only after a yes.
@@ -83,8 +92,10 @@ const TOOLS = [
   { name: 'choose_goods', title: 'Вибрати, що записувати', readOnly: false, required: ['draft', 'answer', 'goods'], description: 'The person takes some of the changes and refuses others. skip: do not write these; only: write these and refuse the rest of the same kind; include: take back a refusal. Changes the draft, not the site.',
     properties: { draft: draftArg, answer: { type: 'string', enum: ['skip', 'only', 'include'] },
       goods: list('what: prices (of goods), accessories (their prices), new (goods to add), hide (goods to hide or show) or all. product and color: words of the name as in check_catalog; both empty means everything of this kind. row: one exact row from the lists', object({ what: { type: 'string', enum: ['prices', 'accessories', 'new', 'hide', 'all'] }, product: { type: 'string' }, color: { type: 'string' }, row: { type: 'integer' } }, ['what'])) } },
-  { name: 'add_photos', title: 'Додати фото', readOnly: false, required: ['draft', 'photos'], description: 'Photos for goods that wait for one (waiting_for_photo), also after the prices are written. The goods appear after apply_catalog.',
-    properties: { draft: draftArg, photos: list('One photo may serve several rows of the same colour', object({ rows: { type: 'array', items: { type: 'integer' } }, url: text('https link to the photo itself') }, ['rows', 'url'])) } },
+  { name: 'list_photos', title: 'Отримані фото', readOnly: true, required: ['draft'], description: 'Names of the photos dropped on the catalog page in the admin and the goods that still wait for one. 150 per page.', properties: { draft: draftArg, page: { type: 'integer', minimum: 1 } } },
+  { name: 'view_photos', title: 'Переглянути фото', readOnly: true, required: ['draft', 'photos'], description: 'Shows the pictures themselves, up to 6 at a time.', properties: { draft: draftArg, photos: { type: 'array', maxItems: 6, items: { type: 'integer' } } } },
+  { name: 'add_photos', title: 'Додати фото', readOnly: false, required: ['draft', 'photos'], description: 'Gives photos to goods that wait for one (waiting_for_photo), also after the prices are written. Only matches the person agreed to. The goods appear after apply_catalog.',
+    properties: { draft: draftArg, photos: list('One photo may serve several rows of the same colour', object({ rows: { type: 'array', items: { type: 'integer' } }, photo: { type: 'integer', description: 'Number from list_photos; 0 takes the photo away' }, url: text('or a direct https link to the photo itself') }, ['rows'])) } },
   { name: 'apply_catalog', title: 'Записати на сайт', readOnly: false, destructive: true, required: ['draft', 'digest'],
     description: 'Changes prices, adds, hides and shows goods on the real site. Call only after the person clearly agreed to the summary they were shown.',
     properties: { draft: draftArg, digest: text('digest of the last check_catalog shown to the person'), big_changes_confirmed: { type: 'boolean', description: 'true only if the person separately confirmed the sharp price changes' },
@@ -114,6 +125,7 @@ function byModel(goods: Goods[]) {
 export function registerCatalogChat(strapi: any) {
   const service = catalogService(strapi);
   const auth = connect(strapi, PATH);
+  const box = photoBox(strapi);
   const reviewUrl = (id: string) => `${auth.base()}/admin/catalogs?id=${id}`;
 
   function report(draft: Draft, plan: Plan, page = 1) {
@@ -181,8 +193,28 @@ export function registerCatalogChat(strapi: any) {
         const { draft, touched } = await service.pick(args.draft, args.goods ?? [], args.answer);
         return { touched, ...report(draft, await service.plan(draft)) };
       }
+      case 'list_photos': {
+        const draft = await service.load(args.draft), page = Math.max(1, Number(args.page) || 1), cut = <T>(list: T[]) => list.slice((page - 1) * 150, page * 150), photos = await box.list(draft.id), goods = new Map<string, { rows: number[]; product: string; color?: string; glass?: string }>();
+        for (const row of (await service.plan(draft)).waiting) { const key = [row.productName, row.color, row.glass].join('|'), known = goods.get(key); if (known) known.rows.push(row.n); else goods.set(key, { rows: [row.n], product: row.productName, color: row.color, glass: row.glass }); }
+        return { ...(photos.length ? {} : { hint: 'No photos yet: ask the person to drop them on upload_page' }), upload_page: reviewUrl(draft.id), photos_total: photos.length, goods_without_photo: goods.size, pages: Math.max(1, Math.ceil(Math.max(photos.length, goods.size) / 150)),
+          photos: cut(photos).map(({ n, name, width, height, media }) => { const used = media ? draft.rows.filter((row) => row.photo === `media:${media}`).map((row) => row.n) : []; return { photo: n, name, size: `${width}x${height}`, ...(Math.max(width, height) < 600 ? { too_small: true } : {}), ...(used.length ? { given_to_rows: used } : {}) }; }),
+          goods: cut([...goods.values()]) };
+      }
+      case 'view_photos': {
+        const numbers = [...new Set<number>((args.photos ?? []).map(Number))];
+        if (!numbers.length || numbers.length > 6) throw new Error('Від 1 до 6 фото за раз');
+        const { id } = await service.load(args.draft);
+        return { content: (await box.view(id, numbers)).flatMap(({ n, name, data }) => [{ type: 'text', text: `photo ${n}: ${name}` }, { type: 'image', data, mimeType: 'image/jpeg' }]) };
+      }
       case 'add_photos': {
-        const draft = await service.addPhotos(args.draft, (args.photos ?? []).map((item: any) => ({ rows: (item.rows ?? []).map(Number), photo: /^https:/i.test(item.url) ? String(item.url) : '' })));
+        const { id, rows } = await service.load(args.draft), chosen: { rows: number[]; photo: string }[] = [];
+        for (const item of args.photos ?? []) {
+          const numbers = (item.rows ?? []).map(Number), row = rows.find(({ n }) => n === numbers[0]);
+          if (!row) throw new Error('Вкажіть рядки товарів');
+          const source = item.photo === 0 ? 'none' : item.photo ? `media:${await box.take(id, Number(item.photo), [row.product, row.color, row.glass].filter(Boolean).join(' '))}` : /^https:/i.test(item.url) ? String(item.url) : '';
+          chosen.push({ rows: numbers, photo: source });
+        }
+        const draft = await service.addPhotos(id, chosen);
         return report(draft, await service.plan(draft));
       }
       case 'apply_catalog': return state(await service.apply(args.draft, String(args.digest), { big: args.big_changes_confirmed === true, hide: args.hiding_confirmed === true }, by));
@@ -205,7 +237,7 @@ export function registerCatalogChat(strapi: any) {
     if (method === 'tools/call') {
       try {
         const value = await call(params?.name, params?.arguments ?? {}, `${personName(user)} (чат)`);
-        return result({ content: [{ type: 'text', text: JSON.stringify(value) }] });
+        return result('content' in value ? value : { content: [{ type: 'text', text: JSON.stringify(value) }] });
       } catch (error) {
         strapi.log.warn(`Catalog chat, ${params?.name}: ${(error as Error).message}`);
         return result({ content: [{ type: 'text', text: (error as Error).message }], isError: true });
@@ -237,8 +269,9 @@ export function registerCatalogChat(strapi: any) {
     try { ctx.body = await work(ctx, personName(user)); } catch (error) { ctx.status = 400; ctx.body = { error: (error as Error).message }; }
   } });
   const full = async (id: string) => {
-    const draft = await service.load(id), { rows, result, ...head } = draft;
-    return { ...head, rows: rows.length, result: result && { at: result.at, by: result.by, prices: result.prices.length, accessories: result.accessories?.length ?? 0, goods: result.variations.length, hidden: result.hidden?.length ?? 0, shown: result.shown?.length ?? 0, notes: result.notes }, plan: ['draft', 'failed', 'done'].includes(draft.status) ? await service.plan(draft) : null };
+    const draft = await service.load(id), { rows, result, ...head } = draft, media = [...new Set(rows.map((row) => Number(row.photo?.match(/^media:(\d+)$/)?.[1])).filter(Boolean))], pictures: Record<string, string> = {};
+    for (let i = 0; i < media.length; i += 200) for (const file of await strapi.db.query('plugin::upload.file').findMany({ where: { id: { $in: media.slice(i, i + 200) } } })) pictures[`media:${file.id}`] = file.formats?.thumbnail?.url ?? file.url;
+    return { ...head, pictures, received: (await box.list(id)).length, rows: rows.length, result: result && { at: result.at, by: result.by, prices: result.prices.length, accessories: result.accessories?.length ?? 0, goods: result.variations.length, hidden: result.hidden?.length ?? 0, shown: result.shown?.length ?? 0, notes: result.notes }, plan: ['draft', 'failed', 'done'].includes(draft.status) ? await service.plan(draft) : null };
   };
   strapi.server.routes({ type: 'admin', prefix: '/catalog-chat', routes: [
     route('GET', '/', async (ctx) => {
@@ -247,6 +280,11 @@ export function registerCatalogChat(strapi: any) {
     }),
     route('GET', '/:id', (ctx) => full(ctx.params.id)),
     route('POST', '/forget', async (ctx) => service.remember(String(ctx.request.body?.brand ?? ''), { forget: [String(ctx.request.body?.id)] })),
+    route('POST', '/:id/inbox', async (ctx) => {
+      const draft = await service.load(ctx.params.id), sent = ctx.request.files?.files, file = Array.isArray(sent) ? sent[0] : sent;
+      if (!file) throw new Error('Файл не дійшов');
+      return { state: await box.receive(draft.id, String(ctx.request.body?.name || file.originalFilename || 'фото'), file) };
+    }),
     route('POST', '/:id/photo', async (ctx) => { await service.addPhotos(ctx.params.id, [{ rows: (ctx.request.body?.rows ?? []).map(Number), photo: `media:${Number(ctx.request.body?.file)}` }]); return full(ctx.params.id); }),
     route('POST', '/:id/apply', async (ctx, by) => { await service.apply(ctx.params.id, String(ctx.request.body?.digest), { big: ctx.request.body?.big === true, hide: ctx.request.body?.hide === true }, by, 1000); return full(ctx.params.id); }),
     route('POST', '/:id/undo', async (ctx) => ({ undone: await service.undo(ctx.params.id), ...await full(ctx.params.id) })),
