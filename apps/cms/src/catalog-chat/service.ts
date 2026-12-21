@@ -6,9 +6,10 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { syncPrice } from '../price';
 import { lines, type SiteAccessory } from './accessories';
-import { CATEGORIES, brandKey, choose, findGoods, planCatalog, readRows, type Choice, type Decisions, type Wish, type Memory, type NewRow, type Plan, type Row, type SiteRow } from './match';
-import { id as plain, tokens } from './text';
-import { filterSlug, filterValues, yes } from './filters';
+import { CATEGORIES, brandKey, choose, findGoods, planCatalog, readRows, type Choice, type Decisions, type Wish, type Memory, type NewRow, type Plan, type Row, type SiteRow, type StructurePlan } from './match';
+import { id as plain, same, tokens } from './text';
+import { filterSlug, filterValues, yes, type Rule } from './filters';
+import { emptyProposal, propose, type Input, type SiteStructure } from './structure';
 
 /**
  * Catalogs sent by Claude's chat (mcp.ts) and shown in the admin (src/admin/pages/CatalogChat.tsx). A catalog is a draft
@@ -18,6 +19,8 @@ import { filterSlug, filterValues, yes } from './filters';
 const PRODUCT = 'api::product.product';
 const VARIATION = 'api::product-variation.product-variation';
 const ACCESSORY = 'api::architrave-type.architrave-type';
+const CATEGORY = 'api::category.category', GROUP = 'api::filter-group.filter-group', VALUE = 'api::filter-code.filter-code';
+const PUBLISHED = { publishedAt: { $notNull: true } };
 export const ROLES = ['strapi-super-admin', 'nova-manager'];
 const MAX_ROWS = 5000;
 const KEEP = 50;
@@ -30,10 +33,14 @@ export type Draft = {
   priced?: boolean;
   /** What was written: enough to undo it. */
   result?: { at: string; by: string; prices: { key: string; from: string; to: string }[]; products: string[]; variations: string[]; notes: string[];
-    hidden?: string[]; shown?: string[]; accessories?: { key: string; from: string; to: string }[]; productsHidden?: string[]; productsShown?: string[]; filters?: { product: string; ids: string[] }[] };
+    hidden?: string[]; shown?: string[]; accessories?: { key: string; from: string; to: string }[]; productsHidden?: string[]; productsShown?: string[]; filters?: { product: string; ids: string[] }[];
+    /** Categories, filters and values it created, filters it gave to goods of the site. */
+    structure?: Made };
   /** Hashes of the parts already received: a repeated call must not double the rows. */
   parts?: string[];
 };
+type Made = { categories: string[]; groups: string[]; extended: { group: string; categories: string[] }[]; values: string[]; links: { product: string; ids: string[] }[] };
+const made = (): Made => ({ categories: [], groups: [], extended: [], values: [], links: [] });
 type Head = Pick<Draft, 'id' | 'title' | 'by' | 'at' | 'status'> & { rows: number; brands?: string[] };
 
 export const personName = (user: any) => [user.firstname, user.lastname].filter(Boolean).join(' ') || user.email;
@@ -87,8 +94,25 @@ export function catalogService(strapi: any) {
   const accessoriesFor = async (draft: Draft) => (draft.rows.some((row) => row.accessory) ? accessories() : []);
   const accessoryLines = async (brand: string, kind?: string) => lines(await accessories(), brand, kind);
   const memories = async (): Promise<Record<string, Memory>> => (await store('suppliers').get()) ?? {};
+  const rules = async (): Promise<Rule[]> => (await store('filter-rules').get()) ?? [];
+  /** Categories, filters with their values and the names goods are made of, as the site has them now. */
+  async function structureOf(goods?: SiteRow[]): Promise<SiteStructure> {
+    const link = strapi.db.metadata.get(PRODUCT).attributes.filter_values.joinTable, column = link.inverseJoinColumn.name;
+    const counts = new Map<number, number>((await strapi.db.connection(link.name).select({ value: column }).count({ goods: '*' }).groupBy(column)).map((row: any) => [Number(row.value), Number(row.goods)]));
+    const names = async (uid: string) => [...new Set<string>((await strapi.db.query(uid).findMany({ where: PUBLISHED, select: ['name'] })).map((row: any) => row.name).filter(Boolean))];
+    const color: Record<string, string[]> = {};
+    for (const row of await strapi.db.query('api::decor-color.decor-color').findMany({ where: PUBLISHED, select: ['name'], populate: { decor: { select: ['name'] } } })) if (row.name) (color[plain(row.decor?.name)] ??= []).push(row.name);
+    return {
+      categories: (await strapi.db.query(CATEGORY).findMany({ where: PUBLISHED, select: ['name', 'slug'], populate: { parent: { select: ['slug'] } } })).map((row: any) => ({ name: row.name, slug: row.slug, parent: row.parent?.slug ?? '' })),
+      groups: (await strapi.db.query(GROUP).findMany({ where: PUBLISHED, select: ['name', 'slug', 'type'], populate: { categories: { select: ['slug'] }, filter_values: { select: ['id', 'name'] } } }))
+        .map((row: any) => ({ name: row.name, slug: row.slug, type: row.type, categories: row.categories.map((item: any) => item.slug), values: row.filter_values.map((value: any) => ({ name: value.name, goods: counts.get(value.id) ?? 0 })) })),
+      names: { type: await names('api::decor.decor'), glass: await names('api::decor-glass.decor-glass'), edge: await names('api::edge.edge'), side: await names('api::opening-side.opening-side'), color },
+      rules: await rules(),
+      products: [...new Set((goods ?? await site()).map((row) => row.product))],
+    };
+  }
   const plan = async (draft: Draft): Promise<Plan> => {
-    const written = draft.priced || draft.status === 'done', result = planCatalog(draft.rows, await site(), draft.decisions, await memories(), written, await accessoriesFor(draft));
+    const goods = await site(), written = draft.priced || draft.status === 'done', result = planCatalog(draft.rows, goods, draft.decisions, await memories(), written, await accessoriesFor(draft), await structureOf(goods));
     const brands = new Set(draft.rows.map((row) => plain(row.brand)));
     const later = written ? undefined : (await heads()).find((head) => head.id !== draft.id && head.status === 'done' && head.brands?.some((brand) => brands.has(brand)));
     if (later) result.warnings.push(`Цей бренд уже оновлювали каталогом «${later.title}» (${later.at.slice(0, 10)}). Переконайтеся, що новий прайс свіжіший.`);
@@ -144,6 +168,12 @@ export function catalogService(strapi: any) {
       if (keep) memory.accessories[name] = { lines: answer.lines, text: answer.text }; else if (memory.accessories[name]?.text === answer.text) delete memory.accessories[name];
     }
     await store('suppliers').set({ value: all });
+    // Which filter a colour or a glass belongs to holds for every brand.
+    const own = draft.decisions.structure?.rules ?? [], key = (rule: Rule) => [rule.group, rule.field, plain(rule.value)].join('|');
+    if (own.length) {
+      const known = await rules(), mine = new Set(own.map(key));
+      await store('filter-rules').set({ value: keep ? [...known.filter((rule) => !mine.has(key(rule))), ...own] : known.filter((rule) => !own.some((one) => key(one) === key(rule) && one.to === rule.to)) });
+    }
   }
   const learnInTurn = inTurn(learn);
 
@@ -246,6 +276,18 @@ export function catalogService(strapi: any) {
     return { draft, marked, missing, noPhoto: [...new Set(noPhoto)] };
   }
 
+  /** New categories and filters: checked against the site and kept in the draft until it is written. */
+  async function shape(by: string, input: Input & { draft?: string; title?: string }) {
+    const draft: Draft = input.draft ? await editable(input.draft)
+      : { id: randomUUID(), title: input.title?.trim().slice(0, 100) || 'Нові фільтри й категорії', by, at: new Date().toISOString(), rows: [], defaults: {}, decisions: { products: {}, rows: {} }, status: 'draft' };
+    const current = draft.rows.length ? await plan(draft) : undefined, catalog = [...new Set([...draft.rows.map((row) => row.product ?? ''), ...[...current?.fresh ?? [], ...current?.waiting ?? []].map((row) => row.productName)].filter(Boolean))];
+    const proposal = draft.decisions.structure ?? emptyProposal(), before = JSON.stringify(proposal);
+    const verdicts = propose(proposal, input, await structureOf(), catalog);
+    draft.decisions.structure = proposal;
+    if (before !== JSON.stringify(proposal) || !input.draft) await save(draft);
+    return { draft, verdicts };
+  }
+
   /** Starts writing; resolves when done or after `wait` ms, whichever is first. */
   async function start(id: string, digest: string, checked: { big?: boolean; hide?: boolean }, by: string): Promise<{ draft: Draft; work: Promise<void> }> {
     if (running) throw new Error('Зараз уже записується інший каталог, зачекайте хвилину');
@@ -256,7 +298,8 @@ export function catalogService(strapi: any) {
     try {
       const current = await plan(draft);
       if (current.digest !== digest) throw new Error('Сайт або каталог змінився після перевірки. Перевірте ще раз і покажіть користувачу.');
-      if (!current.changes.length && !current.fresh.length && !current.hide.length && !current.show.length && !current.accessories.changes.length) throw new Error('Немає що записувати');
+      const { structure } = current, shaped = structure.categories.length + structure.groups.length + structure.rules.length + structure.links.length;
+      if (!current.changes.length && !current.fresh.length && !current.hide.length && !current.show.length && !current.accessories.changes.length && !shaped) throw new Error('Немає що записувати');
       if (current.hide.length && !checked.hide) throw new Error(`Буде приховано варіантів: ${current.hide.length}. Покажіть їх користувачу й підтвердьте окремо.`);
       if (current.big && !checked.big) throw new Error(`Різких змін ціни (зростання понад 30%, зниження понад 15%): ${current.big}. Покажіть їх користувачу й підтвердьте окремо.`);
       const at = new Date().toISOString(), earlier = draft.result;
@@ -321,9 +364,9 @@ export function catalogService(strapi: any) {
   }
   /** A door model must not be found by a colour or a glass whose last variation is hidden. */
   async function dropFilters(draft: Draft, keys: string[]) {
-    const gone = new Set(keys), goods = await site(), models = new Map<string, SiteRow[]>();
+    const gone = new Set(keys), goods = await site(), models = new Map<string, SiteRow[]>(), known = await rules();
     for (const row of goods) if (row.category.startsWith('dveri')) models.set(row.productId, [...models.get(row.productId) ?? [], row]);
-    const names = (rows: SiteRow[]) => new Set(rows.flatMap((row) => filterValues({ n: 0, productName: row.product, color: row.color, glass: row.glass, edge: row.edge, type: row.type }, row.category)).map(([group, name]) => `${group}|${name.toLowerCase()}`));
+    const names = (rows: SiteRow[]) => new Set(rows.flatMap((row) => filterValues({ n: 0, productName: row.product, color: row.color, glass: row.glass, edge: row.edge, type: row.type }, row.category, known)).map(([group, name]) => `${group}|${name.toLowerCase()}`));
     for (const [documentId, rows] of models) {
       const hidden = rows.filter((row) => gone.has(row.key)), left = rows.filter((row) => row.active);
       if (!hidden.length || !left.length) continue;
@@ -355,6 +398,7 @@ export function catalogService(strapi: any) {
 
   async function write(draft: Draft, current: Plan) {
     const result = draft.result!;
+    await writeStructure(draft, current.structure);
     if (current.changes.length) {
       result.prices.push(...current.changes.map(({ key, from, to }) => ({ key, from, to })));
       await save(draft);
@@ -381,7 +425,7 @@ export function catalogService(strapi: any) {
       }
       const rows = [...ready.keys()];
       if (!rows.length) continue;
-      let productId = first.productId, categorySlug = CATEGORIES[first.category ?? '']?.slug ?? '';
+      let productId = first.productId, categorySlug = first.categorySlug ?? CATEGORIES[first.category ?? '']?.slug ?? '';
       if (productId) {
         const product = await strapi.db.query(PRODUCT).findOne({ where: { documentId: productId, publishedAt: { $notNull: true } }, populate: { category: true } });
         categorySlug = product?.category?.slug ?? categorySlug;
@@ -415,7 +459,7 @@ export function catalogService(strapi: any) {
         result.variations.push(variation.documentId); made.push(variation.documentId);
         if (count % 20 === 0) await save(draft);
       }
-      await addFilters(productId, rows, categorySlug);
+      await addFilters(draft, productId, rows, categorySlug, [...await rules(), ...draft.decisions.structure?.rules ?? []]);
       await save(draft);
       await reveal(draft, productId, made);
       await syncPrice(strapi, productId);
@@ -423,19 +467,73 @@ export function catalogService(strapi: any) {
     }
   }
 
+  const one = (uid: string, where: object, populate?: object) => strapi.db.query(uid).findOne({ where: { ...where, ...PUBLISHED }, ...(populate ? { populate } : { select: ['documentId'] }) });
+  /** A value of a filter by its name, letter case and spelling aside; a new one is made and remembered for undo. */
+  async function filterValue(draft: Draft, groupSlug: string, name: string): Promise<string | undefined> {
+    const group = await one(GROUP, { slug: groupSlug }, { filter_values: true });
+    if (!group) return undefined;
+    const slug = filterSlug(groupSlug, name), found = group.filter_values.find((value: any) => same(tokens(value.name), tokens(name))) ?? await one(VALUE, { slug });
+    if (found) return found.documentId;
+    const created = await strapi.documents(VALUE).create({ status: 'published', data: { name: name.trim(), slug, filter_group: group.documentId } });
+    (draft.result!.structure ??= made()).values.push(created.documentId);
+    await save(draft);
+    return created.documentId;
+  }
   /** Filters of the new rows are added to the product's own. */
-  async function addFilters(documentId: string, rows: NewRow[], categorySlug: string) {
-    const values = new Map(rows.flatMap((row) => filterValues(row, categorySlug)).map(([group, name]) => [filterSlug(group, name), [group, name]]));
+  async function addFilters(draft: Draft, documentId: string, rows: NewRow[], categorySlug: string, known: Rule[]) {
     const ids: string[] = [];
-    for (const [slug, [groupSlug, name]] of values) {
-      const group = await strapi.db.query('api::filter-group.filter-group').findOne({ where: { slug: groupSlug, publishedAt: { $notNull: true } }, populate: { filter_values: true } });
-      if (!group) continue;
-      const found = group.filter_values.find((value: any) => value.name.toLowerCase() === name.toLowerCase())
-        ?? await strapi.db.query('api::filter-code.filter-code').findOne({ where: { slug, publishedAt: { $notNull: true } } })
-        ?? await strapi.documents('api::filter-code.filter-code').create({ status: 'published', data: { name, slug, filter_group: group.documentId } });
-      ids.push(found.documentId);
+    for (const [group, name] of new Map(rows.flatMap((row) => filterValues(row, categorySlug, known)).map(([group, name]) => [`${group}|${plain(name)}`, [group, name]])).values()) {
+      const value = await filterValue(draft, group, name);
+      if (value) ids.push(value);
     }
     if (ids.length) await strapi.documents(PRODUCT).update({ documentId, status: 'published', data: { filter_values: { connect: ids } } });
+  }
+  /** New categories and filters come first: the new goods go into them. */
+  async function writeStructure(draft: Draft, planned: StructurePlan) {
+    const result = draft.result!.structure ??= made();
+    for (const item of planned.categories) {
+      if (await one(CATEGORY, { slug: item.slug })) continue;
+      const parent = await one(CATEGORY, { slug: item.parent });
+      result.categories.push((await strapi.documents(CATEGORY).create({ status: 'published', data: { name: item.name, slug: item.slug, isSub: true, ...(parent ? { parent: parent.documentId } : {}) } })).documentId);
+      await save(draft);
+    }
+    for (const group of planned.groups) {
+      const categories = (await strapi.db.query(CATEGORY).findMany({ where: { slug: { $in: group.categories }, ...PUBLISHED }, select: ['documentId'] })).map((row: any) => row.documentId);
+      const found = await one(GROUP, { slug: group.slug }, { categories: { select: ['documentId'] } });
+      if (!found) result.groups.push((await strapi.documents(GROUP).create({ status: 'published', data: { name: group.name, slug: group.slug, type: 'select', categories } })).documentId);
+      else if (group.existing) {
+        const extra = categories.filter((item: string) => !found.categories.some((own: any) => own.documentId === item));
+        if (!extra.length) continue;
+        result.extended.push({ group: found.documentId, categories: extra });
+        await save(draft);
+        await strapi.documents(GROUP).update({ documentId: found.documentId, status: 'published', data: { categories: { connect: extra } } });
+      }
+      await save(draft);
+    }
+    for (const link of planned.links) {
+      const value = await filterValue(draft, link.group, link.value), product = await one(PRODUCT, { documentId: link.productId }, { filter_values: { select: ['documentId'] } });
+      if (!value || !product || product.filter_values.some((own: any) => own.documentId === value)) continue;
+      result.links.push({ product: link.productId, ids: [value] });
+      await save(draft);
+      await strapi.documents(PRODUCT).update({ documentId: link.productId, status: 'published', data: { filter_values: { connect: [value] } } });
+    }
+  }
+  /** Removes what this catalog created, if nothing else uses it by now; returns names of what stays. */
+  async function unmake(draft: Draft) {
+    const result = draft.result!.structure, kept: string[] = [];
+    if (!result) return kept;
+    const own = new Set(draft.result!.products), values = new Set(result.values);
+    for (const { product, ids } of result.links) await strapi.documents(PRODUCT).update({ documentId: product, status: 'published', data: { filter_values: { disconnect: ids } } });
+    for (const { group, categories } of result.extended) await strapi.documents(GROUP).update({ documentId: group, status: 'published', data: { categories: { disconnect: categories } } });
+    const drop = async (uid: string, documentId: string, relation: string, ours: (key: string) => boolean) => {
+      const item = await one(uid, { documentId }, { [relation]: { select: ['documentId'] } });
+      if (!item) return;
+      if (item[relation].every((other: any) => ours(other.documentId))) await strapi.documents(uid).delete({ documentId }); else kept.push(item.name);
+    };
+    for (const value of result.values) await drop(VALUE, value, 'products', (key) => own.has(key));
+    for (const group of result.groups) await drop(GROUP, group, 'filter_values', (key) => values.has(key));
+    for (const category of result.categories) await drop(CATEGORY, category, 'products', (key) => own.has(key));
+    return kept;
   }
 
   /** Prices return where nobody has changed them since; goods it created are hidden, not deleted; goods it hid are back. */
@@ -456,13 +554,15 @@ export function catalogService(strapi: any) {
     await setActive(PRODUCT, productsHidden, true);
     for (const { product, ids } of filters) await strapi.documents(PRODUCT).update({ documentId: product, status: 'published', data: { filter_values: { connect: ids } } });
     for (const product of await productsOf([...variations, ...shown, ...hidden])) await syncPrice(strapi, product);
+    const left = await unmake(draft);
+    if (left.length) draft.result.notes.push(`Лишилося, бо вже використовується: ${left.join(', ')}`);
     await learn(draft, false);
     draft.status = 'undone';
     await save(draft);
-    return { prices: back.length + partsBack.length, kept: draft.result.prices.length - back.length + parts.length - partsBack.length, hidden: draft.result.variations.length + shown.length, returned: hidden.length };
+    return { prices: back.length + partsBack.length, kept: draft.result.prices.length - back.length + parts.length - partsBack.length, hidden: draft.result.variations.length + shown.length, returned: hidden.length, ...(left.length ? { left } : {}) };
   }
 
-  return { heads, load, site, accessories, accessoryLines, plan, suppliers, recall, apply, undo: inTurn(undo), add: inTurn(add), decide: inTurn(decide), pick: inTurn(pick), mark: inTurn(mark), addPhotos: inTurn(addPhotos), remember: inTurn(remember) };
+  return { heads, load, site, structureOf, accessories, accessoryLines, plan, suppliers, recall, apply, undo: inTurn(undo), add: inTurn(add), decide: inTurn(decide), pick: inTurn(pick), mark: inTurn(mark), shape: inTurn(shape), addPhotos: inTurn(addPhotos), remember: inTurn(remember) };
 }
 export type CatalogService = ReturnType<typeof catalogService>;
 

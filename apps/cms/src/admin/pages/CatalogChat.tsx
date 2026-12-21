@@ -17,6 +17,9 @@ type Plan = {
   askDetails: { id: string; field: string; value: string; products: string[]; rows: number; price: string; options: { value: string; price: string }[] }[];
   askProducts: { product: string; rows: number; similar: string[] }[]; askRows: { n: number; name: string; price: string; reason: string; similar: Similar[] }[];
   errors: { n: number; text: string }[]; untouched: { count: number; names: string[] };
+  structure?: { categories: { name: string; parent: string }[]; groups: { name: string; categories: string[]; existing?: boolean }[]; rules: { field: string; value: string; to: string; group: string }[];
+    values: { groupName: string; name: string; models: number }[]; links: { product: string; groupName: string; value: string }[];
+    missing: { groupName: string; value: string; rows: number }[]; names: { field: string; value: string; covering?: string; rows: number }[] };
 };
 type Catalog = { id: string; title: string; by: string; at: string; status: Status; rows: number; error?: string; progress?: string; plan: Plan | null; pictures?: Record<string, string>; received?: number; result?: { at: string; by: string; prices: number; accessories: number; goods: number; hidden: number; shown: number; notes: string[] } };
 type Overview = { url: string; connected: { id: number; name: string }[]; drafts: Omit<Catalog, 'plan'>[]; suppliers: { brand: string; entries: { id: string; text: string }[] }[] };
@@ -148,7 +151,8 @@ export default function CatalogChat() {
   const errors = plan ? [...plan.errors, ...plan.accessories.errors] : [];
   const priceTable = (rows: { name: string; from: string; to: string }[]) => <Table head={['Товар', 'Зараз', 'Буде', 'Зміна']} rows={rows.map((row) => [row.name, row.from, <b key="to">{row.to}</b>,
     <Typography key="percent" textColor={sharp(row) ? 'danger600' : 'neutral800'}>{percent(row) > 0 ? '+' : ''}{percent(row)}%</Typography>])} />;
-  const count = plan ? changes.length + parts.length + plan.fresh.length + plan.hide.length + plan.show.length : 0;
+  const shape = plan?.structure, shaped = shape ? shape.categories.length + shape.groups.length + shape.rules.length + shape.links.length : 0;
+  const count = plan ? changes.length + parts.length + plan.fresh.length + plan.hide.length + plan.show.length + shaped : 0;
 
   return (
     <Page.Main>
@@ -226,6 +230,17 @@ export default function CatalogChat() {
               {parts.length > 0 && <Card><Title>Ціни на комплектацію</Title>{priceTable(parts)}</Card>}
               {plan.accessories.missing.length > 0 && <Card><Title>Комплектація, якої немає на сайті</Title><Typography textColor="neutral600">Конектор її не додає, лише показує.</Typography>
                 <Table head={['Позиція', 'Ціна', 'Чому']} rows={plan.accessories.missing.map((row) => [row.name, row.price, row.reason])} /></Card>}
+              {shape && shaped + shape.values.length + shape.missing.length + shape.names.length > 0 && <Card><Title>Нове на сайті</Title>
+                <Typography textColor="neutral600">Назви звірено з тими, що вже є: однакові не дублюються, схожі чат перепитує.</Typography>
+                <Table head={['Що', 'Назва', 'Де або кому']} rows={[
+                  ...shape.categories.map((item) => ['Категорія', item.name, `у розділі ${item.parent}; у меню шапки додається окремо`]),
+                  ...shape.groups.map((item) => [item.existing ? 'Фільтр (уже є)' : 'Фільтр', item.name, item.categories.join(', ')]),
+                  ...shape.values.map((item) => ['Значення фільтра', `${item.groupName}: ${item.name}`, `моделей: ${item.models}`]),
+                  ...shape.rules.map((item) => ['Правило', `${item.value} → ${item.to}`, `і для наступних каталогів (${item.group})`]),
+                  ...shape.links.map((item) => ['Фільтр товару', `${item.groupName}: ${item.value}`, item.product]),
+                  ...shape.names.map((item) => ['Нова назва', item.value, `${item.field}${item.covering ? `, ${item.covering}` : ''}, рядків: ${item.rows}`]),
+                  ...shape.missing.map((item) => ['Без фільтра', `${item.groupName}: ${item.value}`, `рядків: ${item.rows}; скажіть у чаті, куди віднести`]),
+                ]} /></Card>}
               {plan.hide.length > 0 && <Card><Title>Приховати</Title><Table head={['Товар', 'Ціна']} rows={plan.hide.map((row) => [row.name, row.price])} /></Card>}
               {plan.show.length > 0 && <Card><Title>Повернути на сайт</Title><Table head={['Товар', 'Ціна']} rows={plan.show.map((row) => [row.name, row.price])} /></Card>}
               {plan.fresh.length > 0 && <Card><Title>Нові товари</Title>

@@ -1,6 +1,11 @@
 import { createHash } from 'node:crypto';
 import { planAccessories, type AccessoryAnswer, type AccessoryPlan, type SiteAccessory } from './accessories';
-import { brandWords, id, price, same, sameBrand, tokens, twins } from './text';
+import { CATEGORIES } from './categories';
+import { filterValues, yes, type Rule } from './filters';
+import { alike, brandWords, id, price, same, sameBrand, similar, spelledAlike, tokens, twins } from './text';
+import { emptyProposal, type NewCategory, type NewGroup, type Proposal, type SiteStructure } from './structure';
+
+export { CATEGORIES };
 
 /**
  * Rows of a supplier catalog, as Claude read them, against what is on the site. The server decides what is the same
@@ -19,14 +24,16 @@ export type SiteRow = {
 /** Answers of the person: a catalog product is this site product (or new), a row is these site rows, new or skipped. */
 export type Decisions = { products: Record<string, string>; rows: Record<string, string[] | 'new' | 'skip'>; details?: Record<string, Known>;
   /** Goods of the site the person refused to reprice, and the ones to hide or to show again. */
-  keep?: string[]; hide?: string[]; show?: string[]; accessories?: Record<string, AccessoryAnswer> };
+  keep?: string[]; hide?: string[]; show?: string[]; accessories?: Record<string, AccessoryAnswer>;
+  /** New categories and filters, and which goods get them. */
+  structure?: Proposal };
 /** An answer (a name on the site or «new») and how to show it to people. */
 export type Known = { answer: string; text: string };
 /** What was agreed about a supplier earlier: the next catalog does not ask again. */
 export type Memory = { brand: string; price?: string; skip: { product: string; reason: string }[]; products: Record<string, Known>; details: Record<string, Known>; accessories?: Record<string, AccessoryAnswer> };
 export type Change = { key: string; productId: string; name: string; from: string; to: string; n: number };
 export type Goods = { key: string; productId: string; product: string; brand: string; name: string; price: string };
-export type NewRow = Row & { productId?: string; productName: string };
+export type NewRow = Row & { productId?: string; productName: string; categorySlug?: string };
 export type Plan = {
   changes: Change[]; same: number; skipped: number; big: number;
   /** New goods with a photo are created; the ones without wait in the list. */
@@ -50,19 +57,21 @@ export type Plan = {
   accessories: AccessoryPlan;
   /** What looks wrong in the catalog as a whole, in words for the person. */
   warnings: string[];
+  structure: StructurePlan;
+};
+/** What the site gets that it has never had. */
+export type StructurePlan = {
+  categories: NewCategory[]; groups: NewGroup[]; rules: Rule[];
+  /** New values of filters, with how many models get them. */
+  values: { group: string; groupName: string; name: string; models: number }[];
+  /** Filters for models already on the site. */
+  links: { productId: string; product: string; group: string; groupName: string; value: string }[];
+  /** New goods the filter of their category will miss: no rule knows these words. */
+  missing: { group: string; groupName: string; field: string; value: string; models: string[]; rows: number }[];
+  /** New names of coverings, colours, glass, edges and sides, created with the goods. */
+  names: { field: string; value: string; covering?: string; rows: number }[];
 };
 
-/** Where new goods go; floors: `type` is the first choice on the product page, `filter` a value of the category filter. */
-export const CATEGORIES: Record<string, { slug: string; name: string; type?: string; prefix?: string; filter?: [string, string] }> = {
-  laminate: { slug: 'pidloha-laminat', name: 'Ламінат', type: 'Ламінат' },
-  'vinyl-spc': { slug: 'pidloha-vinilova-pidloha', name: 'Вінілова підлога', type: 'Замкова SPC', filter: ['typ-vinilu', 'Замкова SPC'] },
-  'vinyl-lvt': { slug: 'pidloha-vinilova-pidloha', name: 'Вінілова підлога', type: 'Клейова LVT', filter: ['typ-vinilu', 'Клейова LVT'] },
-  linoleum: { slug: 'pidloha-linoleum', name: 'Лінолеум', type: 'Лінолеум', prefix: 'Лінолеум' },
-  carpet: { slug: 'pidloha-kovrolin', name: 'Ковролін', type: 'Ковролін', prefix: 'Ковролін' },
-  interior: { slug: 'dveri-mizhkimnatni', name: 'Міжкімнатні двері' },
-  'entrance-apartment': { slug: 'dveri-vhidni', name: 'Вхідні двері', filter: ['typ-dverei', 'Квартирні'] },
-  'entrance-street': { slug: 'dveri-vhidni', name: 'Вхідні двері', filter: ['typ-dverei', 'Вуличні'] },
-};
 /** The shop stopped selling these; a catalog must not bring them back. */
 const BANNED = /кроноспан|kronospan/i;
 /** A rise or a fall to be confirmed separately. */
@@ -70,13 +79,14 @@ const BIG = { up: 0.3, down: 0.15 };
 
 const GENERIC = new Set(['ламінат', 'лінолеум', 'ковролін', 'килимове', 'покриття', 'вініл', 'вінілова', 'підлога', 'колекція', 'серія', 'двері', 'міжкімнатні', 'вхідні', 'полотно', 'laminate', 'collection'].map((word) => twins(word)));
 const without = (words: string[], drop: Iterable<string>) => { const set = new Set(drop), rest = words.filter((word) => !set.has(word)); return rest.length ? rest : words; };
-/** Close enough to ask: more than half of the words are common, or one name is a part of the other. */
-function similar(a: string[], b: string[]) {
-  const x = new Set(a), y = new Set(b), common = [...x].filter((word) => y.has(word)).length;
-  return common > 0 && (common / (x.size + y.size - common) > 0.5 || common === Math.min(x.size, y.size));
-}
 const numbers = (text: string | undefined) => (text ?? '').match(/\d+(?:[.,]\d+)?/g)?.map((value) => Number(value.replace(',', '.'))) ?? [];
-const productWords = (name: string, brand: string) => without(tokens(name), [...brandWords(brand), ...GENERIC]);
+const wordsOf = new Map<string, string[]>();
+const productWords = (name: string, brand: string) => {
+  const key = `${brand}\n${name}`;
+  let words = wordsOf.get(key);
+  if (!words) { if (wordsOf.size > 50_000) wordsOf.clear(); words = without(tokens(name), [...brandWords(brand), ...GENERIC]); wordsOf.set(key, words); }
+  return words;
+};
 
 const describe = (row: Row) => [row.brand, row.product, row.color, row.glass, row.width && row.height ? `${row.width}×${row.height}` : row.width, row.roll && `рулон ${row.roll} м`].filter(Boolean).join(' · ');
 export const siteName = (row: SiteRow) => [row.product, row.color, row.glass, row.edge, row.side, row.width && row.height ? `${row.width}×${row.height}` : row.width, row.roll && `рулон ${row.roll} м`, row.sku].filter(Boolean).join(' · ');
@@ -94,14 +104,19 @@ export const brandKey = (brand: string, site: SiteRow[]) => id((site.find((row) 
 const range = (rows: SiteRow[]) => { const all = rows.map((row) => Number(row.price)), [low, high] = [Math.min(...all), Math.max(...all)]; return low === high ? `${low}` : `${low}–${high}`; };
 
 /** `onlyNew`: prices of this catalog are already written, an old catalog must not bring them back over later edits. */
-export function planCatalog(allRows: Row[], site: SiteRow[], decisions: Decisions = { products: {}, rows: {} }, memories: Record<string, Memory> = {}, onlyNew = false, siteAccessories: SiteAccessory[] = []): Plan {
+export function planCatalog(allRows: Row[], site: SiteRow[], decisions: Decisions = { products: {}, rows: {} }, memories: Record<string, Memory> = {}, onlyNew = false, siteAccessories: SiteAccessory[] = [], structure?: SiteStructure): Plan {
   const rows = allRows.filter((row) => !row.accessory);
   const byKey = new Map(site.map((row) => [row.key, row]));
   const plan: Plan = { changes: [], same: 0, skipped: 0, fresh: [], waiting: [], big: 0, askDetails: [], skippedBy: [], askProducts: [], askRows: [], errors: [], untouched: { count: 0, names: [], goods: [] }, digest: '',
     hide: [], show: [], unanswered: [], hidden: [], kept: 0, repeated: 0, remembered: [], warnings: [],
-    accessories: { changes: [], same: 0, kept: 0, ask: [], missing: [], errors: [], untouched: 0, unanswered: [] } };
+    accessories: { changes: [], same: 0, kept: 0, ask: [], missing: [], errors: [], untouched: 0, unanswered: [] },
+    structure: { categories: [], groups: [], rules: [], values: [], links: [], missing: [], names: [] } };
+  const proposal = decisions.structure ?? emptyProposal(), newNames = new Map<string, StructurePlan['names'][number]>(), nearNames = new Map<string, string[]>();
+  let colors: string[] | undefined;
+  const allColors = () => (colors ??= [...new Set(Object.values(structure?.names.color ?? {}).flat())]);
+  const placeOf = (text?: string) => CATEGORIES[text ?? '']?.slug ?? [...structure?.categories ?? [], ...proposal.categories].find((item) => item.parent && (item.slug === text?.trim() || same(tokens(item.name), tokens(text))))?.slug;
   const asked = new Map<string, Plan['askProducts'][number]>(), wanted = new Map<string, { to: string; n: number }>(), freshKeys = new Map<string, { to: string; n: number }>(), conflicts = new Set<string>(), used = new Map<string, number>(), wide = new Map<string, Set<string>>(), newBrands = new Set<string>(), brands = new Set<string>();
-  const brandCache = new Map<string, SiteRow[]>(), familyCache = new Map<string, SiteRow[]>();
+  const brandCache = new Map<string, SiteRow[]>(), familyCache = new Map<string, SiteRow[]>(), nearCache = new Map<string, string[]>();
   // "City Line" is not "City Line Express": a brand of exactly this name wins over a similar one.
   const ofBrand = (brand: string) => {
     if (!brandCache.has(brand)) { const exact = site.filter((row) => same(tokens(row.brand), tokens(brand))); brandCache.set(brand, exact.length ? exact : site.filter((row) => sameBrand(row.brand, brand))); }
@@ -151,7 +166,9 @@ export function planCatalog(allRows: Row[], site: SiteRow[], decisions: Decision
     const family = familyCache.get(familyKey)!;
     const sku = id(row.sku), bySku = sku ? known.filter((item) => id(item.sku) === sku || id(item.code) === sku) : [];
     if (!family.length && alias !== 'new' && decided !== 'new') {
-      const near = [...new Set([...bySku, ...known.filter((item) => similar(productWords(item.product, item.brand), words))].map((item) => item.product))];
+      // Models of the brand, compared once per catalog product, not once per row.
+      if (!nearCache.has(familyKey)) nearCache.set(familyKey, [...new Map(known.map((item) => [item.product, item.brand])).entries()].filter(([product, brand]) => similar(productWords(product, brand), words)).map(([product]) => product));
+      const near = [...new Set([...bySku.map((item) => item.product), ...nearCache.get(familyKey)!])];
       if (near.length) {
         const question = asked.get(row.product) ?? { product: row.product, brand: row.brand, rows: 0, similar: near.slice(0, 6) };
         question.rows += 1; asked.set(row.product, question); wait();
@@ -162,6 +179,15 @@ export function planCatalog(allRows: Row[], site: SiteRow[], decisions: Decision
     // 2. The colour and what tells its variations apart, in the words of the site.
     const named: Row = { ...row };
     let open = false;
+    // Floors of a category made in the chat are of the covering named after it.
+    const place = CATEGORIES[row.category ?? ''] ? undefined : placeOf(row.category);
+    if (!named.type && place?.startsWith('pidloha')) named.type = [...structure?.categories ?? [], ...proposal.categories].find((item) => item.slug === place)?.name;
+    // An earlier answer «this is the site's Графіт» holds before anything is compared: the written variant is found again.
+    const nameKey = (field: string, value: string, covering: string) => [id(known[0]?.brand ?? row.brand), '*', field, id(value), field === 'color' ? id(covering) : ''].join('|');
+    for (const field of ['type', 'color', 'glass', 'edge', 'side'] as const) {
+      const value = named[field], answer = value && (decisions.details?.[nameKey(field, value, CATEGORIES[row.category ?? '']?.type ?? named.type ?? '')]?.answer ?? memory?.details[nameKey(field, value, CATEGORIES[row.category ?? '']?.type ?? named.type ?? '')]?.answer);
+      if (answer && answer !== 'new') named[field] = answer;
+    }
     const settle = (field: keyof typeof NAMED, options: SiteRow[]) => {
       const value = row[field]!, { product } = family[0], key = [known[0].brand, product, field, value].map(id).join('|');
       const answer = decisions.details?.[key]?.answer ?? recall(memory?.details[key]);
@@ -202,7 +228,36 @@ export function planCatalog(allRows: Row[], site: SiteRow[], decisions: Decision
     // 3. New.
     if (!row.color) { fail('немає кольору, а такого товару на сайті немає'); continue; }
     const [first] = family;
-    if (!first && !CATEGORIES[row.category ?? '']) { fail(`новий товар без категорії (${Object.keys(CATEGORIES).join(', ')})`); continue; }
+    const categorySlug = first?.category ?? placeOf(row.category);
+    if (!categorySlug) { fail(`новий товар без категорії (${Object.keys(CATEGORIES).join(', ')} або категорія сайту)`); continue; }
+    const floorType = CATEGORIES[row.category ?? '']?.slug === categorySlug ? CATEGORIES[row.category!].type : undefined;
+    // 4. Names the site already has: the same spelled as there, a similar one is a question, the rest is new.
+    if (structure) {
+      const found: StructurePlan['names'] = [];
+      for (const field of ['type', 'color', 'glass', 'edge', 'side'] as const) {
+        const value = field === 'type' && floorType ? undefined : named[field];
+        if (!value) continue;
+        const covering = floorType ?? named.type ?? '', options = field === 'color' ? structure.names.color[id(covering)] ?? [] : structure.names[field];
+        const exact = options.find((option) => same(tokens(option), tokens(value)));
+        if (exact) { named[field] = exact; continue; }
+        const key = nameKey(field, value, covering), product = first?.product ?? row.product;
+        const answer = decisions.details?.[key]?.answer ?? recall(memory?.details[key]);
+        if (answer && answer !== 'new') { named[field] = answer; continue; }
+        const look = `${field}|${id(value)}|${id(covering)}`;
+        // A colour new to its covering is compared with the colours of all the others too: «Графит» here, «Графіт» there.
+        if (!nearNames.has(look)) { const own = options.filter((option) => alike(tokens(option), tokens(value))); nearNames.set(look, own.length || field !== 'color' ? own : allColors().filter((option) => spelledAlike(tokens(option), tokens(value)) && !same(tokens(option), tokens(value)))); }
+        const close = answer ? [] : nearNames.get(look)!;
+        if (!close.length) { found.push({ field: NAMED[field], value, ...(field === 'color' && covering ? { covering } : {}), rows: 1 }); continue; }
+        open = true;
+        const question = createHash('sha256').update(['*', id(row.brand), field, id(value), id(covering)].join('|')).digest('hex').slice(0, 8);
+        let entry = plan.askDetails.find((item) => item.id === question);
+        if (!entry) plan.askDetails.push(entry = { id: question, field: `${NAMED[field]} (нова назва)`, value, products: [], rows: 0, price: to, keys: {}, options: close.slice(0, 12).map((option) => ({ value: option, price: '' })) });
+        entry.rows += 1; entry.keys[product] = key;
+        if (!entry.products.includes(product)) entry.products.push(product);
+      }
+      if (open) { wait(); continue; }
+      for (const item of found) { const key = [item.field, id(item.value), id(item.covering)].join('|'), seen = newNames.get(key); if (seen) seen.rows += 1; else newNames.set(key, item); }
+    }
     const freshKey = [row.brand, row.product, named.color, ...DETAILS.map(([field]) => named[field])].map(id).join('|');
     const twin = freshKeys.get(freshKey);
     if (twin) {
@@ -213,7 +268,7 @@ export function planCatalog(allRows: Row[], site: SiteRow[], decisions: Decision
     freshKeys.set(freshKey, { to, n: row.n });
     // The brand as the site has it: no second «EGGER» next to «Egger».
     const brand = known[0]?.brand ?? row.brand, spelled = same(tokens(brand), tokens(row.brand)) ? brand : row.brand;
-    (row.photo ? plan.fresh : plan.waiting).push({ ...named, brand, price: to, productId: first?.productId, productName: first?.product ?? newProductName({ ...row, brand: spelled }) });
+    (row.photo ? plan.fresh : plan.waiting).push({ ...named, brand, price: to, productId: first?.productId, productName: first?.product ?? newProductName({ ...row, brand: spelled }), categorySlug });
   }
 
   const keep = new Set(decisions.keep), goods = (row: SiteRow): Goods => ({ key: row.key, productId: row.productId, product: row.product, brand: row.brand, name: siteName(row), price: row.price });
@@ -242,9 +297,58 @@ export function planCatalog(allRows: Row[], site: SiteRow[], decisions: Decision
   const leaving = new Set(plan.hide.map((row) => row.key));
   const untouched = site.filter((row) => brands.has(row.brand) && row.active && !wanted.has(row.key) && !leaving.has(row.key));
   plan.untouched = { count: untouched.length, names: [...new Set(untouched.map((row) => row.product))].slice(0, 15), goods: untouched.map(goods) };
+  plan.structure = planStructure(plan, site, proposal, structure, [...newNames.values()], onlyNew);
   plan.warnings = warnings(plan, site, { wanted, wide, newBrands, onlyNew });
-  plan.digest = createHash('sha256').update(JSON.stringify([plan.changes.map(({ key, from, to }) => [key, from, to]).sort(), plan.fresh, plan.accessories.changes.map(({ key, from, to }) => [key, from, to]).sort(), plan.hide.map((row) => row.key).sort(), plan.show.map((row) => row.key).sort()])).digest('hex').slice(0, 16);
+  plan.digest = createHash('sha256').update(JSON.stringify([plan.changes.map(({ key, from, to }) => [key, from, to]).sort(), plan.fresh, plan.accessories.changes.map(({ key, from, to }) => [key, from, to]).sort(), plan.hide.map((row) => row.key).sort(), plan.show.map((row) => row.key).sort(), plan.structure])).digest('hex').slice(0, 16);
   return plan;
+}
+
+/** Filters the new goods get, filters the person gave to goods of the site, and what no rule covers. */
+const CHECKED: Record<string, [string, Exclude<keyof Row, 'n'>][]> = {
+  dveri: [['kolir', 'color'], ['sklo', 'glass'], ['kromka', 'edge'], ['pokryttia', 'type'], ['konstruktsiia', 'construction']],
+  pidloha: [['klas', 'class'], ['tovshchyna', 'thickness']],
+};
+function planStructure(plan: Plan, site: SiteRow[], proposal: Proposal, structure: SiteStructure | undefined, names: StructurePlan['names'], written: boolean): StructurePlan {
+  // Once written, categories and filters are on the site; the goods that wait for a photo still follow the rules.
+  const result: StructurePlan = written ? { categories: [], groups: [], rules: [], values: [], links: [], missing: [], names } : { categories: proposal.categories, groups: proposal.groups, rules: proposal.rules, values: [], links: [], missing: [], names };
+  if (!structure) return result;
+  const categories = [...structure.categories, ...proposal.categories];
+  const ancestors = (slug: string) => { const all: string[] = []; for (let item = categories.find((one) => one.slug === slug); item; item = categories.find((one) => one.slug === item!.parent)) all.push(item.slug); return all.length ? all : [slug]; };
+  const groups = new Map(structure.groups.map((group) => [group.slug, { name: group.name, values: group.values.map((value) => value.name), categories: [...group.categories] }]));
+  for (const group of proposal.groups) {
+    const known = groups.get(group.slug);
+    if (known) known.categories.push(...group.categories); else groups.set(group.slug, { name: group.name, values: [], categories: [...group.categories] });
+  }
+  const values = new Map<string, StructurePlan['values'][number] & { seen: Set<string> }>(), missing = new Map<string, StructurePlan['missing'][number]>();
+  const use = (slug: string, name: string, model: string) => {
+    const group = groups.get(slug);
+    if (!group || group.values.some((value) => same(tokens(value), tokens(name)))) return;
+    const key = `${slug}|${id(name)}`, entry = values.get(key) ?? { group: slug, groupName: group.name, name, models: 0, seen: new Set<string>() };
+    if (!entry.seen.has(model)) { entry.seen.add(model); entry.models += 1; }
+    values.set(key, entry);
+  };
+  const rules = [...structure.rules, ...proposal.rules];
+  for (const row of [...plan.fresh, ...plan.waiting]) {
+    const slug = row.categorySlug ?? '', places = ancestors(slug), got = filterValues(row, slug, rules);
+    for (const [group, name] of got) use(group, name, row.productName);
+    for (const [group, field] of CHECKED[places.at(-1) ?? ''] ?? []) {
+      const own = groups.get(group), value = row[field];
+      if (!own || !value || !yes(value) || !own.categories.some((one) => places.includes(one)) || got.some(([name]) => name === group)) continue;
+      const key = `${group}|${id(value)}`, entry: StructurePlan['missing'][number] = missing.get(key) ?? { group, groupName: own.name, field, value, models: [], rows: 0 };
+      entry.rows += 1;
+      if (!entry.models.includes(row.productName)) entry.models.push(row.productName);
+      missing.set(key, entry);
+    }
+  }
+  for (const link of written ? [] : proposal.links) {
+    for (const productId of new Set(site.filter((row) => row.product === link.product).map((row) => row.productId))) {
+      result.links.push({ productId, product: link.product, group: link.group, groupName: groups.get(link.group)?.name ?? link.group, value: link.value });
+      use(link.group, link.value, link.product);
+    }
+  }
+  result.values = [...values.values()].map(({ seen, ...value }) => value);
+  result.missing = [...missing.values()];
+  return result;
 }
 
 /** Details one row may leave out while the site has several of them. */
@@ -274,16 +378,19 @@ function warnings(plan: Plan, site: SiteRow[], { wanted, wide, newBrands, onlyNe
     const cents = plan.changes.filter((row) => !Number.isInteger(Number(row.to))).length;
     if (cents) found.push(`Цін із копійками: ${cents}. На сайті ціни в цілих гривнях.`);
   }
-  const now = new Map(plan.changes.map((row) => [row.key, Number(row.to)])), byProduct = new Map<string, number[]>(), byCategory = new Map<string, number[]>();
+  // The lowest and the highest price of the model, or of the category for a new model.
+  const now = new Map(plan.changes.map((row) => [row.key, Number(row.to)])), byProduct = new Map<string, [number, number]>(), byCategory = new Map<string, [number, number]>();
   for (const row of site) {
     const value = now.get(row.key) ?? Number(row.price);
-    if (row.active && value > 0) for (const [map, key] of [[byProduct, row.productId], [byCategory, row.category]] as const) { const list = map.get(key); if (list) list.push(value); else map.set(key, [value]); }
+    if (row.active && value > 0) for (const [map, key] of [[byProduct, row.productId], [byCategory, row.category]] as const) { const range = map.get(key); if (range) { range[0] = Math.min(range[0], value); range[1] = Math.max(range[1], value); } else map.set(key, [value, value]); }
   }
   const odd = fresh.filter((row) => {
-    const near = (byProduct.get(row.productId ?? '') ?? byCategory.get(CATEGORIES[row.category ?? '']?.slug ?? '') ?? []).slice().sort((a, b) => a - b);
-    return near.length > 0 && (Number(row.price) < near[0] * 0.6 || Number(row.price) > near[near.length - 1] * 1.6);
+    const range = byProduct.get(row.productId ?? '') ?? byCategory.get(row.categorySlug ?? CATEGORIES[row.category ?? '']?.slug ?? '');
+    return !!range && (Number(row.price) < range[0] * 0.6 || Number(row.price) > range[1] * 1.6);
   });
   if (odd.length) found.push(`Нові товари з ціною, не схожою на сусідні (${odd.length}): ${some(odd.map((row) => `${row.productName} ${row.color} — ${row.price}`), 4)}. Перевірте одиницю: м², пачка, полотно чи комплект.`);
+  if (plan.structure.categories.length) found.push(`Нові категорії (${some(plan.structure.categories.map((item) => item.name))}) не з'являться в меню шапки самі: його налаштовують в адмінці.`);
+  if (plan.structure.missing.length) found.push(`Нові товари без значення у фільтрі: ${some(plan.structure.missing.map((item) => `«${item.groupName}» для «${item.value}»`), 4)}. Їх не знайдуть цим фільтром, доки не скажете, куди їх віднести.`);
   const photos = new Map<string, Set<string>>();
   for (const row of plan.fresh) photos.set(row.photo!, (photos.get(row.photo!) ?? new Set()).add(`${row.productName} ${row.color}`));
   const shared = [...photos.values()].filter((names) => names.size > 1);
@@ -344,8 +451,8 @@ export const isBig = ({ from, to }: { from: string; to: string }) => !(Number(fr
 
 /** "Ковролін AW Sunset", "Egger Classic": floors are named with the type and the brand, doors by the model alone. */
 function newProductName(row: Row) {
-  const category = CATEGORIES[row.category!];
-  if (!category.type) return row.product!.trim();
+  const category = CATEGORIES[row.category ?? ''];
+  if (!category?.type) return row.product!.trim();
   const branded = tokens(row.product).some((word) => brandWords(row.brand!).includes(word)) ? row.product! : `${row.brand} ${row.product}`;
   return (category.prefix && !tokens(branded).includes(tokens(category.prefix)[0]) ? `${category.prefix} ${branded}` : branded).trim();
 }
