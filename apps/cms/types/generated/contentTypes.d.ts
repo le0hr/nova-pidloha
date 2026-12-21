@@ -934,9 +934,17 @@ export interface ApiGlobalGlobal extends Struct.SingleTypeSchema {
     seller: Schema.Attribute.Component<'legal.seller', false>;
     seo: Schema.Attribute.Component<'shared.seo', false>;
     shopLocations: Schema.Attribute.Component<'shops.location', true>;
+    telegram: Schema.Attribute.String &
+      Schema.Attribute.SetMinMaxLength<{
+        maxLength: 200;
+      }>;
     updatedAt: Schema.Attribute.DateTime;
     updatedBy: Schema.Attribute.Relation<'oneToOne', 'admin::user'> &
       Schema.Attribute.Private;
+    viber: Schema.Attribute.String &
+      Schema.Attribute.SetMinMaxLength<{
+        maxLength: 200;
+      }>;
   };
 }
 

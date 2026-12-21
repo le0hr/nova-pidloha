@@ -267,8 +267,8 @@ export interface HomeLeadAction extends Struct.ComponentSchema {
 export interface HomeLeadOffer extends Struct.ComponentSchema {
   collectionName: 'components_home_lead_offers';
   info: {
-    description: '\u0412\u0456\u043A\u043D\u043E \u0432 \u043A\u0443\u0442\u043A\u0443 \u0441\u0430\u0439\u0442\u0443 \u0437 \u043F\u043E\u043B\u0435\u043C \u0442\u0435\u043B\u0435\u0444\u043E\u043D\u0443: \u0437\u0430\u044F\u0432\u043A\u0430 \u043D\u0430\u0434\u0441\u0438\u043B\u0430\u0454\u0442\u044C\u0441\u044F \u043F\u0440\u044F\u043C\u043E \u0437 \u043D\u044C\u043E\u0433\u043E. \u041F\u043E\u0440\u043E\u0436\u043D\u0456 \u043F\u043E\u043B\u044F \u2014 \u0441\u0442\u0430\u043D\u0434\u0430\u0440\u0442\u043D\u0438\u0439 \u0442\u0435\u043A\u0441\u0442.';
-    displayName: '\u0421\u043F\u043B\u0438\u0432\u0430\u044E\u0447\u0430 \u043F\u0440\u043E\u043F\u043E\u0437\u0438\u0446\u0456\u044F';
+    description: '\u041A\u0440\u0443\u0433\u043B\u0430 \u043A\u043D\u043E\u043F\u043A\u0430 \u0432 \u043A\u0443\u0442\u043A\u0443 \u0441\u0430\u0439\u0442\u0443, \u0449\u043E \u0440\u043E\u0437\u043A\u0440\u0438\u0432\u0430\u0454\u0442\u044C\u0441\u044F \u0437 \u043F\u0440\u043E\u043F\u043E\u0437\u0438\u0446\u0456\u0454\u044E. \u041F\u043E\u0440\u043E\u0436\u043D\u0456 \u043F\u043E\u043B\u044F \u2014 \u0441\u0442\u0430\u043D\u0434\u0430\u0440\u0442\u043D\u0438\u0439 \u0442\u0435\u043A\u0441\u0442.';
+    displayName: "\u041A\u043D\u043E\u043F\u043A\u0430 \u0437\u0432'\u044F\u0437\u043A\u0443";
   };
   attributes: {
     buttonLabel: Schema.Attribute.String &
@@ -285,10 +285,6 @@ export interface HomeLeadOffer extends Struct.ComponentSchema {
       > &
       Schema.Attribute.DefaultTo<20>;
     enabled: Schema.Attribute.Boolean & Schema.Attribute.DefaultTo<true>;
-    note: Schema.Attribute.String &
-      Schema.Attribute.SetMinMaxLength<{
-        maxLength: 80;
-      }>;
     pages: Schema.Attribute.Component<'home.lead-offer-page', true> &
       Schema.Attribute.SetMinMax<
         {

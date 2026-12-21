@@ -23,11 +23,9 @@ export const LEAD_KINDS: Record<LeadKind, { tab: string; title: string; text: st
 /** Sections with a pop-up text of their own; every other page shows the general one. */
 export type OfferPage = "laminate" | "roll" | "doors";
 export type OfferText = { title: string; text: string; buttonLabel: string; kind: LeadKind };
-/** Pop-up offer settings from CMS Global → "Спливаюча пропозиція"; empty fields fall back to the texts below. */
+/** Contact button settings from CMS Global → "Кнопка зв'язку"; empty fields fall back to the texts below. */
 export type LeadOffer = OfferText & {
   enabled: boolean;
-  /** Small line under the button; empty = none. */
-  note: string;
   delaySeconds: number;
   pages: Record<OfferPage, OfferText>;
 };
@@ -38,7 +36,6 @@ export const DEFAULT_LEAD_OFFER: LeadOffer = {
   text: "Приїдемо, виміряємо й порахуємо вартість. Залиште номер — домовимось про зручний час.",
   buttonLabel: "Записатися на замір",
   kind: "measure",
-  note: "Без передоплати й зобов'язань",
   delaySeconds: 20,
   pages: {
     laminate: { title: "Безкоштовна укладка ламінату", text: "Купуєте ламінат у нас — укладка за наш рахунок. Залиште номер, розкажемо умови й порахуємо матеріал.",

@@ -6,9 +6,8 @@ import { useEffect, useRef, useState } from "react";
 import CartButton from "../../cart/CartButton";
 import Navigation from "./Navigation";
 import SearchBox from "./SearchBox";
-import LeadButton from "../../lead/LeadButton";
+import ContactChannels, { type WidgetContacts } from "../../lead/ContactChannels";
 import RotatingLeadButton from "../../lead/RotatingLeadButton";
-import LineIcon from "../../LineIcon";
 import type { Category } from "@/lib/catalog/categories";
 import type { LeadAction } from "@/lib/lead";
 import { Inter } from "next/font/google";
@@ -47,7 +46,7 @@ function MenuLines() {
   </svg>;
 }
 
-export default function Header({ categories, actions }: { categories: Category[]; actions: LeadAction[] }) {
+export default function Header({ categories, actions, contacts = {} }: { categories: Category[]; actions: LeadAction[]; contacts?: WidgetContacts }) {
   const [menuOpen, setMenuOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   // The panel grows smoothly; once open, the suggestions may overflow it (they hang below the header).
@@ -162,10 +161,8 @@ export default function Header({ categories, actions }: { categories: Category[]
           <div className="menu-flow border-t border-[#e0e0e0] bg-[#f5f5f5] px-5 pt-5 pb-[max(20px,env(safe-area-inset-bottom))]">
             <RotatingLeadButton actions={actions} source="menu" onClick={closeMenu}
               className="flex min-h-11 w-full items-center bg-[#e53935] text-white transition-colors hover:bg-[#c62828]" />
-            <LeadButton request={{ kind: "consultation", source: "menu" }} onClick={closeMenu}
-              className="mt-2 flex min-h-11 w-full items-center justify-center gap-2 border border-[#e53935]/50 bg-white px-4 text-sm font-semibold text-[#e53935] transition-colors hover:border-[#e53935] hover:bg-[#fff5f5]">
-              <LineIcon name="phone" className="w-5" />Консультація
-            </LeadButton>
+            {/* Request through the red button above; here the visitor gets in touch themselves. */}
+            <ContactChannels contacts={contacts} onClick={closeMenu} className="mt-2" />
           </div>
         </div>
       </dialog>

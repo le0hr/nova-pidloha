@@ -2,26 +2,39 @@ import { cache } from "react";
 import { graphqlFetch } from "@/lib/client";
 import { getShopLocations } from "@/lib/services/shop.service";
 import type { ShopLocation } from "@/lib/catalog/shop-locations";
+import { telegramHref, viberHref } from "@/lib/messengers";
 import { DEFAULT_LEAD_ACTIONS, DEFAULT_LEAD_OFFER, type LeadAction, type LeadOffer, type OfferPage, type OfferText } from "@/lib/lead";
 
 export type SiteContacts = {
   /** Main phone: CMS Global → phone, else the first showroom phone. */
   phone?: string;
   email?: string;
+  /** Ready links of the messenger buttons (see lib/messengers): the CMS value or the main phone. */
+  viber?: string;
+  telegram?: string;
   shops: ShopLocation[];
 };
 
-/** Contacts from CMS Global (phone, email, showrooms); empty fields are simply not shown. */
+/**
+ * Contacts from CMS Global (phone, email, messengers, showrooms); empty fields are simply not shown.
+ * Messengers are a separate query: a CMS without those fields yet must not hide the phone and email.
+ */
 export const getSiteContacts = cache(async (): Promise<SiteContacts> => {
-  const [shops, global] = await Promise.all([
+  const [shops, global, messengers] = await Promise.all([
     getShopLocations(),
     graphqlFetch<{ global: { phone?: string | null; email?: string | null } | null }>(
       `query SiteContacts { global(status: PUBLISHED) { phone email } }`, undefined, { revalidate: 300 },
     ).then(data => data.global).catch(() => null),
+    graphqlFetch<{ global: { viber?: string | null; telegram?: string | null } | null }>(
+      `query Messengers { global(status: PUBLISHED) { viber telegram } }`, undefined, { revalidate: 300 },
+    ).then(data => data.global).catch(() => null),
   ]);
+  const phone = global?.phone?.trim() || shops.find(shop => shop.phone)?.phone;
   return {
-    phone: global?.phone?.trim() || shops.find(shop => shop.phone)?.phone,
+    phone,
     email: global?.email?.trim() || undefined,
+    viber: viberHref(messengers?.viber, phone),
+    telegram: telegramHref(messengers?.telegram, phone),
     shops,
   };
 });
@@ -35,14 +48,14 @@ export const telHref = (phone: string) => `tel:${phone.replace(/[^+\d]/g, "")}`;
 export const checkoutEnabled = () => process.env.CHECKOUT_ENABLED === "true";
 
 /**
- * Pop-up offer from CMS Global → "Спливаюча пропозиція"; empty fields → the default texts, the sections have their own.
+ * Contact button from CMS Global → "Кнопка зв'язку"; empty fields → the default texts, the sections have their own.
  * A separate query: a CMS without this field yet must not hide the phone and email above.
  */
 export const getLeadOffer = cache(async (): Promise<LeadOffer> => {
   type RawText = { title?: string | null; text?: string | null; buttonLabel?: string | null };
-  type Raw = RawText & { enabled?: boolean | null; note?: string | null; delaySeconds?: number | null; pages?: (RawText & { page?: string | null })[] | null };
+  type Raw = RawText & { enabled?: boolean | null; delaySeconds?: number | null; pages?: (RawText & { page?: string | null })[] | null };
   const raw = await graphqlFetch<{ global: { leadOffer?: Raw | null } | null }>(
-    `query LeadOffer { global(status: PUBLISHED) { leadOffer { enabled title text buttonLabel note delaySeconds pages { page title text buttonLabel } } } }`, undefined, { revalidate: 60 },
+    `query LeadOffer { global(status: PUBLISHED) { leadOffer { enabled title text buttonLabel delaySeconds pages { page title text buttonLabel } } } }`, undefined, { revalidate: 60 },
   ).then(data => data.global?.leadOffer).catch(() => null);
   const merge = (base: OfferText, own?: RawText | null): OfferText => ({
     title: own?.title?.trim() || base.title, text: own?.text?.trim() || base.text, buttonLabel: own?.buttonLabel?.trim() || base.buttonLabel, kind: base.kind,
@@ -51,7 +64,6 @@ export const getLeadOffer = cache(async (): Promise<LeadOffer> => {
   return {
     ...merge(DEFAULT_LEAD_OFFER, raw),
     enabled: raw?.enabled ?? DEFAULT_LEAD_OFFER.enabled,
-    note: raw?.note?.trim() || DEFAULT_LEAD_OFFER.note,
     delaySeconds: Math.min(600, Math.max(3, raw?.delaySeconds ?? DEFAULT_LEAD_OFFER.delaySeconds)),
     pages: { laminate: page("laminate"), roll: page("roll"), doors: page("doors") },
   };

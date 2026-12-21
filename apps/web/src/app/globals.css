@@ -752,34 +752,21 @@ html { scroll-padding-top: 80px; }
 @keyframes lead-phrase-in { from { opacity: 0; transform: translateX(100%); } }
 @keyframes lead-phrase-out { from { visibility: visible; } to { visibility: hidden; opacity: 0; transform: translateX(-100%); } }
 
-/* Pop-up offer (LeadOffer): springs up from the bottom, lines come in one by one, then keeps moving while it waits:
-   the red line runs along the top, the measure button pulses and gets a shine, the ruler and the phone wiggle. */
+/* Contact button (LeadOffer): round buttons rise from it one by one (--i counts from the bottom) and fold back together;
+   the button of an offer pulses. */
+.lead-dial-item { visibility: hidden; opacity: 0; }
+.lead-dial[data-open="true"] .lead-dial-item { visibility: visible; opacity: 1; }
 @media (prefers-reduced-motion: no-preference) {
-  .lead-offer { animation: lead-offer-in 400ms cubic-bezier(.2,1.3,.4,1) both; }
   .lead-offer-tab { animation: lead-offer-in 225ms ease-out both; }
-  .lead-offer[data-leaving] { animation: lead-offer-out 160ms ease-in both; }
-  .lead-offer-item { animation: lead-offer-item 300ms ease-out both; }
-  .lead-offer-item:nth-of-type(2) { animation-delay: 85ms; }
-  .lead-offer > form.lead-offer-item { animation-delay: 225ms; }
-  .lead-offer > p.lead-offer-item:last-child { animation-delay: 300ms; }
-  .lead-offer-line { transform-origin: left; animation: lead-offer-line 3.2s ease-in-out 600ms infinite; }
-  .lead-offer-cta { animation: lead-offer-pulse 2.4s ease-out 1s infinite; }
-  .lead-offer-cta::after {
-    content: ""; position: absolute; inset: 0 auto 0 -60%; width: 45%; pointer-events: none;
-    background: linear-gradient(100deg, transparent, #ffffff73, transparent); transform: skewX(-20deg);
-    animation: lead-offer-shine 3.2s ease-in-out 1.2s infinite;
+  .lead-offer-cta { animation: lead-offer-pulse 2s ease-out 600ms infinite; }
+  .lead-dial-item { transform: translateY(16px) scale(.85); transform-origin: right center; transition: opacity 160ms ease, transform 160ms ease, visibility 0s 160ms; }
+  .lead-dial[data-open="true"] .lead-dial-item {
+    transform: none; transition: opacity 200ms ease, transform 380ms cubic-bezier(.2,1.4,.4,1), visibility 0s; transition-delay: calc(var(--i) * 70ms);
   }
-  /* Hover: the button stops pulsing so it does not jump under the cursor. */
-  @media (hover: hover) { .lead-offer-cta:hover { animation: none; } }
+  @starting-style { .lead-dial[data-open="true"] .lead-dial-item { opacity: 0; transform: translateY(16px) scale(.85); } }
 }
-@keyframes lead-offer-in { from { opacity: 0; transform: translateY(48px) scale(.96); } }
-@keyframes lead-offer-out { to { opacity: 0; transform: translateY(32px) scale(.97); } }
-@keyframes lead-offer-item { from { opacity: 0; transform: translateY(10px); } }
-@keyframes lead-offer-line { 0% { transform: scaleX(0); opacity: 1; } 45% { transform: scaleX(1); opacity: 1; } 80%, 100% { transform: scaleX(1); opacity: .35; } }
+@keyframes lead-offer-in { from { opacity: 0; transform: translateY(12px); } }
 @keyframes lead-offer-pulse { 0% { box-shadow: 0 0 0 0 #e53935b3; } 70%, 100% { box-shadow: 0 0 0 12px #e5393500; } }
-@keyframes lead-offer-shine { 0% { left: -60%; } 40%, 100% { left: 130%; } }
-
-
 
 .logo-title {
   font-family: var(--font-logo), "Arial Black", Arial, sans-serif;

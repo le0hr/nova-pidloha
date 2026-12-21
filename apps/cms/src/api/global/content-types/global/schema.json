@@ -17,6 +17,14 @@
     "email": {
       "type": "email"
     },
+    "viber": {
+      "type": "string",
+      "maxLength": 200
+    },
+    "telegram": {
+      "type": "string",
+      "maxLength": 200
+    },
     "heroEnabled": {
       "type": "boolean",
       "default": true

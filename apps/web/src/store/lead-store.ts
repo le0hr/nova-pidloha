@@ -28,8 +28,8 @@ export const useLeadStore = create<LeadState>((set) => ({
 }));
 
 /**
- * When the pop-up offer may open by itself again: a day after it was closed, 30 days after a request or an order.
- * During the day after closing a small button in the corner opens it; after a request there is no button either.
+ * When the contact button (LeadOffer) may unfold with an offer again: a day after an offer was folded or the buttons
+ * opened, 30 days after a request or an order. The button itself always stays.
  */
 const CLOSED_KEY = "np_offer_closed", DONE_KEY = "np_offer_done";
 const DAY = 24 * 60 * 60 * 1000;
