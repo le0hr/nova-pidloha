@@ -1119,8 +1119,9 @@ export interface ApiOrderOrder extends Struct.CollectionTypeSchema {
       'oneToMany',
       'api::payment-attempt.payment-attempt'
     >;
-    paymentMethod: Schema.Attribute.Enumeration<['card', 'cod', 'invoice']> &
-      Schema.Attribute.DefaultTo<'cod'>;
+    paymentMethod: Schema.Attribute.Enumeration<
+      ['card', 'cod', 'invoice', 'store']
+    >;
     paymentProvider: Schema.Attribute.String;
     paymentStatus: Schema.Attribute.Enumeration<
       [

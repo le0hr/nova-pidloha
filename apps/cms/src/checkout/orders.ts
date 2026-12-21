@@ -53,10 +53,17 @@ export async function save(strapi: any, token: string, body: any) {
     if (body.contacts) Object.assign(data, contacts(body.contacts));
     if (body.delivery) { data.delivery = await catalog.delivery(strapi, body.delivery); data.deliveryMethod = data.delivery.method; }
     if (body.payment) {
-      ensure(['card', 'cod', 'invoice'].includes(body.payment), 'Некоректний спосіб оплати');
+      ensure(['card', 'invoice', 'store'].includes(body.payment), 'Некоректний спосіб оплати');
       data.paymentMethod = body.payment; data.paymentProvider = body.payment === 'card' ? 'liqpay' : 'manual';
     }
     const combined = {...current, ...data};
+    // Companies and sole traders pay by invoice (it needs their details), others may pay in the shop on pickup.
+    const refusal = combined.paymentMethod === 'invoice' && !combined.isCompany ? 'Для оплати за рахунком вкажіть у контактах назву та код юридичної особи або ФОП.'
+      : combined.paymentMethod === 'store' && (combined.isCompany || combined.delivery?.method !== 'pickup') ? 'Оплата в магазині доступна лише для самовивозу й не для юридичних осіб чи ФОП. Оберіть інший спосіб оплати.' : '';
+    if (refusal) {
+      ensure(!body.payment, refusal);
+      data.paymentMethod = data.paymentProvider = null;
+    }
     if (body.step !== 'cart') ensure(combined.email, 'Спочатку заповніть контакти');
     if (['delivery','payment','confirmation'].includes(body.step)) ensure(combined.delivery, 'Спочатку оберіть доставку');
     if (['payment','confirmation'].includes(body.step)) ensure(body.payment, 'Оберіть спосіб оплати');
@@ -256,7 +263,7 @@ async function moveMoney(strapi: any, attempt: any, run: (attempt: any) => Promi
 
 /**
  * Manager confirmation (Telegram button). A card hold is captured at LiqPay first (hold_completion); only a confirmed
- * capture marks the payment paid. COD / invoice orders are just marked confirmed. Returns nothing: the result is sent
+ * capture marks the payment paid. Invoice and pay-in-shop orders (and old COD ones) are just marked confirmed. Returns nothing: the result is sent
  * as a stage message.
  */
 export async function confirmOrder(strapi: any, number: string, who: string) {

@@ -64,9 +64,9 @@
       "enum": [
         "card",
         "cod",
-        "invoice"
-      ],
-      "default": "cod"
+        "invoice",
+        "store"
+      ]
     },
     "paymentProvider": {
       "type": "string"

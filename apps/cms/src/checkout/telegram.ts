@@ -41,7 +41,7 @@ export const STAGES: Record<string, string> = {
   cancelled: '🚫 Замовлення скасовано',
   reminder: '⏰ Нагадування: резерв ще не підтверджено',
 };
-const PAYMENT: Record<string, string> = {card: 'Картка онлайн (резерв LiqPay)', cod: 'Накладений платіж', invoice: 'Рахунок для юр. особи'};
+const PAYMENT: Record<string, string> = {card: 'Картка онлайн (резерв LiqPay)', cod: 'Накладений платіж', invoice: 'Рахунок для юр. особи / ФОП', store: 'Оплата в магазині при отриманні'};
 const DELIVERY: Record<string, string> = {pickup: 'Самовивіз', nova: 'Нова Пошта', courier: 'Кур’єр по місту', address: 'Адресна доставка'};
 
 function deliveryText(delivery: any) {
@@ -57,7 +57,7 @@ export function orderText(order: any, stage: string, extra = '') {
   const lines = [`<b>${esc(STAGES[stage] || stage)}</b>`, `Замовлення <b>${esc(order.number)}</b>${order.paymentTestMode ? ' (тест)' : ''}`];
   if (order.customerName || order.phone || order.email) {
     lines.push('', `👤 ${esc(order.customerName || '')}`, `📞 ${esc(order.phone || '')}`, `✉️ ${esc(order.email || '')}`);
-    if (order.isCompany) lines.push(`🏢 ${esc(order.companyName)} · ЄДРПОУ ${esc(order.edrpou)}`);
+    if (order.isCompany) lines.push(`🏢 ${esc(order.companyName)} · код ${esc(order.edrpou)}`);
   }
   const items: any[] = order.items || [];
   if (items.length) {

@@ -20,6 +20,8 @@ export default function DeliveryForm({ shops }: { shops: ShopLocation[] }) {
 
   const saved = useCheckoutStore((state) => state.delivery);
   const setDelivery = useCheckoutStore((state) => state.setDelivery);
+  const isCompany = useCheckoutStore((state) => Boolean(state.contacts?.isCompany));
+  const setPayment = useCheckoutStore((state) => state.setPayment);
   const [address, setAddress] = useState(saved?.address ?? "");
   const [method, setMethod] = useState<DeliveryMethod>(saved?.method ?? "nova");
   const [pickupShopKey, setPickupShopKey] = useState(saved?.pickupShop ? shopKey(saved.pickupShop) : "");
@@ -120,11 +122,14 @@ export default function DeliveryForm({ shops }: { shops: ShopLocation[] }) {
       return;
     }
     setDelivery({ method, address: address.trim(), pickupShop: method === "pickup" ? pickupShop : null, city: method === "nova" ? selectedCity : null, warehouse: method === "nova" ? warehouse : null });
+    // Payment in the shop exists for pickup only, so after such a change the customer picks the payment again.
+    const paymentChanges = (method === "pickup") !== (saved?.method === "pickup");
+    if (paymentChanges) setPayment(null);
     setSaving(true); setValidationError("");
     try {
       await saveCheckout('delivery');
       setEditing(false);
-      router.push(editing ? "/cart/checkout/confirmation" : "/cart/checkout/payment");
+      router.push(editing && !paymentChanges ? "/cart/checkout/confirmation" : "/cart/checkout/payment");
     } catch (error) { setValidationError((error as Error).message); }
     finally { setSaving(false); }
   };
@@ -165,7 +170,7 @@ export default function DeliveryForm({ shops }: { shops: ShopLocation[] }) {
                   Самовивіз з магазину
                 </div>
                 <div className="mt-0.5 text-fs13 leading-snug text-[#777]">
-                  Оберіть зручний магазин для отримання замовлення
+                  {isCompany ? "Оберіть зручний магазин для отримання замовлення" : "Оберіть зручний магазин. Оплатити можна на місці, коли забиратимете замовлення"}
                 </div>
               </div>
 

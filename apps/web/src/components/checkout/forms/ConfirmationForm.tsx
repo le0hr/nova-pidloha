@@ -65,7 +65,7 @@ export default function ConfirmationForm() {
           <p className="font-medium text-[#1a1a1a]">{contacts.lastName} {contacts.firstName}</p>
           <p>{contacts.phone}</p>
           <p>{contacts.email}</p>
-          {contacts.isCompany && <p>{contacts.companyName} · ЄДРПОУ {contacts.edrpou}</p>}
+          {contacts.isCompany && <p>{contacts.companyName} · код {contacts.edrpou}</p>}
         </> : <p>Заповніть контактні дані.</p>}
       </DetailSection>
 
@@ -101,7 +101,7 @@ export default function ConfirmationForm() {
       </div>
       <div className="border-t border-[#e0e0e0] pt-5">
         {!ready && <p role="status" className="mb-3 text-sm text-red-700">{items.length ? "Заповніть контактні дані та оберіть доставку й оплату перед підтвердженням." : "Додайте товари до кошика перед підтвердженням."}</p>}
-        {order && <p className="mb-3 font-semibold">До {payment === 'card' ? 'резервування' : 'сплати'}: {(order.totalMinor / 100).toLocaleString('uk-UA')} ₴</p>}
+        {order && <p className="mb-3 font-semibold">До {payment === 'card' ? 'резервування' : payment === 'store' ? 'сплати в магазині' : 'сплати'}: {(order.totalMinor / 100).toLocaleString('uk-UA')} ₴</p>}
         <p className="mb-3 text-sm text-[#666]">Доставка, крім самовивозу, оплачується окремо. Її вартість уточнить менеджер.</p>
         <p className="mb-3 text-sm text-[#666]">
           Підтверджуючи замовлення, ви погоджуєтеся з{" "}

@@ -29,7 +29,7 @@ export function contacts(input: any) {
   ensure(firstName && lastName && /^\+380\d{9}$/.test(phone) && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email), 'Перевірте ім’я, телефон та email');
   const isCompany = input.isCompany === true;
   const companyName = text(input.companyName || ''), edrpou = text(input.edrpou || '', 20);
-  ensure(!isCompany || (companyName && /^\d{8}$/.test(edrpou)), 'Перевірте назву компанії та ЄДРПОУ');
+  ensure(!isCompany || (companyName && /^(\d{8}|\d{10})$/.test(edrpou)), 'Перевірте назву та код ЄДРПОУ або ФОП');
   return {firstName, lastName, customerName: `${lastName} ${firstName}`, phone, email, isCompany, companyName: isCompany ? companyName : '', edrpou: isCompany ? edrpou : ''};
 }
 export function paymentState(status: string, testMode = false) {

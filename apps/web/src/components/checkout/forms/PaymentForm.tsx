@@ -4,7 +4,7 @@ import Image from "next/image";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 
-import { useCheckoutStore, type PaymentMethod } from "@/store/checkout-store";
+import { canPayBy, useCheckoutStore, type PaymentMethod } from "@/store/checkout-store";
 
 import { saveCheckout } from "@/lib/checkout/client";
 
@@ -12,8 +12,12 @@ export default function PaymentForm() {
   const router = useRouter();
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState("");
-  const { payment, setPayment, editing, setEditing } = useCheckoutStore();
-  const [method, setMethod] = useState<PaymentMethod>(payment ?? "cod");
+  const { payment, setPayment, contacts, delivery, editing, setEditing } = useCheckoutStore();
+  const isCompany = Boolean(contacts?.isCompany);
+  const canPayInStore = canPayBy("store", isCompany, delivery?.method);
+  const [method, setMethod] = useState<PaymentMethod>(
+    payment && canPayBy(payment, isCompany, delivery?.method) ? payment : isCompany ? "invoice" : canPayInStore ? "store" : "card",
+  );
 
   const handleBack = () => {
     setPayment(method);
@@ -34,9 +38,9 @@ export default function PaymentForm() {
     <>
       {saveError && <p role="alert" className="mb-3 text-sm text-red-700">{saveError}</p>}
       <div className="flex flex-col gap-3">
-        <label
+        {canPayInStore && <label
           className={`flex cursor-pointer items-start gap-3 border bg-white px-4 py-4 transition-colors ${
-            method === "cod"
+            method === "store"
               ? "border-[#e53935]"
               : "border-[#e0e0e0] hover:border-[#c0c0c0]"
           }`}
@@ -44,43 +48,36 @@ export default function PaymentForm() {
           <div className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center">
             <div
               className={`h-4 w-4 rounded-full border-2 ${
-                method === "cod"
+                method === "store"
                   ? "border-[#e53935] bg-[#e53935]"
                   : "border-[#b0b0b0] bg-white"
               }`}
             >
-              {method === "cod" && (
+              {method === "store" && (
                 <div className="h-full w-full rounded-full border-2 border-white" />
               )}
             </div>
           </div>
 
           <div className="flex-1">
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="font-medium leading-tight">
-                Накладений платіж (при отриманні)
-              </span>
-
-              <span className="inline-flex shrink-0 items-center whitespace-nowrap border border-[#dedede] bg-[#f5f5f5] px-2 py-1 text-fs10 font-semibold uppercase leading-none tracking-[0.06em] text-[#555]">
-                Рекомендовано
-              </span>
+            <div className="font-medium leading-tight">
+              Оплата в магазині при отриманні
             </div>
 
             <div className="mt-1.5 text-fs13 leading-snug text-[#777]">
-              Оплата готівкою або карткою у відділенні Нової Пошти після
-              перевірки товару. Зверніть увагу, що перевізник стягує комісію за
-              зворотну доставку грошей (2% + 20 ₴).
+              Менеджер зателефонує, коли замовлення буде готове. Огляньте товар у
+              магазині та оплатіть його на місці.
             </div>
           </div>
 
           <input
             type="radio"
             name="payment"
-            checked={method === "cod"}
-            onChange={() => setMethod("cod")}
+            checked={method === "store"}
+            onChange={() => setMethod("store")}
             className="sr-only"
           />
-        </label>
+        </label>}
 
         <label
           className={`flex cursor-pointer items-start gap-3 border bg-white px-4 py-4 transition-colors ${
@@ -141,7 +138,7 @@ export default function PaymentForm() {
           />
         </label>
 
-        <label
+        {isCompany && <label
           className={`flex cursor-pointer items-start gap-3 border bg-white px-4 py-4 transition-colors ${
             method === "invoice"
               ? "border-[#e53935]"
@@ -164,7 +161,7 @@ export default function PaymentForm() {
 
           <div className="flex-1">
             <div className="font-medium leading-tight">
-              Безготівковий розрахунок (для юр. осіб)
+              Безготівковий розрахунок (для юр. осіб і ФОП)
             </div>
 
             <div className="mt-1.5 text-fs13 leading-snug text-[#777]">
@@ -181,7 +178,7 @@ export default function PaymentForm() {
             onChange={() => setMethod("invoice")}
             className="sr-only"
           />
-        </label>
+        </label>}
       </div>
 
       <div className="mt-6 flex items-center gap-3">

@@ -74,12 +74,32 @@ async function run() {
     assert.equal((await orders.find(app,token)).paymentStatus,'reversed');
     const other='b'.repeat(64);
     assert.equal(await orders.find(app,other),null,'another session cannot read the order');
-    for(const method of ['cod','invoice']) {
-      const session=randomBytes(32).toString('hex');
-      const draft=await orders.save(app,session,{...body,payment:method});
-      const result=await orders.submit(app,session,draft.totalMinor);
-      assert.equal(result.checkout,undefined); assert.equal(result.order.paymentStatus,'unpaid'); assert.equal(result.order.orderStatus,'awaiting_confirmation');
-    }
+    const manualSession=randomBytes(32).toString('hex');
+    const manualDraft=await orders.save(app,manualSession,{...body,payment:'invoice'});
+    const manualResult=await orders.submit(app,manualSession,manualDraft.totalMinor);
+    assert.equal(manualResult.checkout,undefined); assert.equal(manualResult.order.paymentStatus,'unpaid'); assert.equal(manualResult.order.orderStatus,'awaiting_confirmation');
+    const pickup={method:'pickup',pickupShop:{lat:49.438958423807314,lng:32.05061177492442}};
+    const personBody={...body,contacts:{...body.contacts,isCompany:false}};
+    const storeSession=randomBytes(32).toString('hex');
+    await assert.rejects(orders.save(app,storeSession,{...personBody,payment:'store'}), /лише для самовивозу/);
+    await orders.save(app,storeSession,{...personBody,delivery:pickup,payment:'store'});
+    await orders.save(app,storeSession,{...personBody,step:'delivery',payment:undefined});
+    assert.equal((await orders.find(app,storeSession)).paymentMethod,null,'pickup changed to delivery: payment in the shop is dropped');
+    const storeDraft=await orders.save(app,storeSession,{...personBody,delivery:pickup,payment:'store'});
+    const storeResult=await orders.submit(app,storeSession,storeDraft.totalMinor);
+    assert.equal(storeResult.checkout,undefined); assert.equal(storeResult.order.paymentMethod,'store'); assert.equal(storeResult.order.orderStatus,'awaiting_confirmation');
+    await assert.rejects(orders.save(app,randomBytes(32).toString('hex'),{...body,delivery:pickup,payment:'store'}), /не для юридичних/);
+    const invoiceSession=randomBytes(32).toString('hex');
+    await assert.rejects(orders.save(app,invoiceSession,{...personBody,payment:'invoice'}), /за рахунком/);
+    await assert.rejects(orders.save(app,invoiceSession,{...body,contacts:{...body.contacts,edrpou:'123456789'}}), /код ЄДРПОУ або ФОП/);
+    await orders.save(app,invoiceSession,{...body,contacts:{...body.contacts,companyName:'ФОП Тест',edrpou:'1234567890'},payment:'invoice'});
+    assert.equal((await orders.find(app,invoiceSession)).edrpou,'1234567890');
+    await orders.save(app,invoiceSession,{...personBody,step:'contacts',payment:undefined});
+    assert.equal((await orders.find(app,invoiceSession)).paymentMethod,null,'no company details any more: the invoice is dropped');
+    const refusedSession=randomBytes(32).toString('hex');
+    await assert.rejects(orders.save(app,refusedSession,{...body,payment:'cod'}), /спосіб оплати/);
+    await orders.save(app,refusedSession,{...body,step:'contacts',payment:undefined});
+    assert.equal((await orders.find(app,refusedSession)).paymentMethod??null,null,'no payment method before the customer picks one');
     await assert.rejects(orders.save(app,other,{...body,items:[{...item,qty:-1}]}), /кількість/);
     await assert.rejects(orders.save(app,other,{...body,items:[{...item,addons:[{id:'forged'}]}]}), /Доповнення/);
     await assert.rejects(orders.save(app,other,{...body,items:[{...item,addons:[{id:addon.documentId},{id:addon.documentId}]}]}), /Доповнення/);
@@ -253,7 +273,7 @@ async function run() {
     await assert.rejects(orders.save(app, sizeToken, {step:'cart', items:[{id:'x', variationSlug:sizedRow.slug, qty:1, size:{width:800, height:1955}}]}), /розмір/i, 'off the 10 mm step');
     await assert.rejects(orders.save(app, sizeToken, {step:'cart', items:[{id:'x', variationSlug:sizedRow.slug, qty:1, size:{width:750, height:2000}}]}), /розмір/i, 'no width rule');
 
-    // --- manager confirmation: card hold is captured first, COD is just confirmed ------------------------------------
+    // --- manager confirmation: card hold is captured first, an invoice order is just confirmed ------------------------------------
     const holdToken = randomBytes(32).toString('hex');
     const holdDraft = await orders.save(app, holdToken, body);
     const holdSubmit = await orders.submit(app, holdToken, holdDraft.totalMinor);
@@ -276,7 +296,7 @@ async function run() {
     assert.equal((await app.db.query(orders.PAYMENT).findOne({where:{providerOrderId:holdId}})).status, 'paid');
     await assert.rejects(orders.confirmOrder(app, holdOrder.number, 'Менеджер'), /вже підтверджено/);
     await assert.rejects(orders.cancelOrder(app, holdOrder.number, 'Менеджер'), /вже підтверджено/);
-    // cancel: the card hold is released at LiqPay first; a COD order is just cancelled
+    // cancel: the card hold is released at LiqPay first; an invoice order is just cancelled
     const cancelToken = randomBytes(32).toString('hex');
     const cancelDraft = await orders.save(app, cancelToken, body);
     const cancelSubmit = await orders.submit(app, cancelToken, cancelDraft.totalMinor);
@@ -293,16 +313,16 @@ async function run() {
     assert.equal(cancelled.orderStatus, 'cancelled'); assert.equal(cancelled.paymentStatus, 'reversed');
     assert.equal((await app.db.query(orders.PAYMENT).findOne({where:{providerOrderId:cancelId}})).status, 'reversed');
     await assert.rejects(orders.confirmOrder(app, cancelled.number, 'Менеджер'), /не очікує/);
-    const codCancelToken = randomBytes(32).toString('hex');
-    const codCancelDraft = await orders.save(app, codCancelToken, {...body, payment:'cod'});
-    await orders.submit(app, codCancelToken, codCancelDraft.totalMinor);
-    await orders.cancelOrder(app, (await orders.find(app, codCancelToken)).number, 'Менеджер');
-    assert.equal((await orders.find(app, codCancelToken)).orderStatus, 'cancelled');
-    const codToken = randomBytes(32).toString('hex');
-    const codDraft = await orders.save(app, codToken, {...body, payment:'cod'});
-    await orders.submit(app, codToken, codDraft.totalMinor);
-    await orders.confirmOrder(app, (await orders.find(app, codToken)).number, 'Менеджер');
-    assert.equal((await orders.find(app, codToken)).orderStatus, 'confirmed');
+    const invoiceCancelToken = randomBytes(32).toString('hex');
+    const invoiceCancelDraft = await orders.save(app, invoiceCancelToken, {...body, payment:'invoice'});
+    await orders.submit(app, invoiceCancelToken, invoiceCancelDraft.totalMinor);
+    await orders.cancelOrder(app, (await orders.find(app, invoiceCancelToken)).number, 'Менеджер');
+    assert.equal((await orders.find(app, invoiceCancelToken)).orderStatus, 'cancelled');
+    const invoiceToken = randomBytes(32).toString('hex');
+    const invoiceDraft = await orders.save(app, invoiceToken, {...body, payment:'invoice'});
+    await orders.submit(app, invoiceToken, invoiceDraft.totalMinor);
+    await orders.confirmOrder(app, (await orders.find(app, invoiceToken)).number, 'Менеджер');
+    assert.equal((await orders.find(app, invoiceToken)).orderStatus, 'confirmed');
 
     // --- lost LiqPay answers and abandoned payments ------------------------------------------------------------------
     const telegram = require('../dist/src/checkout/telegram');
@@ -387,7 +407,7 @@ async function run() {
     try {
       global.fetch = async (url, init) => { if (String(url).includes('api.telegram.org')) messages.push(JSON.parse(init.body)); return {ok:true, json:async()=>({ok:true, result:{}})}; };
       const tgToken = randomBytes(32).toString('hex');
-      const tgBody = {...body, step:'cart', payment:'cod', comment:'<b>дзвонити</b>'};
+      const tgBody = {...body, step:'cart', payment:'invoice', comment:'<b>дзвонити</b>'};
       await orders.save(app, tgToken, tgBody);
       await orders.save(app, tgToken, {...tgBody, step:'contacts'});
       await orders.save(app, tgToken, {...tgBody, step:'contacts'});
@@ -421,7 +441,7 @@ async function run() {
       assert.equal(leadMessages.length, 4); assert.match(leadMessages[0].text, /Безкоштовний замір/); assert.match(leadMessages[0].text, /&lt;Олег&gt;/);
       assert.match(leadMessages[0].text, /http:\/\/localhost:3000\/product\/test-door/);
     } finally { global.fetch = realFetch; delete process.env.TELEGRAM_BOT_TOKEN; delete process.env.TELEGRAM_CHAT_ID; }
-    console.log('PASS checkout integration: persisted steps, CMS layout, authoritative totals, private sessions, card hold, duplicate submits/callbacks, invalid signatures/amounts, monotonic states, COD and invoice, floor packs, door size rules, manager confirmation with hold capture, cancel with hold release, Telegram stages, site requests.');
+    console.log('PASS checkout integration: persisted steps, CMS layout, authoritative totals, private sessions, card hold, duplicate submits/callbacks, invalid signatures/amounts, monotonic states, invoice, COD refused, floor packs, door size rules, manager confirmation with hold capture, cancel with hold release, Telegram stages, site requests.');
   } finally { await app.destroy(); }
 }
 run().catch(error=>{console.error(error); process.exitCode=1;});

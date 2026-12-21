@@ -2,12 +2,12 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { useCheckoutStore, type CheckoutContacts } from "@/store/checkout-store";
+import { canPayBy, useCheckoutStore, type CheckoutContacts } from "@/store/checkout-store";
 import { saveCheckout } from "@/lib/checkout/client";
 type ContactsForm = CheckoutContacts;
 
 export default function ContactsForm() {
-  const { contacts, setContacts, editing, setEditing } = useCheckoutStore();
+  const { contacts, setContacts, delivery, payment, setPayment, editing, setEditing } = useCheckoutStore();
   const [form, setForm] = useState<ContactsForm>(contacts ?? {
     lastName: "",
     firstName: "",
@@ -52,8 +52,8 @@ export default function ContactsForm() {
       if (!form.companyName.trim()) newErrors.companyName = "Обов'язкове поле";
       if (!form.edrpou.trim()) {
         newErrors.edrpou = "Обов'язкове поле";
-      } else if (!/^\d{8}$/.test(form.edrpou)) {
-        newErrors.edrpou = "ЄДРПОУ має містити 8 цифр";
+      } else if (!/^(\d{8}|\d{10})$/.test(form.edrpou.trim())) {
+        newErrors.edrpou = "Вкажіть 8 цифр ЄДРПОУ або 10 цифр коду ФОП";
       }
     }
 
@@ -64,11 +64,14 @@ export default function ContactsForm() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (saving || !validate()) return;
+    // Companies and private customers have different payment methods: pick again if the chosen one is gone.
+    const paymentChanges = payment !== null && !canPayBy(payment, form.isCompany, delivery?.method);
+    if (paymentChanges) setPayment(null);
     setSaving(true); setSaveError(""); setContacts(form);
     try {
       await saveCheckout('contacts');
       setEditing(false);
-      router.push(editing ? "/cart/checkout/confirmation" : "/cart/checkout/delivery");
+      router.push(!editing ? "/cart/checkout/delivery" : paymentChanges ? "/cart/checkout/payment" : "/cart/checkout/confirmation");
     } catch (error) { setSaveError((error as Error).message); }
     finally { setSaving(false); }
   };
@@ -176,7 +179,7 @@ export default function ContactsForm() {
           )}
         </div>
         <span className="font-['Inter',sans-serif] text-sm text-[#1A1A1A]">
-          Я юридична особа (потрібен безготівковий розрахунок)
+          Я юридична особа або ФОП (потрібен безготівковий розрахунок)
         </span>
       </label>
 
@@ -184,7 +187,7 @@ export default function ContactsForm() {
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2 md:gap-6">
           <div className="flex flex-col gap-1.5">
             <label className="font-['Inter',sans-serif] text-sm text-[#1A1A1A]">
-              Назва компанії
+              Назва компанії або ФОП
             </label>
             <input
               type="text"
@@ -203,7 +206,7 @@ export default function ContactsForm() {
 
           <div className="flex flex-col gap-1.5">
             <label className="font-['Inter',sans-serif] text-sm text-[#1A1A1A]">
-              ЄДРПОУ
+              ЄДРПОУ або код ФОП
             </label>
             <input
               type="text"
