@@ -10,13 +10,7 @@ import ContactChannels, { type WidgetContacts } from "../../lead/ContactChannels
 import RotatingLeadButton from "../../lead/RotatingLeadButton";
 import type { Category } from "@/lib/catalog/categories";
 import type { LeadAction } from "@/lib/lead";
-import { Inter } from "next/font/google";
-
-const logoFont = Inter({
-  subsets: ["latin", "cyrillic"],
-  weight: "900",
-  variable: "--font-logo",
-});
+import { logoFont } from "@/lib/logo-font";
 
 function Brand({ onNavigate }: { onNavigate?: () => void }) {
   return <Link href="/" onClick={onNavigate} aria-label="Нова Підлога та Двері — головна" className="flex px-4 py-2 shrink-0 items-center gap-3 max-[399px]:gap-2 max-[399px]:px-2.5 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#e53935] bg-[#e11e28]">

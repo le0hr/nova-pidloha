@@ -3,10 +3,16 @@
 import { useEffect, useState } from "react";
 import LineIcon from "@/components/LineIcon";
 import type { LeadAction, OfferText } from "@/lib/lead";
+import { logoFont } from "@/lib/logo-font";
 
 const GREETING_MS = 5000, REPLIES_MS = 7500;
 /** The bubble has room for one sentence. */
 const firstSentence = (text: string) => text.match(/^.{20,}?[.!?](?=\s|$)/)?.[0] ?? text;
+/** «Безкоштовна укладка ламінату», «Підоснова в подарунок» → what costs 0 ₴; undefined for the other offers. */
+const freeThing = (title: string) => {
+  const thing = title.match(/^безкоштовн\S*\s+(.+)$/i)?.[1] ?? title.match(/^(.+?)\s+[ву]\s+подарунок$/i)?.[1];
+  return thing && thing[0].toUpperCase() + thing.slice(1);
+};
 
 type Props = { offers: OfferText[]; replies: LeadAction[]; onOffer: (offer: OfferText) => void; onReply: (reply: LeadAction) => void; onClose: () => void };
 
@@ -20,6 +26,7 @@ export default function OfferBubble({ offers, replies, onOffer, onReply, onClose
   const [held, setHeld] = useState(false);
   const [round, setRound] = useState(0);
   const copy = offers[round % offers.length];
+  const free = freeThing(copy.title);
 
   useEffect(() => {
     if (held) return;
@@ -38,16 +45,30 @@ export default function OfferBubble({ offers, replies, onOffer, onReply, onClose
       onFocus={() => setHeld(true)} onBlur={() => setHeld(false)}>
       <div className="grid overflow-hidden">
         <div className={slide} data-side={answers ? "left" : "in"} inert={answers}>
-          <button type="button" onClick={() => onOffer(copy)} className={`${FOCUS} flex flex-1 flex-col justify-center rounded-2xl rounded-br-md bg-white px-4 pt-3.5 pb-4 text-left text-[#1a1a1a] shadow-[0_6px_24px_#00000033]`}>
-            <span className="flex items-center gap-1.5 text-fs12 text-[#888]">
-              <span className="size-2 rounded-full bg-[#2eb85c]" aria-hidden="true" />{round === 0 ? "Вітаємо! 👋" : "Нова Підлога та Двері"}
-            </span>
-            <span className="mt-1.5 block text-fs15 leading-tight font-bold">{copy.title}</span>
-            <span className="mt-1 line-clamp-3 text-fs12 leading-snug text-[#555]">{firstSentence(copy.text)}</span>
-            <span className="mt-3 block rounded-full bg-[#e53935] px-3 py-2.5 text-center text-fs12 font-bold text-white transition-colors hover:bg-[#c62828]">{copy.buttonLabel}</span>
-          </button>
+          <div className="relative shadow-[0_6px_18px_#00000047]">
+            <button type="button" onClick={() => onOffer(copy)} className={`${FOCUS} group block w-full text-left text-white`}>
+              <span className="block bg-[#e11e28] px-4 pt-3.5 pb-3.5">
+                <span className={`${logoFont.className} block pr-6 wrap-break-word uppercase`}>
+                  {free && <span className="mb-1.5 block text-[52px] leading-[.9] tracking-[-0.03em]">0 ₴</span>}
+                  <span className={`block leading-[1.1] ${free ? "text-fs14" : "text-[20px]"}`}>{free ?? copy.title}</span>
+                </span>
+                <span className="mt-2 line-clamp-3 text-fs12 leading-snug">{firstSentence(copy.text)}</span>
+              </span>
+              <span className="flex items-center justify-between gap-3 bg-ink px-4 py-3 text-fs12 leading-snug font-bold">
+                {copy.buttonLabel}
+                <svg width={16} height={16} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.4} aria-hidden="true" className="shrink-0 transition-transform group-hover:translate-x-1"><path d="M4 12h15M13 6l6 6-6 6" /></svg>
+              </span>
+            </button>
+            <button type="button" onClick={onClose} aria-label="Закрити пропозицію" className="absolute top-0 right-0 flex size-10 items-center justify-center text-white outline-none focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-white">
+              <LineIcon name="close" className="w-4" strokeWidth={2} />
+            </button>
+          </div>
         </div>
         <div className={`${slide} items-end`} data-side={answers ? "in" : "right"} inert={!answers}>
+          <button type="button" onClick={onClose} aria-label="Закрити пропозицію"
+            className="-mr-2 -mb-1.5 flex size-10 items-center justify-center outline-none [&>span]:focus-visible:outline-2 [&>span]:focus-visible:outline-[#e53935]">
+            <span className="flex size-6 items-center justify-center rounded-full bg-white text-[#555] shadow-[0_2px_8px_#00000040] transition-colors hover:text-[#e53935]"><LineIcon name="close" className="w-3.5" strokeWidth={2} /></span>
+          </button>
           {replies.map((reply) => (
             <button key={reply.label} type="button" onClick={() => onReply(reply)}
               className={`${FOCUS} min-h-11 max-w-full rounded-[18px] rounded-br-md bg-[#e53935] px-4 py-2.5 text-right text-white shadow-[0_4px_14px_#e5393559] transition-colors hover:bg-[#c62828]`}>
@@ -56,10 +77,6 @@ export default function OfferBubble({ offers, replies, onOffer, onReply, onClose
           ))}
         </div>
       </div>
-      <button type="button" onClick={onClose} aria-label="Закрити пропозицію"
-        className="absolute -top-7 right-0 flex size-10 items-center justify-center outline-none [&>span]:focus-visible:outline-2 [&>span]:focus-visible:outline-[#e53935]">
-        <span className="flex size-6 items-center justify-center rounded-full bg-white text-[#555] shadow-[0_2px_8px_#00000040] transition-colors hover:text-[#e53935]"><LineIcon name="close" className="w-3.5" strokeWidth={2} /></span>
-      </button>
     </div>
   );
 }
