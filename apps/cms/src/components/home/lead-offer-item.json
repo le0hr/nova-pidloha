@@ -1,0 +1,41 @@
+{
+  "collectionName": "components_home_lead_offer_items",
+  "info": {
+    "displayName": "Пропозиція у хмарці",
+    "description": "Одна з пропозицій, що чергуються у хмарці біля кнопки зв'язку. Відкриває форму заявки."
+  },
+  "options": {},
+  "attributes": {
+    "title": {
+      "type": "string",
+      "required": true,
+      "maxLength": 60
+    },
+    "text": {
+      "type": "string",
+      "maxLength": 140
+    },
+    "buttonLabel": {
+      "type": "string",
+      "required": true,
+      "maxLength": 30
+    },
+    "preset": {
+      "type": "enumeration",
+      "enum": [
+        "measure",
+        "consultation"
+      ],
+      "default": "consultation",
+      "required": true
+    },
+    "productOnly": {
+      "type": "boolean",
+      "default": false
+    },
+    "comment": {
+      "type": "string",
+      "maxLength": 200
+    }
+  }
+}

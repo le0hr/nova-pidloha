@@ -25,6 +25,10 @@ export type OfferPage = "laminate" | "roll" | "doors";
 export type OfferText = { title: string; text: string; buttonLabel: string; kind: LeadKind;
   /** Put into the form; none = «Цікавить пропозиція: <title>». */
   comment?: string;
+  /** Shown only on product pages. */
+  productOnly?: boolean;
+  /** The next offers from the CMS; none = MORE_OFFERS. */
+  more?: OfferText[];
   /** Ready answers from the CMS; none = offerReplies. */
   replies?: LeadAction[] };
 /** Contact button settings from CMS Global → "Кнопка зв'язку"; empty fields fall back to the texts below. */
@@ -71,10 +75,11 @@ const MORE_OFFERS: Record<OfferPage | "other", OfferText[]> = {
   ],
 };
 const IN_STOCK_OFFER: OfferText = { title: "Уточнимо наявність", text: "Перевіримо залишок і строк доставки саме цього товару.", buttonLabel: "Уточнити", kind: "consultation",
-  comment: "Цікавить наявність цього товару" };
-/** The section's own offer first, on a product page its availability second, then the rest; no title twice. */
+  comment: "Цікавить наявність цього товару", productOnly: true };
+/** The section's own offer first, then those of the CMS, or else availability (on a product page) and the usual ones; no title twice. */
 export function offerVariants(main: OfferText, section: OfferPage | undefined, product: boolean): OfferText[] {
-  const list = [main, ...(product ? [IN_STOCK_OFFER] : []), ...MORE_OFFERS[section ?? "other"]];
+  const more = main.more ?? [IN_STOCK_OFFER, ...MORE_OFFERS[section ?? "other"]];
+  const list = [main, ...more.filter(item => product || !item.productOnly)];
   return list.filter((item, index) => list.findIndex(other => other.title === item.title) === index);
 }
 

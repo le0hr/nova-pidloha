@@ -52,7 +52,7 @@ export default function OfferBubble({ offers, replies, onOffer, onReply, onClose
                   {free && <span className="mb-1.5 block text-[52px] leading-[.9] tracking-[-0.03em]">0 ₴</span>}
                   <span className={`block leading-[1.1] ${free ? "text-fs14" : "text-[20px]"}`}>{free ?? copy.title}</span>
                 </span>
-                <span className="mt-2 line-clamp-3 text-fs12 leading-snug">{firstSentence(copy.text)}</span>
+                {copy.text && <span className="mt-2 line-clamp-3 text-fs12 leading-snug">{firstSentence(copy.text)}</span>}
               </span>
               <span className="flex items-center justify-between gap-3 bg-ink px-4 py-3 text-fs12 leading-snug font-bold">
                 {copy.buttonLabel}

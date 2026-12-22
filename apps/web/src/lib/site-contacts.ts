@@ -63,16 +63,32 @@ export const getLeadOffer = cache(async (): Promise<LeadOffer> => {
     `query LeadReplies { global(status: PUBLISHED) { leadOffer { replies { label preset comment } pages { page replies { label preset comment } } } } }`, undefined, { revalidate: 60 },
   ).then(data => data.global?.leadOffer).catch(() => null);
   const replies = (raw?: RawAction[] | null) => { const list = toActions(raw); return list.length ? list : undefined; };
+  // Separate again, for a CMS without the next offers.
+  type RawOffer = RawText & { preset?: string | null; comment?: string | null; productOnly?: boolean | null };
+  type RawOffers = { offers?: RawOffer[] | null };
+  const next = await graphqlFetch<{ global: { leadOffer?: (RawOffers & { pages?: (RawOffers & { page?: string | null })[] | null }) | null } | null }>(
+    `query LeadNextOffers { global(status: PUBLISHED) { leadOffer { offers(pagination: { limit: 20 }) { ...item } pages { page offers(pagination: { limit: 20 }) { ...item } } } } }
+    fragment item on ComponentHomeLeadOfferItem { title text buttonLabel preset comment productOnly }`, undefined, { revalidate: 60 },
+  ).then(data => data.global?.leadOffer).catch(() => null);
+  const more = (raw?: RawOffer[] | null): OfferText[] | undefined => {
+    const list = (raw ?? []).filter(item => item.title?.trim() && item.buttonLabel?.trim()).map((item): OfferText => ({
+      title: item.title!.trim(), text: item.text?.trim() ?? "", buttonLabel: item.buttonLabel!.trim(), kind: item.preset === "measure" ? "measure" : "consultation",
+      comment: item.comment?.trim() || undefined, productOnly: item.productOnly ?? false,
+    }));
+    return list.length ? list : undefined;
+  };
   const merge = (base: OfferText, own?: RawText | null): OfferText => ({
     title: own?.title?.trim() || base.title, text: own?.text?.trim() || base.text, buttonLabel: own?.buttonLabel?.trim() || base.buttonLabel, kind: base.kind,
   });
   const page = (name: OfferPage) => ({
     ...merge(DEFAULT_LEAD_OFFER.pages[name], raw?.pages?.find(item => item.page === name)),
     replies: replies(own?.pages?.find(item => item.page === name)?.replies),
+    more: more(next?.pages?.find(item => item.page === name)?.offers),
   });
   return {
     ...merge(DEFAULT_LEAD_OFFER, raw),
     replies: replies(own?.replies),
+    more: more(next?.offers),
     enabled: raw?.enabled ?? DEFAULT_LEAD_OFFER.enabled,
     delaySeconds: Math.min(600, Math.max(3, raw?.delaySeconds ?? DEFAULT_LEAD_OFFER.delaySeconds)),
     pages: { laminate: page("laminate"), roll: page("roll"), doors: page("doors") },

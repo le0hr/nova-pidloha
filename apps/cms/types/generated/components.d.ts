@@ -285,6 +285,13 @@ export interface HomeLeadOffer extends Struct.ComponentSchema {
       > &
       Schema.Attribute.DefaultTo<10>;
     enabled: Schema.Attribute.Boolean & Schema.Attribute.DefaultTo<true>;
+    offers: Schema.Attribute.Component<'home.lead-offer-item', true> &
+      Schema.Attribute.SetMinMax<
+        {
+          max: 8;
+        },
+        number
+      >;
     pages: Schema.Attribute.Component<'home.lead-offer-page', true> &
       Schema.Attribute.SetMinMax<
         {
@@ -310,6 +317,38 @@ export interface HomeLeadOffer extends Struct.ComponentSchema {
   };
 }
 
+export interface HomeLeadOfferItem extends Struct.ComponentSchema {
+  collectionName: 'components_home_lead_offer_items';
+  info: {
+    description: "\u041E\u0434\u043D\u0430 \u0437 \u043F\u0440\u043E\u043F\u043E\u0437\u0438\u0446\u0456\u0439, \u0449\u043E \u0447\u0435\u0440\u0433\u0443\u044E\u0442\u044C\u0441\u044F \u0443 \u0445\u043C\u0430\u0440\u0446\u0456 \u0431\u0456\u043B\u044F \u043A\u043D\u043E\u043F\u043A\u0438 \u0437\u0432'\u044F\u0437\u043A\u0443. \u0412\u0456\u0434\u043A\u0440\u0438\u0432\u0430\u0454 \u0444\u043E\u0440\u043C\u0443 \u0437\u0430\u044F\u0432\u043A\u0438.";
+    displayName: '\u041F\u0440\u043E\u043F\u043E\u0437\u0438\u0446\u0456\u044F \u0443 \u0445\u043C\u0430\u0440\u0446\u0456';
+  };
+  attributes: {
+    buttonLabel: Schema.Attribute.String &
+      Schema.Attribute.Required &
+      Schema.Attribute.SetMinMaxLength<{
+        maxLength: 30;
+      }>;
+    comment: Schema.Attribute.String &
+      Schema.Attribute.SetMinMaxLength<{
+        maxLength: 200;
+      }>;
+    preset: Schema.Attribute.Enumeration<['measure', 'consultation']> &
+      Schema.Attribute.Required &
+      Schema.Attribute.DefaultTo<'consultation'>;
+    productOnly: Schema.Attribute.Boolean & Schema.Attribute.DefaultTo<false>;
+    text: Schema.Attribute.String &
+      Schema.Attribute.SetMinMaxLength<{
+        maxLength: 140;
+      }>;
+    title: Schema.Attribute.String &
+      Schema.Attribute.Required &
+      Schema.Attribute.SetMinMaxLength<{
+        maxLength: 60;
+      }>;
+  };
+}
+
 export interface HomeLeadOfferPage extends Struct.ComponentSchema {
   collectionName: 'components_home_lead_offer_pages';
   info: {
@@ -321,6 +360,13 @@ export interface HomeLeadOfferPage extends Struct.ComponentSchema {
       Schema.Attribute.SetMinMaxLength<{
         maxLength: 30;
       }>;
+    offers: Schema.Attribute.Component<'home.lead-offer-item', true> &
+      Schema.Attribute.SetMinMax<
+        {
+          max: 8;
+        },
+        number
+      >;
     page: Schema.Attribute.Enumeration<['laminate', 'roll', 'doors']> &
       Schema.Attribute.Required;
     replies: Schema.Attribute.Component<'home.lead-action', true> &
@@ -538,6 +584,7 @@ declare module '@strapi/strapi' {
       'home.hero-slide': HomeHeroSlide;
       'home.lead-action': HomeLeadAction;
       'home.lead-offer': HomeLeadOffer;
+      'home.lead-offer-item': HomeLeadOfferItem;
       'home.lead-offer-page': HomeLeadOfferPage;
       'home.product-column': HomeProductColumn;
       'home.promo-ticker': HomePromoTicker;

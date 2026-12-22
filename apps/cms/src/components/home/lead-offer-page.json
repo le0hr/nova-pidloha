@@ -27,6 +27,12 @@
       "type": "string",
       "maxLength": 30
     },
+    "offers": {
+      "type": "component",
+      "repeatable": true,
+      "component": "home.lead-offer-item",
+      "max": 8
+    },
     "replies": {
       "type": "component",
       "repeatable": true,

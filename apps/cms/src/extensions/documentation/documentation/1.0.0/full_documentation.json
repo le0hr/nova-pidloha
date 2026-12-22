@@ -14,7 +14,7 @@
       "name": "Apache 2.0",
       "url": "https://www.apache.org/licenses/LICENSE-2.0.html"
     },
-    "x-generation-date": "2026-12-21T20:47:50.157Z"
+    "x-generation-date": "2026-12-23T08:41:50.299Z"
   },
   "x-strapi-config": {
     "plugins": [
@@ -53146,6 +53146,43 @@
           }
         }
       },
+      "HomeLeadOfferItemComponent": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "oneOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "number"
+              }
+            ]
+          },
+          "title": {
+            "type": "string"
+          },
+          "text": {
+            "type": "string"
+          },
+          "buttonLabel": {
+            "type": "string"
+          },
+          "preset": {
+            "type": "string",
+            "enum": [
+              "measure",
+              "consultation"
+            ]
+          },
+          "productOnly": {
+            "type": "boolean"
+          },
+          "comment": {
+            "type": "string"
+          }
+        }
+      },
       "HomeLeadOfferPageComponent": {
         "type": "object",
         "properties": {
@@ -53175,6 +53212,12 @@
           },
           "buttonLabel": {
             "type": "string"
+          },
+          "offers": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/HomeLeadOfferItemComponent"
+            }
           },
           "replies": {
             "type": "array",
@@ -53211,6 +53254,12 @@
           },
           "delaySeconds": {
             "type": "integer"
+          },
+          "offers": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/HomeLeadOfferItemComponent"
+            }
           },
           "replies": {
             "type": "array",
