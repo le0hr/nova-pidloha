@@ -66,13 +66,15 @@ export default function OfferBubble({ offers, replies, onOffer, onReply, onClose
         </div>
         <div className={`${slide} items-end`} data-side={answers ? "in" : "right"} inert={!answers}>
           <button type="button" onClick={onClose} aria-label="Закрити пропозицію"
-            className="-mr-2 -mb-1.5 flex size-10 items-center justify-center outline-none [&>span]:focus-visible:outline-2 [&>span]:focus-visible:outline-[#e53935]">
-            <span className="flex size-6 items-center justify-center rounded-full bg-white text-[#555] shadow-[0_2px_8px_#00000040] transition-colors hover:text-[#e53935]"><LineIcon name="close" className="w-3.5" strokeWidth={2} /></span>
+            className="-mr-1.5 -mb-1.5 flex size-10 items-center justify-center outline-none [&>span]:focus-visible:outline-2 [&>span]:focus-visible:outline-[#e53935]">
+            <span className="flex size-7 items-center justify-center bg-ink text-white transition-colors hover:bg-[#e11e28]"><LineIcon name="close" className="w-3.5" strokeWidth={2} /></span>
           </button>
           {replies.map((reply) => (
             <button key={reply.label} type="button" onClick={() => onReply(reply)}
-              className={`${FOCUS} min-h-11 max-w-full rounded-[18px] rounded-br-md bg-[#e53935] px-4 py-2.5 text-right text-white shadow-[0_4px_14px_#e5393559] transition-colors hover:bg-[#c62828]`}>
+              className={`${FOCUS} relative min-h-11 max-w-full bg-[#e11e28] px-4 py-2.5 text-right text-white drop-shadow-[0_3px_6px_#00000038] transition-colors hover:bg-[#c4161f]`}>
               <span className="text-fs12 leading-snug font-bold">{reply.label}</span>
+              {/* The tail of a chat message, towards the contact button. */}
+              <span aria-hidden="true" className="absolute bottom-0 left-[calc(100%-1px)] h-4 w-2.5 bg-inherit [clip-path:polygon(0_0,100%_100%,0_100%)]" />
             </button>
           ))}
         </div>
