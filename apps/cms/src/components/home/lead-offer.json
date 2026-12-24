@@ -44,7 +44,7 @@
       "type": "component",
       "repeatable": true,
       "component": "home.lead-offer-page",
-      "max": 3
+      "max": 4
     }
   }
 }

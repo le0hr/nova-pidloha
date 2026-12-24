@@ -91,7 +91,7 @@ export const getLeadOffer = cache(async (): Promise<LeadOffer> => {
     more: more(next?.offers),
     enabled: raw?.enabled ?? DEFAULT_LEAD_OFFER.enabled,
     delaySeconds: Math.min(600, Math.max(3, raw?.delaySeconds ?? DEFAULT_LEAD_OFFER.delaySeconds)),
-    pages: { laminate: page("laminate"), roll: page("roll"), doors: page("doors") },
+    pages: { laminate: page("laminate"), roll: page("roll"), floor: page("floor"), doors: page("doors") },
   };
 });
 
@@ -100,7 +100,7 @@ const toActions = (raw?: RawAction[] | null) => (raw ?? []).filter(item => item.
   label: item.label!.trim(), kind: item.preset === "measure" ? "measure" : "consultation", comment: item.comment?.trim() || undefined,
 }));
 
-/** Phrases of the header button from CMS Global → "Кнопка в шапці"; none → "Безкоштовний замір". */
+/** Phrases of the header button from CMS Global → "Кнопка в шапці"; none → "Безкоштовний замір дверей". */
 export const getLeadActions = cache(async (): Promise<LeadAction[]> => {
   const raw = await graphqlFetch<{ global: { headerActions?: RawAction[] | null } | null }>(
     `query LeadActions { global(status: PUBLISHED) { headerActions { label preset comment } } }`, undefined, { revalidate: 60 },

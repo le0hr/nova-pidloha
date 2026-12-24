@@ -14,7 +14,7 @@
       "name": "Apache 2.0",
       "url": "https://www.apache.org/licenses/LICENSE-2.0.html"
     },
-    "x-generation-date": "2026-12-23T08:41:50.299Z"
+    "x-generation-date": "2026-12-23T21:42:22.241Z"
   },
   "x-strapi-config": {
     "plugins": [
@@ -53201,6 +53201,7 @@
             "enum": [
               "laminate",
               "roll",
+              "floor",
               "doors"
             ]
           },

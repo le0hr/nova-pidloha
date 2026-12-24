@@ -1,4 +1,4 @@
-/** Requests from the site: free measurement or consultation (the CMS still knows the old "callback"). Saved in CMS → "Заявки", sent to the manager Telegram. */
+/** Requests from the site: free measurement of doors (floors are not measured for free) or consultation (the CMS still knows the old "callback"). Saved in CMS → "Заявки", sent to the manager Telegram. */
 export type LeadKind = "measure" | "consultation";
 export type LeadSource = "popup" | "header" | "menu" | "product" | "cart" | "hero" | "catalog" | "about";
 
@@ -7,10 +7,10 @@ export const LEAD_LINKS: Record<string, LeadKind> = { "#zamir": "measure", "#kon
 
 export const LEAD_KINDS: Record<LeadKind, { tab: string; title: string; text: string; comment: string }> = {
   measure: {
-    tab: "Замір",
-    title: "Безкоштовний замір",
-    text: "Залиште телефон — менеджер передзвонить і домовиться про зручний час. Майстер заміряє приміщення чи дверні прорізи й порахує, скільки потрібно матеріалу.",
-    comment: "Що заміряти? Напр. 3 дверей або кімната 18 м²",
+    tab: "Замір дверей",
+    title: "Безкоштовний замір дверей",
+    text: "Залиште телефон — менеджер передзвонить і домовиться про зручний час. Майстер заміряє дверні прорізи й порахує двері в комплекті.",
+    comment: "Скільки дверей? Напр. 3 міжкімнатні та 1 вхідні",
   },
   consultation: {
     tab: "Консультація",
@@ -21,7 +21,7 @@ export const LEAD_KINDS: Record<LeadKind, { tab: string; title: string; text: st
 };
 
 /** Sections with a pop-up text of their own; every other page shows the general one. */
-export type OfferPage = "laminate" | "roll" | "doors";
+export type OfferPage = "laminate" | "roll" | "floor" | "doors";
 export type OfferText = { title: string; text: string; buttonLabel: string; kind: LeadKind;
   /** Put into the form; none = «Цікавить пропозиція: <title>». */
   comment?: string;
@@ -40,8 +40,8 @@ export type LeadOffer = OfferText & {
 /** Every title names what the customer gets. */
 export const DEFAULT_LEAD_OFFER: LeadOffer = {
   enabled: true,
-  title: "Безкоштовний замір удома",
-  text: "Приїдемо, виміряємо й порахуємо вартість. Залиште номер — домовимось про зручний час.",
+  title: "Безкоштовний замір дверей",
+  text: "Приїдемо, виміряємо прорізи й порахуємо вартість. Залиште номер — домовимось про зручний час.",
   buttonLabel: "Записатися на замір",
   kind: "measure",
   delaySeconds: 10,
@@ -50,20 +50,22 @@ export const DEFAULT_LEAD_OFFER: LeadOffer = {
       buttonLabel: "Хочу безкоштовну укладку", kind: "consultation" },
     roll: { title: "Відріжемо точно під вашу кімнату", text: "Залиште номер — порахуємо відріз і вартість за вашими розмірами.",
       buttonLabel: "Порахувати вартість", kind: "consultation" },
+    floor: { title: "Порахуємо підлогу на вашу кімнату", text: "Залиште номер — порахуємо упаковки й вартість за вашими розмірами.",
+      buttonLabel: "Порахувати вартість", kind: "consultation" },
     doors: { title: "Безкоштовний замір дверей", text: "Виміряємо прорізи й порахуємо двері з коробкою та лиштвою. Залиште номер — домовимось про час.",
       buttonLabel: "Записатися на замір", kind: "measure" },
   },
 };
 /** More offers that take turns in the message after the main one of the section (CMS); each names what the customer gets. */
-const MEASURE: OfferText = { title: "Безкоштовний замір", text: "Майстер приїде, виміряє й допоможе порахувати матеріал.", buttonLabel: "Записатися на замір", kind: "measure" };
 const SHOWROOM: OfferText = { title: "Подивіться наживо", text: "Зразки підлоги та двері — у двох виставкових залах у Черкасах.", buttonLabel: "Домовитися про візит", kind: "consultation",
   comment: "Хочу подивитися зразки в магазині" };
 const MORE_OFFERS: Record<OfferPage | "other", OfferText[]> = {
   laminate: [
     { title: "Підоснова в подарунок", text: "До ламінату з позначкою «Підоснова в подарунок» — підоснова безкоштовно.", buttonLabel: "Дізнатися деталі", kind: "consultation" },
-    MEASURE, SHOWROOM,
+    SHOWROOM,
   ],
-  roll: [MEASURE, { ...SHOWROOM, text: "Лінолеум і ковролін можна подивитися й помацати у виставкових залах у Черкасах." }],
+  roll: [{ ...SHOWROOM, text: "Лінолеум і ковролін можна подивитися й помацати у виставкових залах у Черкасах." }],
+  floor: [SHOWROOM],
   doors: [
     { title: "Двері під ключ", text: "Порахуємо коробку, лиштву, добірні дошки й фурнітуру під ваш проріз.", buttonLabel: "Порахувати комплект", kind: "consultation",
       comment: "Порахуйте двері з коробкою, лиштвою та фурнітурою" },
@@ -86,7 +88,7 @@ export function offerVariants(main: OfferText, section: OfferPage | undefined, p
 /** Section of a category address ("pidloha-laminat"); undefined = the general text. */
 export function offerPage(categorySlug: string | null | undefined): OfferPage | undefined {
   const slug = categorySlug ?? "";
-  return slug.startsWith("pidloha-laminat") ? "laminate" : /^pidloha-(linoleum|kovrolin)/.test(slug) ? "roll" : /^dveri(-|$)/.test(slug) ? "doors" : undefined;
+  return slug.startsWith("pidloha-laminat") ? "laminate" : /^pidloha-(linoleum|kovrolin)/.test(slug) ? "roll" : /^pidloha(-|$)/.test(slug) ? "floor" : /^dveri(-|$)/.test(slug) ? "doors" : undefined;
 }
 
 const LEAD_FAILED = "Не вдалося надіслати заявку. Зателефонуйте нам, будь ласка.";
@@ -100,11 +102,12 @@ export async function sendLead(lead: { kind: LeadKind; phone: string; source: Le
 
 /** One phrase of the header button (CMS Global → "Кнопка в шапці"): the form it opens and the comment already filled in. */
 export type LeadAction = { label: string; kind: LeadKind; comment?: string };
-export const DEFAULT_LEAD_ACTIONS: LeadAction[] = [{ label: "Безкоштовний замір", kind: "measure" }];
+export const DEFAULT_LEAD_ACTIONS: LeadAction[] = [{ label: "Безкоштовний замір дверей", kind: "measure" }];
 
 /** Ready answers in the message of the contact button; the comment goes into the form as the customer's own words. */
 const CALL_ME: LeadAction = { label: "Передзвоніть мені", kind: "consultation", comment: "Передзвоніть мені, будь ласка" };
 const IN_STOCK: LeadAction = { label: "Чи є в наявності?", kind: "consultation", comment: "Цікавить наявність цього товару" };
+const IN_STOCK_ANY: LeadAction = { ...IN_STOCK, comment: "Цікавить наявність. Що саме: " };
 const REPLIES: Record<OfferPage | "other", LeadAction[]> = {
   laminate: [
     { label: "Хочу безкоштовну укладку", kind: "consultation", comment: "Хочу ламінат із безкоштовною укладкою" },
@@ -112,14 +115,18 @@ const REPLIES: Record<OfferPage | "other", LeadAction[]> = {
   ],
   roll: [
     { label: "Порахуйте на мою кімнату", kind: "consultation", comment: "Порахуйте відріз. Розміри кімнати, м: " },
-    { label: "Хочу безкоштовний замір", kind: "measure", comment: "Хочу безкоштовний замір кімнати" },
+    IN_STOCK_ANY,
+  ],
+  floor: [
+    { label: "Порахуйте на мою кімнату", kind: "consultation", comment: "Порахуйте підлогу на мою кімнату. Площа, м²: " },
+    IN_STOCK_ANY,
   ],
   doors: [
     { label: "Хочу безкоштовний замір", kind: "measure", comment: "Хочу безкоштовний замір дверей" },
     { label: "Порахуйте двері в комплекті", kind: "consultation", comment: "Порахуйте двері з коробкою та лиштвою. Кількість дверей: " },
   ],
   other: [
-    { label: "Хочу безкоштовний замір", kind: "measure", comment: "Хочу безкоштовний замір" },
+    { label: "Хочу замір дверей", kind: "measure", comment: "Хочу безкоштовний замір дверей" },
     { label: "Хочу оформити замовлення", kind: "consultation", comment: "Хочу оформити замовлення" },
   ],
 };

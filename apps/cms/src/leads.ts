@@ -6,7 +6,7 @@ import { ensure } from './checkout/domain';
 import { api, enabled } from './checkout/telegram';
 
 export const KINDS: Record<string, string> = {
-  measure: '📐 Безкоштовний замір',
+  measure: '📐 Безкоштовний замір дверей',
   callback: '📞 Передзвонити',
   consultation: '💬 Консультація',
 };

@@ -98,7 +98,7 @@ export default async function AboutPage() {
         <ol className="mt-7 grid gap-6 sm:grid-cols-2 md:mt-10 lg:grid-cols-4">{page.steps.map((step, index) => <li data-home-reveal="" key={index} className="border-t border-[#484848] pt-4"><span className="text-sm font-semibold text-[#ff7773]">{String(index + 1).padStart(2, "0")}<span aria-hidden="true" className="ml-3 text-[#666]">/</span></span><h3 className="mt-3 text-lg font-bold md:mt-5">{step.title}</h3>{step.text && <p className="mt-2 text-sm leading-relaxed text-[#bdbdbd]">{step.text}</p>}</li>)}</ol>
         <div className="mt-8 flex flex-col gap-3 sm:flex-row md:mt-10">
           <LeadButton request={{ kind: "consultation", source: "about" }} className={`inline-flex min-h-12 items-center justify-center gap-4 bg-[#e53935] px-6 py-3 text-sm font-bold transition-colors hover:bg-[#c62828] ${focus}`}><span className="font-bold">{page.stepsButton}</span><HomeIcon name="arrow-white" size={18} /></LeadButton>
-          <LeadButton request={{ kind: "measure", source: "about" }} className={`inline-flex min-h-12 items-center justify-center border border-white px-6 py-3 text-sm font-bold transition-colors hover:bg-white hover:text-[#1a1a1a] ${focus}`}><span className="font-bold">Безкоштовний замір</span></LeadButton>
+          <LeadButton request={{ kind: "measure", source: "about" }} className={`inline-flex min-h-12 items-center justify-center border border-white px-6 py-3 text-sm font-bold transition-colors hover:bg-white hover:text-[#1a1a1a] ${focus}`}><span className="font-bold">Безкоштовний замір дверей</span></LeadButton>
         </div>
       </div>
     </section>

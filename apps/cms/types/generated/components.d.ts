@@ -295,7 +295,7 @@ export interface HomeLeadOffer extends Struct.ComponentSchema {
     pages: Schema.Attribute.Component<'home.lead-offer-page', true> &
       Schema.Attribute.SetMinMax<
         {
-          max: 3;
+          max: 4;
         },
         number
       >;
@@ -352,7 +352,7 @@ export interface HomeLeadOfferItem extends Struct.ComponentSchema {
 export interface HomeLeadOfferPage extends Struct.ComponentSchema {
   collectionName: 'components_home_lead_offer_pages';
   info: {
-    description: '\u0421\u0432\u0456\u0439 \u0442\u0435\u043A\u0441\u0442 \u0432\u0456\u043A\u043D\u0430 \u043D\u0430 \u0441\u0442\u043E\u0440\u0456\u043D\u043A\u0430\u0445 \u043B\u0430\u043C\u0456\u043D\u0430\u0442\u0443, \u0440\u0443\u043B\u043E\u043D\u043D\u0438\u0445 \u043F\u043E\u043A\u0440\u0438\u0442\u0442\u0456\u0432 \u0430\u0431\u043E \u0434\u0432\u0435\u0440\u0435\u0439. \u041F\u043E\u0440\u043E\u0436\u043D\u0456 \u043F\u043E\u043B\u044F \u2014 \u0441\u0442\u0430\u043D\u0434\u0430\u0440\u0442\u043D\u0438\u0439 \u0442\u0435\u043A\u0441\u0442 \u0440\u043E\u0437\u0434\u0456\u043B\u0443.';
+    description: '\u0421\u0432\u0456\u0439 \u0442\u0435\u043A\u0441\u0442 \u0432\u0456\u043A\u043D\u0430 \u043D\u0430 \u0441\u0442\u043E\u0440\u0456\u043D\u043A\u0430\u0445 \u043B\u0430\u043C\u0456\u043D\u0430\u0442\u0443, \u0440\u0443\u043B\u043E\u043D\u043D\u0438\u0445 \u043F\u043E\u043A\u0440\u0438\u0442\u0442\u0456\u0432, \u0456\u043D\u0448\u043E\u0457 \u043F\u0456\u0434\u043B\u043E\u0433\u0438 \u0430\u0431\u043E \u0434\u0432\u0435\u0440\u0435\u0439. \u041F\u043E\u0440\u043E\u0436\u043D\u0456 \u043F\u043E\u043B\u044F \u2014 \u0441\u0442\u0430\u043D\u0434\u0430\u0440\u0442\u043D\u0438\u0439 \u0442\u0435\u043A\u0441\u0442 \u0440\u043E\u0437\u0434\u0456\u043B\u0443.';
     displayName: '\u041F\u0440\u043E\u043F\u043E\u0437\u0438\u0446\u0456\u044F \u0434\u043B\u044F \u0440\u043E\u0437\u0434\u0456\u043B\u0443';
   };
   attributes: {
@@ -367,7 +367,7 @@ export interface HomeLeadOfferPage extends Struct.ComponentSchema {
         },
         number
       >;
-    page: Schema.Attribute.Enumeration<['laminate', 'roll', 'doors']> &
+    page: Schema.Attribute.Enumeration<['laminate', 'roll', 'floor', 'doors']> &
       Schema.Attribute.Required;
     replies: Schema.Attribute.Component<'home.lead-action', true> &
       Schema.Attribute.SetMinMax<
