@@ -691,6 +691,16 @@ html { scroll-padding-top: 80px; }
   }
   @starting-style { .lead-dial[data-open="true"] .lead-dial-item { opacity: 0; transform: translateY(16px) scale(.85); } }
 }
+.price-tag { transition: opacity 180ms ease, visibility 180ms; }
+.price-tag[data-shown="false"] { visibility: hidden; opacity: 0; }
+@media (prefers-reduced-motion: no-preference) {
+  .price-tag { transition: opacity 180ms ease, transform 260ms cubic-bezier(.22,1,.36,1), visibility 180ms; }
+  .price-tag[data-shown="false"] { transform: translateY(16px); }
+}
+/* On a phone the shop's message stands above the price, not over it. */
+@media (max-width: 639px) {
+  body:has(.price-tag[data-shown="true"]) .lead-bubble { bottom: calc(max(12px, env(safe-area-inset-bottom)) + 60px); }
+}
 @keyframes lead-offer-in { from { opacity: 0; transform: translateY(12px); } }
 @keyframes lead-bubble-in { from { opacity: 0; transform: scale(.6); } }
 

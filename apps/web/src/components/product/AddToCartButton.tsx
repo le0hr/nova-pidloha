@@ -1,11 +1,12 @@
 "use client";
-import { useState, useSyncExternalStore } from "react";
+import { useRef, useState, useSyncExternalStore } from "react";
 import { useCartStore } from "@/store/cart-store";
 import { configuredItem } from "@/lib/catalog/configured-item";
 import { addonLineTotal } from "@/lib/catalog/addons";
 import { cartItemHref, lineKey } from "@/lib/catalog/item-link";
 import { addonDetail, money } from "@/lib/catalog/receipt";
 import { ReceiptLine } from "@/components/cart/Receipt";
+import PriceTag from "@/components/product/PriceTag";
 import { ProductVariation, ProductAddon } from "@/types/product";
 import { trackAddToCart } from "@/lib/analytics";
 import { pourFrom } from "@/lib/pour";
@@ -42,6 +43,7 @@ export default function AddToCartButton({
   cut,
 }: AddToCartButtonProps) {
   const [added, setAdded] = useState(false);
+  const totalRow = useRef<HTMLDivElement>(null);
   // Only what the catalog says; nothing when the supplier gives no data.
   const stock = variation.availability === "in_stock" ? { inStock: true, label: "Є в наявності" }
     : variation.availability === "on_order" ? { inStock: false, label: "Під замовлення" }
@@ -106,6 +108,9 @@ export default function AddToCartButton({
       price: item.price, quantity: qty });
   };
 
+  const submit = (button: HTMLElement) => { pourFrom(button); if (edited) handleUpdate(); else handleAdd(); };
+  const label = edited ? (added ? "Кошик оновлено ✓" : "Оновити в кошику") : added ? "Додано в кошик ✓" : "Додати в кошик";
+
   return (
     <div className="bg-[#f7f7f7] border border-[#e0e0e0]  flex flex-col gap-[16px] p-[20px] w-full">
       {/* Stock status */}
@@ -123,7 +128,7 @@ export default function AddToCartButton({
       </div>
 
       {/* Total row */}
-      <div className="flex items-center justify-between">
+      <div ref={totalRow} className="flex items-center justify-between">
         <span className="font-['Outfit',sans-serif] font-semibold text-[#1a1a1a] text-[clamp(18px,1rem+0.4vw,24px)]">
           Разом:
         </span>
@@ -134,7 +139,7 @@ export default function AddToCartButton({
 
       {/* Add to cart button */}
       <button
-        onClick={(event) => { pourFrom(event.currentTarget); if (edited) handleUpdate(); else handleAdd(); }}
+        onClick={(event) => submit(event.currentTarget)}
         disabled={!inStock}
         className={`w-full py-[14px] font-['Outfit',sans-serif] font-bold text-white transition-colors ${
           added
@@ -142,7 +147,7 @@ export default function AddToCartButton({
             : "bg-[#e53935] hover:bg-[#c62828] active:bg-[#b71c1c] disabled:bg-[#bdbdbd] disabled:cursor-not-allowed"
         }`}
       >
-        {edited ? (added ? "Кошик оновлено ✓" : "Оновити в кошику") : added ? "Додано в кошик ✓" : "Додати в кошик"}
+        {label}
       </button>
       {edited && (
         <button type="button" onClick={(event) => { pourFrom(event.currentTarget); handleAdd(); }} disabled={!inStock}
@@ -150,6 +155,7 @@ export default function AddToCartButton({
           Додати окремо
         </button>
       )}
+      {hydrated && <PriceTag target={totalRow} total={total} label={label} added={added} disabled={!inStock} onAdd={submit} />}
     </div>
   );
 }
