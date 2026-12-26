@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import Image from "next/image";
+import { getImageProps } from "next/image";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import type { HeroSlide } from "@/types/home";
@@ -19,6 +19,22 @@ function SlideLink({ href, className, label, children, inactive }: { href: strin
   if (kind) return <LeadButton request={{ kind, source: "hero" }} className={className}>{children}{label && <span className="sr-only">{label}</span>}</LeadButton>;
   if (inactive) return <span className={className}>{children}</span>;
   return <Link href={href} aria-label={label} className={className}>{children}</Link>;
+}
+
+/** One photo per screen: a phone downloads only its own version. The slide shown first loads ahead of everything else. */
+function SlidePhoto({ slide, first }: { slide: HeroSlide; first: boolean }) {
+  const main = slide.mobileImage || slide.image;
+  if (!main) return null;
+  const photo = (src: string) => getImageProps({
+    src, alt: slide.imageAlt ?? (slide.kind === "image" ? slide.title : ""), fill: true, sizes: "100vw", className: "hero-photo object-cover",
+    loading: first ? "eager" : "lazy", fetchPriority: first ? "high" : "low", unoptimized: !optimizable(src),
+  }).props;
+  const desktop = slide.mobileImage && slide.image ? photo(slide.image) : null;
+  const { alt, ...props } = photo(main);
+  return <picture>
+    {desktop && <source media="(min-width: 768px)" srcSet={desktop.srcSet ?? desktop.src} sizes="100vw" />}
+    <img alt={alt} {...props} />
+  </picture>;
 }
 
 export default function Hero({ slides, shops }: { slides: HeroSlide[]; shops?: ShopLocation[] }) {
@@ -39,6 +55,25 @@ export default function Hero({ slides, shops }: { slides: HeroSlide[]; shops?: S
     setWasOpenMap(openMap);
     if (openMap) { setActive(mapIndex); setMapInteractive(true); }
   }
+  const [firstIndex] = useState(active);
+  // The map is heavy, so it is not loaded with the page: it starts during the slide before it (ready by its turn),
+  // or at once when the visitor switches slides by hand.
+  const [mapNeeded, setMapNeeded] = useState(openMap);
+  if (!mapNeeded && mapIndex >= 0 && active === mapIndex) setMapNeeded(true);
+  const beforeMap = mapIndex >= 0 && slides.length > 1 && active === (mapIndex - 1 + slides.length) % slides.length;
+  useEffect(() => {
+    if (!beforeMap || mapNeeded || hidden) return;
+    const timer = window.setTimeout(() => setMapNeeded(true), 2000);
+    return () => window.clearTimeout(timer);
+  }, [beforeMap, mapNeeded, hidden]);
+  // Photos of the other slides wait until the page has loaded, so they do not slow down the first one.
+  const [pageLoaded, setPageLoaded] = useState(false);
+  useEffect(() => {
+    const done = () => setPageLoaded(true);
+    if (document.readyState === "complete") { const timer = window.setTimeout(done); return () => window.clearTimeout(timer); }
+    window.addEventListener("load", done, { once: true });
+    return () => window.removeEventListener("load", done);
+  }, []);
   const closeMap = () => {
     setMapInteractive(false);
     // So the same link opens the map again.
@@ -98,6 +133,7 @@ export default function Hero({ slides, shops }: { slides: HeroSlide[]; shops?: S
     elapsed.current = 0;
     if (progress.current) progress.current.style.transform = "scaleX(0)";
     setActive((index + slides.length) % slides.length);
+    setMapNeeded(true);
     setMapInteractive(false);
   };
 
@@ -149,11 +185,9 @@ export default function Hero({ slides, shops }: { slides: HeroSlide[]; shops?: S
       className="home-hero relative isolate w-full overflow-hidden bg-ink text-white">
       {slides.map((background, index) => <div key={`${index}:${background.title}`} aria-hidden={index !== currentIndex} inert={index !== currentIndex}
         className={`hero-media absolute inset-0 bg-ink ${index === currentIndex ? "opacity-100" : "pointer-events-none opacity-0"}`}>
-        {background.kind === "map" ? <ShopMap shops={shops} interactive={index === currentIndex && mapInteractive} onClose={closeMap} /> : <>
-          {background.image && <Image src={background.image} alt={background.imageAlt ?? (background.kind === "image" ? background.title : "")} fill sizes="100vw"
-            className={`hero-photo object-cover ${background.mobileImage ? "hidden md:block" : ""}`} priority={index === currentIndex} unoptimized={!optimizable(background.image)} />}
-          {background.mobileImage && <Image src={background.mobileImage} alt={background.imageAlt ?? (background.kind === "image" ? background.title : "")} fill sizes="100vw" className="hero-photo object-cover md:hidden" priority={index === currentIndex} unoptimized={!optimizable(background.mobileImage)} />}
-        </>}
+        {background.kind !== "map" ? (index === firstIndex || index === currentIndex || pageLoaded) && <SlidePhoto slide={background} first={index === firstIndex} />
+          : mapNeeded ? <ShopMap shops={shops} interactive={index === currentIndex && mapInteractive} onClose={closeMap} />
+          : <div className="absolute inset-0 bg-[#dfe3dc]" />}
       </div>)}
       {!mapInteractive && !isImage && <div className={`pointer-events-none absolute inset-0 z-[1] ${isMap ? "bg-gradient-to-r from-black/85 via-black/55 to-transparent" : "bg-black/45"}`} />}
       <div className={`content-container page-gutter relative z-[2] flex min-h-[340px] items-center !pt-8 !pb-24 md:min-h-[400px] md:!pt-10 lg:min-h-[440px] ${mapInteractive ? "pointer-events-none" : ""}`}>
