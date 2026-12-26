@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { connection } from "next/server";
 import "./globals.css";
+import { textFont } from "@/lib/text-font";
 import { SITE_NAME, indexable, siteUrl } from "@/lib/seo";
 import GoogleTag from "@/components/analytics/GoogleTag";
 import { TagManagerBody, TagManagerScript, tagManagerId } from "@/components/analytics/TagManager";
@@ -32,7 +33,7 @@ export default async function RootLayout({
   await connection();
   const gtm = tagManagerId(indexable());
   return (
-    <html lang="uk">
+    <html lang="uk" className={textFont.variable}>
       <head>
         {gtm && <TagManagerScript id={gtm} />}
         {/* Photos: the grey shimmer of an .img-shell box stops once its picture has loaded (or failed). */}

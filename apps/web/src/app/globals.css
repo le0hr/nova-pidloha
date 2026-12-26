@@ -1,4 +1,3 @@
-@import url("https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&display=swap");
 @import "tailwindcss";
 
 /* Small text grows with the screen: the number is the design size in px, the clamp is phone → wide desktop. */
